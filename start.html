@@ -26,6 +26,7 @@ small{display:block;font-size:19px;color:#b5cbc8;margin-top:6px}
 <img class="app" src="icon-192.png" alt="">
 <h1>Slagwalker</h1>
 <div id="warn" hidden>First, open this page in <u>Safari</u>.<small style="color:#0c1f23">Tap ••• or the compass, then “Open in Safari”.</small><button id="copy">Copy the link</button></div>
+<div id="old" hidden style="background:#ffc9a3;color:#0c1f23;border-radius:18px;padding:16px;margin:16px 0">Sorry, this one is too old to play.<small style="color:#0c1f23">It needs iPadOS 15 or newer. Ask a grown-up to check for an update.</small></div>
 <a class="play" href="./">▶ Play now</a>
 
 <section id="ios">
@@ -49,6 +50,10 @@ small{display:block;font-size:19px;color:#b5cbc8;margin-top:6px}
 <a class="play" href="./">▶ Play now</a>
 <small>Little kids: tap “Little kids” 🐱🦄</small>
 </main>
+<script>
+/* old-style on purpose: it has to run on the iPads it is warning about */
+(function(){var ok=true;try{new Function('var a;a??=1;a?.b');ok=!!document.createElement('canvas').getContext('webgl2')}catch(e){ok=false}if(!ok)document.getElementById('old').hidden=false})();
+</script>
 <script>
 const u=navigator.userAgent,pad=/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,ios=pad||/iPhone|iPod/.test(u),$=i=>document.getElementById(i);
 if(!ios){$('ios').hidden=true;$('other').hidden=!/Android/.test(u)}

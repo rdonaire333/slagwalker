@@ -154,6 +154,12 @@ table{border-collapse:collapse;width:100%}td{padding:4px 0}td:last-child{text-al
 <div id="sheet"><section id="panel"></section></div>
 </div>
 
+<script>
+/* written in old-style JavaScript so that even a very old iPad can read it and say why the game will not start */
+(function(){var ok=true;try{new Function('var a;a??=1;a?.b');ok=!!document.createElement('canvas').getContext('webgl2')}catch(e){ok=false}
+if(!ok){window.slagOld=true;var d=document.createElement('div');d.id='tooOld';d.textContent='Sorry, this iPad or phone is too old for Slagwalker. It needs iPadOS 15 or newer.';
+d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:50;box-sizing:border-box;padding:25% 24px;text-align:center;font-size:26px;background:#1a1216;color:#fbeee0';document.body.appendChild(d)}})();
+</script>
 <script src="three.min.js"></script>
 <script>
 /* ===== helpers, settings, renderer, textures, post-processing, particles ===== */
@@ -190,7 +196,7 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+fs*1.1),fa);}
 #endif`});
 
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.3,3000);scene.add(cam);scene.fog=new THREE.Fog(0xf0a07f,packSun(SEL,SAZ),700);
-let ren;try{ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'})}catch(e){$('load').textContent='This browser could not start 3D graphics. Try Safari or Chrome with hardware acceleration on.';throw e}
+let ren;try{ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'})}catch(e){if(!window.slagOld)$('load').textContent='This browser could not start 3D graphics. Try Safari or Chrome with hardware acceleration on.';throw e}
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const hemi=new THREE.HemisphereLight(0xffffff,0x554444,.6),sun=new THREE.DirectionalLight(0xffffff,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.25;
 Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:10,far:620});
@@ -292,11 +298,14 @@ x=pow(x,vec3(1./2.2));x+=(fract(sin(dot(v*time,vec2(12.9,78.2)))*43758.5)-.5)*.0
 function pass(m,to){quad.material=m;ren.setRenderTarget(to);ren.render(qs,qc)}
 function sizePost(w,h){rtS.setSize(w,h);const a=max(2,w>>2),b=max(2,h>>2);rtA.setSize(a,b);rtB.setSize(a,b);rtE.setSize(a,b);rtC.setSize(a>>1,b>>1);rtD.setSize(a>>1,b>>1)}
 function blur(a,b,k){fBlur.uniforms.t.value=a.texture;fBlur.uniforms.d.value.set(k/a.width,0);pass(fBlur,b);fBlur.uniforms.t.value=b.texture;fBlur.uniforms.d.value.set(0,k/a.height);pass(fBlur,a)}
-function renderAll(){ren.setRenderTarget(rtS);ren.render(scene,cam);fBright.uniforms.t.value=rtS.texture;pass(fBright,rtA);
+function renderAll(){ren.setRenderTarget(rtS);ren.render(scene,cam);
+ if(Qp().nb){for(const r of[rtA,rtC,rtE]){ren.setRenderTarget(r);ren.clear()}return compose()} // no glow on the lightest level
+ fBright.uniforms.t.value=rtS.texture;pass(fBright,rtA);
  // light shafts: smear the bright sky away from the sun
- {const s=SUN.clone().multiplyScalar(1000).add(cam.position).project(cam),f=cam.getWorldDirection(new THREE.Vector3()).dot(SUN);const k=f>0?smooth(.2,.75,f)*smooth(-.08,.06,SUN.y)*.8:0;fRay.uniforms.k.value=k;fRay.uniforms.s.value.set(s.x*.5+.5,s.y*.5+.5);fRay.uniforms.t.value=rtA.texture;if(k>.005&&!Qp().lite)pass(fRay,rtE);else{ren.setRenderTarget(rtE);ren.clear()}}
+ {const s=SUN.clone().multiplyScalar(1000).add(cam.position).project(cam),f=cam.getWorldDirection(new THREE.Vector3()).dot(SUN);const k=f>0?smooth(.2,.75,f)*smooth(-.08,.06,SUN.y)*.8:0;fRay.uniforms.k.value=k;fRay.uniforms.s.value.set(s.x*.5+.5,s.y*.5+.5);fRay.uniforms.t.value=rtA.texture;if(k>.005&&!Qp().lite&&!Qp().nb)pass(fRay,rtE);else{ren.setRenderTarget(rtE);ren.clear()}}
  blur(rtA,rtB,1);fBlur.uniforms.t.value=rtA.texture;fBlur.uniforms.d.value.set(0,0);pass(fBlur,rtC);blur(rtC,rtD,1.6);if(!Qp().lite)blur(rtC,rtD,3);
- Object.assign(fOut.uniforms.t,{value:rtS.texture});fOut.uniforms.b.value=rtA.texture;fOut.uniforms.c.value=rtC.texture;fOut.uniforms.r.value=rtE.texture;pass(fOut,null)}
+ compose()}
+function compose(){Object.assign(fOut.uniforms.t,{value:rtS.texture});fOut.uniforms.b.value=rtA.texture;fOut.uniforms.c.value=rtC.texture;fOut.uniforms.r.value=rtE.texture;pass(fOut,null)}
 
 /* ---------- particles ---------- */
 const PN=700;
@@ -307,7 +316,7 @@ function psys(add){const g=new THREE.BufferGeometry(),p=new Float32Array(PN*3),c
  fragmentShader:`varying vec4 c;varying vec4 x;varying float f;uniform sampler2D t;uniform vec3 fc;void main(){vec2 p=gl_PointCoord-.5;p=mat2(x.x,x.y,-x.y,x.x)*p;if(max(abs(p.x),abs(p.y))>.49)discard;vec4 a=texture2D(t,(p+.5+vec2(mod(x.z,2.),floor(x.z*.5)))*.5);${add?'float h=x.z>2.5?a.a:smoothstep(x.w*.55,x.w*.55+.4,a.a);float mx=max(c.r,max(c.g,c.b))+.001;vec3 q=mix(c.rgb,c.rgb*c.rgb/mx,clamp(x.w*1.3+(1.-a.a)*.5-.25,0.,1.));gl_FragColor=vec4(q*h*(.55+a.r*.6)*c.a*(1.-f),1.);':'float h=smoothstep(x.w*.3,x.w*.3+.5,a.a);vec3 q=c.rgb*(1.3-gl_PointCoord.y*.75)*(.62+a.r*.6);gl_FragColor=vec4(mix(q,fc,f),h*c.a);'}}`});
  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=add?6:5;scene.add(o);return{g,m,p,c,s,x,l:[]}}
 const PS=psys(false),PA=psys(true);
-function puff(p,o){const S=o.add?PA:PS;if(S.l.length>=PN)return;const c=o.c;S.l.push({x:p.x,y:p.y,z:p.z,vx:o.v?.x||0,vy:o.v?.y||0,vz:o.v?.z||0,r:c[0],g:c[1],b:c[2],a:o.a??1,s:o.s,e:o.e??o.s*2,t:0,l:o.l,d:o.d??1.5,gr:o.gr||0,a0:o.k?0:random()*6.28,av:o.k?0:rnd(-.9,.9),k:o.k||(random()*3|0)})}
+function puff(p,o){const S=o.add?PA:PS;if(S.l.length>=PN*dens())return;const c=o.c;S.l.push({x:p.x,y:p.y,z:p.z,vx:o.v?.x||0,vy:o.v?.y||0,vz:o.v?.z||0,r:c[0],g:c[1],b:c[2],a:o.a??1,s:o.s,e:o.e??o.s*2,t:0,l:o.l,d:o.d??1.5,gr:o.gr||0,a0:o.k?0:random()*6.28,av:o.k?0:rnd(-.9,.9),k:o.k||(random()*3|0)})}
 function stepPS(S,dt){let n=0;const L=S.l;for(let i=0;i<L.length;i++){const q=L[i];q.t+=dt;if(q.t>=q.l)continue;const k=q.t/q.l,f=1-min(1,q.d*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.gr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;L[n]=q;S.p.set([q.x,q.y,q.z],n*3);S.c.set([q.r,q.g,q.b,q.a*(1-k)*min(1,k*12+.3)],n*4);S.s[n]=lerp(q.s,q.e,sqrt(k));S.x[n*3]=q.a0+q.av*q.t;S.x[n*3+1]=q.k;S.x[n*3+2]=k;n++}L.length=n;S.g.setDrawRange(0,n);for(const k of['position','aC','aS','aX'])S.g.attributes[k].needsUpdate=true}
 const rv=(k,u=0)=>V(rnd(-1,1)*k,rnd(-.3,1)*k+u,rnd(-1,1)*k);
 function sparks(p,n,k=14,c=[6,2.6,.7]){for(let i=0;i<n;i++)puff(p,{add:1,c,s:.5,e:.15,l:rnd(.25,.7),v:rv(k,4),gr:22,d:.4})}
@@ -427,17 +436,17 @@ const TOWNS={ // [x,z,w,h,d,type] relative clusters
  lone:(x,z)=>[[x,z,24,16,20,'stack']]};
 /* dust, snow and embers around the canopy: weather, and a strong cue for which way you move */
 const MT=700,motes=(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(MT*3);for(let i=0;i<MT*3;i++)p[i]=random()*70;g.setAttribute('position',new THREE.BufferAttribute(p,3));const o=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:T(),e:T(),o:{value:V()},k:{value:500},s:{value:.13},g:{value:0}},vertexShader:'uniform vec3 e,o;uniform float k,s;varying float a;void main(){vec3 q=mod(position+o-e,70.)-35.;q.xz+=sin(o.y*.3+position.zx)*1.2;vec4 m=viewMatrix*vec4(e+q,1.);gl_Position=projectionMatrix*m;a=smoothstep(35.,20.,length(q))*smoothstep(2.,6.,-m.z);gl_PointSize=clamp(s*k/max(-m.z,1.),1.,14.);}',fragmentShader:'uniform vec3 c;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(c,a*.75*smoothstep(.5,.1,r));}'}));o.frustumCulled=false;o.renderOrder=4;scene.add(o);return o})();
-function weather(dt,p){const u=motes.material.uniforms,k=B.k,o=u.o.value,ns=1-nightF*.6;u.e.value=p;const cold=k==='frost',ash=k==='cinder';o.y+=dt*(cold?-7:ash?2.4:-.4);o.x+=dt*(cold?3:ash?1.5:4+storm*70);o.z+=dt*(1+storm*25);u.s.value=cold?.26:ash?.17:.13+storm*.25;u.c.value=ash?V(4.5,1.3,.25):cold?V(1,1.05,1.12).multiplyScalar(ns):V(...B.dust).multiplyScalar(1.3*ns);motes.geometry.setDrawRange(0,cold?700:ash?360:260+storm*440)}
+function weather(dt,p){const u=motes.material.uniforms,k=B.k,o=u.o.value,ns=1-nightF*.6;u.e.value=p;const cold=k==='frost',ash=k==='cinder';o.y+=dt*(cold?-7:ash?2.4:-.4);o.x+=dt*(cold?3:ash?1.5:4+storm*70);o.z+=dt*(1+storm*25);u.s.value=cold?.26:ash?.17:.13+storm*.25;u.c.value=ash?V(4.5,1.3,.25):cold?V(1,1.05,1.12).multiplyScalar(ns):V(...B.dust).multiplyScalar(1.3*ns);motes.geometry.setDrawRange(0,(cold?700:ash?360:260+storm*440)*dens())}
 /* Christmas snow, over whatever weather there is. The flakes stay put in the buffer and the shader moves them, so it costs one draw call */
 const flakes=(()=>{const N=900,g=new THREE.BufferGeometry(),p=new Float32Array(N*3);for(let i=0;i<N*3;i++)p[i]=random()*60;g.setAttribute('position',new THREE.BufferAttribute(p,3));const o=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{e:T(),t:{value:0},k:{value:500},n:{value:1}},vertexShader:'uniform vec3 e;uniform float t,k;varying float a;void main(){float w=fract(position.x*.731+position.z*.517);vec3 q=position+vec3(.5*t,-(1.6+w*1.4)*t,.2*t);q.xz+=sin(t*(.5+w)+position.zx)*.9;q=mod(q-e,60.)-30.;vec4 m=viewMatrix*vec4(e+q,1.);gl_Position=projectionMatrix*m;a=smoothstep(30.,18.,length(q))*smoothstep(1.5,5.,-m.z);gl_PointSize=clamp((.14+w*.14)*k/max(-m.z,1.),2.,14.);}',fragmentShader:'uniform float n;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.92,.95,1.)*n,a*.85*smoothstep(.5,.15,r));}'}));o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);return o})();
-function snow(dt,p,k){if(!(flakes.visible=xmasOn()))return;const u=flakes.material.uniforms;u.e.value=p;u.k.value=k;u.t.value=(u.t.value+dt)%3600;u.n.value=1-nightF*.55}
+function snow(dt,p,k){if(!(flakes.visible=xmasOn()))return;const u=flakes.material.uniforms;u.e.value=p;u.k.value=k;u.t.value=(u.t.value+dt)%3600;u.n.value=1-nightF*.55;flakes.geometry.setDrawRange(0,900*dens())}
 /* small stones and dry growth near the player, placed by position so they never pop around */
 const clutter=(()=>{const peb=new THREE.DodecahedronGeometry(.5,0),bl=[];for(let i=0;i<9;i++){const a=i*2.4,w=.09,h=.9+(i%3)*.5,x=cos(a)*.25,z=sin(a)*.25,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([x-w*sin(a),0,z+w*cos(a),x+w*sin(a),0,z-w*cos(a),x*3.4,h,z*3.4]),3));g.computeVertexNormals();bl.push(g)}
  const cr=[];for(let i=0;i<4;i++){const g=new THREE.ConeGeometry(.22,1.4+i*.4,5).toNonIndexed();g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(sin(i*2)*.5,i,cos(i*3)*.5)).setPosition(cos(i*2.2)*.35,.5,sin(i*2.2)*.35));cr.push(g)}
  const mk=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.receiveShadow=true;o.count=0;for(let i=0;i<n;i++)o.setColorAt(i,col(1));scene.add(o);return o};
  const A=mk(peb,new THREE.MeshStandardMaterial({roughness:.95,flatShading:true,envMapIntensity:.5}),900),G=mk(weld(bl),new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,envMapIntensity:.5}),420),X=mk(weld(cr),new THREE.MeshStandardMaterial({roughness:.15,metalness:.1,flatShading:true,emissive:0x0a3040,envMapIntensity:1.4}),160);A.castShadow=false;let lx=1e9,lz=1e9;const o=new THREE.Object3D(),c=col(0),h=(i,j,k)=>{const v=sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-floor(v)};
  return{reset(){lx=1e9},show(v){A.visible=G.visible=X.visible=v},step(px,pz){if(hypot(px-lx,pz-lz)<14)return;lx=px;lz=pz;let a=0,g=0,x=0;const q=7,n=17,I=round(px/q),J=round(pz/q);
-  for(let i=I-n;i<=I+n;i++)for(let j=J-n;j<=J+n;j++){const r=h(i,j,1),X_=(i+h(i,j,2)-.5)*q,Z=(j+h(i,j,3)-.5)*q,d=hypot(X_-px,Z-pz);if(d>n*q)continue;const y=H(X_,Z);if(y<WL+.3)continue;const f=1-smooth(n*q*.7,n*q,d);o.position.set(X_,y,Z);o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4);
+  for(let i=I-n;i<=I+n;i++)for(let j=J-n;j<=J+n;j++){const r=h(i,j,1),X_=(i+h(i,j,2)-.5)*q,Z=(j+h(i,j,3)-.5)*q,d=hypot(X_-px,Z-pz);if(d>n*q||h(i,j,9)>dens())continue;const y=H(X_,Z);if(y<WL+.3)continue;const f=1-smooth(n*q*.7,n*q,d);o.position.set(X_,y,Z);o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4);
    if(r<.62&&a<900){o.scale.setScalar((.3+h(i,j,7)**3*2.6)*f);o.updateMatrix();A.setMatrixAt(a,o.matrix);A.setColorAt(a++,c.copy(B.rock).multiplyScalar(.8+h(i,j,8)*.6))}
    else if(r<.86&&B.k!=='frost'&&B.k!=='cinder'&&g<420){o.rotation.set(0,h(i,j,5)*6,0);o.scale.setScalar((.8+h(i,j,7)*1.1)*f);o.updateMatrix();G.setMatrixAt(g,o.matrix);G.setColorAt(g++,c.set(B.k==='salt'?'#b9b089':B.k==='meadow'?'#6fae3f':'#9a7a45').multiplyScalar(.7+h(i,j,8)*.6))}
    else if(r>.95&&(B.k==='frost'||B.k==='salt')&&x<160){o.scale.setScalar((.8+h(i,j,7)*2.4)*f);o.updateMatrix();X.setMatrixAt(x,o.matrix);X.setColorAt(x++,c.set(B.k==='frost'?'#9fe4ff':'#f3e6ff'))}}
@@ -1927,9 +1936,16 @@ function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};
 let phWas=[];function pressP(g,b){const h=i=>b(i)&&!phWas[i],k=h(1)||h(9)?'done':h(0)?'save':h(3)?'look':h(2)?'time':h(4)?'out':h(5)?'in':0;phWas=g.buttons.map((q,i)=>b(i));if(k)$('phBar').querySelector(`[data-p=${k}]`).click();return k}
 let prev=[];const P0=(i,b)=>b(i)&&!prev[i];
 /* ===== frame rate, controller setup, voiced radio and photo mode ===== */
-const QP={auto:{n:'Automatic',dpr:1.5,sh:1536,fps:60},high:{n:'High',dpr:2,sh:2048,fps:60},fast:{n:'120 fps',dpr:2,sh:2048,fps:120},balanced:{n:'Balanced',dpr:1.5,sh:1536,fps:60},battery:{n:'Battery saver, 30 fps',dpr:1.15,sh:1024,fps:30,lite:1}};
-const Qp=()=>QP[opt.q]||QP.auto;
-function applyQ(){const s=Qp().sh;if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}q=1;AQ=aqNew();layout()}
+const QP={auto:{n:'Automatic',dpr:1.5,sh:1536,fps:60},high:{n:'High',dpr:2,sh:2048,fps:60},fast:{n:'120 fps',dpr:2,sh:2048,fps:120},balanced:{n:'Balanced',dpr:1.5,sh:1536,fps:60},old:{n:'Older iPad, 30 fps',dpr:1,sh:0,fps:30,lite:1,ms:0,nb:1,dn:.3},battery:{n:'Battery saver, 30 fps',dpr:1.15,sh:1024,fps:30,lite:1}};
+/* Automatic has three levels: 0 is everything, 1 is lighter, 2 is for old iPads. It steps down when even the lowest sharpness is not enough,
+   or when the page died while playing (Safari does that when memory runs out). Each new start tries one level up again, but never above what this device started at */
+let tier=0,tierBase=0;const tierSave=()=>{try{localStorage.setItem('slagtier',JSON.stringify({base:tierBase,t:tier}))}catch(e){}};
+const TIERS=[null,{n:'Automatic (lighter)',dpr:1.5,sh:1024,fps:60,ms:0,dn:.55},{...QP.old,n:'Automatic (lightest)'}];
+// ms: smoothing samples, nb: no glow, dn: how much scenery, weather and debris to draw
+const Qp=()=>{if(opt.q!='auto')return QP[opt.q]||QP.auto;const t=state==='kid'&&tier?2:tier; // on a device that needed help, little kid mode takes the lightest
+ return t?{...QP.auto,...TIERS[t],dpr:min(QP.auto.dpr,TIERS[t].dpr)}:QP.auto};
+const dens=()=>Qp().dn??1;
+function applyQ(){const Q=Qp(),s=Q.sh,ms=Q.ms??4;TR.cap=Q.nb?5:9;sun.castShadow=!!s;if(rtS.samples!==ms){rtS.samples=ms;rtS.dispose()}clutter.reset();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}q=1;AQ=aqNew();layout()}
 /* hz: the fastest the browser has called for frames, averaged over 30 of them. Phones often give web pages 60 even on a 120 screen */
 let hz=60,hzT=0,hzN=0;const hzS=()=>round(hz/6)*6;
 function seeHz(t){if(!hzN||t<hzT){hzT=t;hzN=1;return}if(hzN++<30)return;const v=30000/(t-hzT);hzT=t;hzN=1;if(v>hz&&v<400)hz=v}
@@ -1939,17 +1955,18 @@ function seeHz(t){if(!hzN||t<hzT){hzT=t;hzN=1;return}if(hzN++<30)return;const v=
 const aqNew=()=>({slow:0,good:0,wait:20,up:1e9,still:0,low:0,rest:0,again:120}),aqSay=()=>opt.q!='fast'?'':hz<100?`<p class="note">This screen is giving the game ${hzS()} fps, so it runs at 60 for now. On iPhone, open Settings, Apps, Safari, Advanced, Feature Flags, turn off "Prefer Page Rendering Updates near 60fps", then close and reopen the game.</p>`:AQ.rest>0?'<p class="note">120 fps was too much for this device just now, so the game is holding 60. It will try 120 again by itself.</p>':'';
 let AQ=aqNew();
 const goal=()=>{const f=Qp().fps;return f>60&&(hz<100||AQ.rest>0)?60:f};
-function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6:.5;if(opt.q!='auto'&&!fast)return;if(state!=='play'||pfHold>0||gap>=200){if(state!=='play')A.slow=step;return}
+function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6:.5;if(opt.q!='auto'&&!fast)return;const on=state==='play'||state==='kid';if(!on||state==='play'&&pfHold>0||gap>=200){if(!on)A.slow=step;return}
  if(A.rest>0&&(A.rest-=dt)<=0){A.rest=0;A.slow=0;A.low=0;return}
  if(A.step!==step){A.step=step;A.slow=step;A.low=0}A.slow=(A.slow||step)*.96+min(gap,step*2)*.04;A.up+=dt;A.still+=dt;
- if(A.slow>step*1.22){A.good=0;if(q>floor){if(A.still<.5)return;A.still=0;if(A.up<10)A.wait=min(300,A.wait*2);A.up=1e9;q=max(floor,round(q*10-1)/10);A.slow=step;size()}else if(fast&&step<16&&(A.low+=dt)>1.5){A.rest=A.again;A.again=min(960,A.again*2);A.slow=0;A.low=0;A.good=0;q=1;size();toast('Holding 60 fps. 120 was too much just now')}}
+ if(A.slow>step*1.22){A.good=0;if(q>floor){if(A.still<.5)return;A.still=0;if(A.up<10)A.wait=min(300,A.wait*2);A.up=1e9;q=max(floor,round(q*10-1)/10);A.slow=step;size()}else if(fast&&step<16&&(A.low+=dt)>1.5){A.rest=A.again;A.again=min(960,A.again*2);A.slow=0;A.low=0;A.good=0;q=1;size();toast('Holding 60 fps. 120 was too much just now')}
+   else if(!fast&&tier<2&&(A.low+=dt)>8){tier++;tierSave();applyQ();toast('Lighter graphics, to keep it smooth')}}
  else{A.low=0;if(A.slow<step*1.06){if((A.good+=dt)>A.wait&&q<1){q=min(1,round(q*10+1)/10);A.good=0;A.up=0;A.still=0;size()}else if(A.up>10&&A.up<1e8){A.up=1e9;A.wait=20}}else A.good=0}}
 
 // the offline page raises this once a new version is stored on the device
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='30dbf8ced8'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='d580c68653'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 try{const o=JSON.parse(localStorage.getItem('slagperf')||'null');if(o?.v===2&&o.ver===VER&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0)PF=o}catch(e){}
 const pfSave=()=>{pfN=0;try{localStorage.setItem('slagperf',JSON.stringify(PF))}catch(e){}},pfAvg=()=>PF.ms?round(PF.n*1000/PF.ms):0;
@@ -1962,7 +1979,7 @@ function pfFrame(t,up,dr){const g=t-pfL,f=goal(),step=1000/f;pfL=t;if(state!=='p
 const pfLow=()=>{if(!PF.n)return 0;let n=PF.n*.01,i=119;for(;i>0;i--)if((n-=PF.h[i])<=0)break;return round(1000/(i+.5))};
 const pfPct=n=>PF.n?(100*n/PF.n).toFixed(1)+'%':'0%';
 const pfBy=()=>Object.entries(PF.by).sort((a,b)=>b[1][1]-a[1][1]).map(([k,[n,ms,l]])=>{const[o,f,s]=k.split(' ');return[QP[o]?.n||o,f,s,ms<60000?round(ms/1000)+' s':(ms/60000).toFixed(1)+' min',round(n*1000/ms),(100*l/n).toFixed(1)]});
-const pfText=()=>`Slagwalker frame report\nVersion ${VER}\nScreen ${round(innerWidth)}x${round(innerHeight)} at ${devicePixelRatio}, refresh ${hzS()} Hz as seen by the game, ${mode}\nNow: graphics ${Qp().n}, aiming for ${goal()} fps, sharpness ${round(q*100)}%\n${PF.n} frames, ${round(PF.ms/60000)} min, average ${pfAvg()} fps, slowest 1% ${pfLow()} fps\nLate ${pfPct(PF.over)}, very late ${pfPct(PF.bad)}\nTime by setting:\n`+pfBy().map(r=>`${r[0]}, aiming for ${r[1]}, sharpness ${r[2]}%: ${r[3]}, average ${r[4]} fps, late ${r[5]}%`).join('\n')+`\nSlowest moments:\n`+PF.w.map(w=>`${w.g} ms (game ${w.up}, draw ${w.dr}) ${w.k} ${w.b} at ${w.x},${w.z}, ${w.m} s in, units ${w.e}, shots ${w.s}, particles ${w.p}, storm ${w.st}, night ${w.n}, air ${w.air}, behind ${w.ch}, ${w.o} aiming for ${w.f}, sharpness ${w.q}%`).join('\n');
+const pfText=()=>`Slagwalker frame report\nVersion ${VER}\nAutomatic level ${tier} (started at ${tierBase})\nScreen ${round(innerWidth)}x${round(innerHeight)} at ${devicePixelRatio}, refresh ${hzS()} Hz as seen by the game, ${mode}\nNow: graphics ${Qp().n}, aiming for ${goal()} fps, sharpness ${round(q*100)}%\n${PF.n} frames, ${round(PF.ms/60000)} min, average ${pfAvg()} fps, slowest 1% ${pfLow()} fps\nLate ${pfPct(PF.over)}, very late ${pfPct(PF.bad)}\nTime by setting:\n`+pfBy().map(r=>`${r[0]}, aiming for ${r[1]}, sharpness ${r[2]}%: ${r[3]}, average ${r[4]} fps, late ${r[5]}%`).join('\n')+`\nSlowest moments:\n`+PF.w.map(w=>`${w.g} ms (game ${w.up}, draw ${w.dr}) ${w.k} ${w.b} at ${w.x},${w.z}, ${w.m} s in, units ${w.e}, shots ${w.s}, particles ${w.p}, storm ${w.st}, night ${w.n}, air ${w.air}, behind ${w.ch}, ${w.o} aiming for ${w.f}, sharpness ${w.q}%`).join('\n');
 SCR.perf=()=>`<h2>Frame rate report</h2><p>This device keeps count while you play. Copy the report and send it to whoever shared the game with you if it runs badly.</p><p class="note">Version ${VER}. Screen refresh ${hzS()} Hz, sharpness ${round(q*100)}%. A new version starts a new report.</p><div class="prog">${[['Average',pfAvg()],['Slowest 1%',pfLow()],['Late',pfPct(PF.over)],['Very late',pfPct(PF.bad)],['Minutes',round(PF.ms/60000)]].map(([n,v])=>`<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>${PF.w.length?`<h3>Slowest moments</h3><table>${PF.w.slice(0,6).map(w=>`<tr><td>${BIO[w.b]?.n||''}, ${w.e} units${w.st>.3?', storm':''}${w.air?', flying':''}</td><td>${w.g} ms</td></tr>`).join('')}</table>`:'<p class="note">Nothing slow recorded yet. Play for a few minutes, then come back.</p>'}<textarea id="code" rows="4" readonly aria-label="Frame rate report"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('pfcopy','Copy report','hot')}${btn('pfclear','Clear and start again')}</div><div class="row2">${btn('scr:options','Back')}</div>`;
 
 const BN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-up','D-down','D-left','D-right'];
@@ -1971,7 +1988,7 @@ const ANM={la:'Left arm weapon',ra:'Right arm weapon',rt:'Missiles (locked)',jet
 function useMap(){const m=opt.map={...MAPD,...opt.map};PADKEYS=[[opt.south?'R stick':'L stick','Throttle and steer',g=>abs(dz(g.axes[opt.south?2:0]))+abs(dz(g.axes[opt.south?3:1]))],[opt.south?'L stick':'R stick','Aim torso',g=>abs(dz(g.axes[opt.south?0:2]))+abs(dz(g.axes[opt.south?1:3]))],...Object.keys(ANM).map(k=>[BN[m[k]]||'None',ANM[k],m[k]]),['Menu','Pause',9]];LAB.pad=[BN[m.la],BN[m.ra],BN[m.rt],BN[m.cool],BN[m.jet]]}
 let CAP=null;
 SCR.remap=()=>{const st=(k,n,v)=>`<div class="step"><div><b>${n}</b></div>${btn(`tune:${k}:-1`,'−')}<output>${v}</output>${btn(`tune:${k}:1`,'+')}</div>`;return`<h2>Controller setup</h2><p class="note" id="pad" role="status"></p>${st('sx','Aim speed',opt.sx.toFixed(1))}${st('dz','Dead zone',round(opt.dz*100)+'%')}${btn('opt:south',`<span>Swap sticks</span><b>${opt.south?'On':'Off'}</b>`,'opt')}<h3>Buttons</h3><div class="list">${Object.keys(ANM).map(k=>`<button data-a="cap:${k}" class="opt ${CAP==k?'hot':''}"><span>${ANM[k]}</span><b>${CAP==k?'Press a button':BN[opt.map[k]]||'None'}</b></button>`).join('')}</div><div class="row2">${btn('mapreset','Reset to default')}${btn('scr:options','Back')}</div>`};
-Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP);opt.q=k[(k.indexOf(opt.q)+1)%k.length];saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
+Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP);opt.q=k[(k.indexOf(opt.q)+1)%k.length];if(opt.q=='auto'){tier=tierBase;tierSave()}saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
 function capture(b){for(let i=0;i<16;i++)if(i!=9&&P0(i,b)){const m=opt.map,o=Object.keys(m).find(k=>m[k]==i&&k!=CAP);if(o)m[o]=m[CAP];m[CAP]=i;CAP=null;useMap();saveOpt();snd.cash();go('remap');return true}return false}
 
 /* ---------- voices: Claude's in the Claude app, the device's own when offline ---------- */
@@ -1991,7 +2008,7 @@ let tapTold=false;
 function needTap(u){if(primed||tapTold)return;let began=false;u.addEventListener?.('start',()=>began=true);setTimeout(()=>{if(!began&&!primed&&!tapTold&&state==='play'){tapTold=true;toast('Tap the screen once to hear the radio')}},2500)}
 /* Options: speak one line right now and say what happened */
 function voiceTest(){const n=$('voiceMsg'),line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();say_('Trying the radio');
- if(ac&&CLIPS[CV.Marsh+'|'+line.split(/(?<=[.!?])\s+/)[0]]){hush();Promise.resolve(ac.resume()).then(()=>say_(clipSay('Marsh',line)?'The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.':'Sound is still locked. Tap this button with your finger, not the controller.'));return}
+ if(ac&&CLIPS[CV.Marsh+'|'+sentences(line)[0]]){hush();Promise.resolve(ac.resume()).then(()=>say_(clipSay('Marsh',line)?'The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.':'Sound is still locked. Tap this button with your finger, not the controller.'));return}
  if(ttsC){ttsC.speak(line,{voice:VC.marsh[0],rate:VC.marsh[1],language:'en'}).then(()=>say_('The radio works.'),()=>say_('The voice could not play here.'));return}
  const y=window.speechSynthesis;if(!y)return say_('This browser has no voice to speak with.');
  let began=false;try{y.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=VC.marsh[1];u.onstart=()=>{began=true;primed=true;say_('The radio is speaking. If you hear nothing, turn up the volume and check the silent switch.')};u.onerror=()=>say_('The voice did not start. Tap this button with your finger, not the controller.');y.speak(u)}catch(e){return say_('The voice could not play here.')}
@@ -2001,9 +2018,13 @@ ACT.voicetest=voiceTest;
 const CV={Marsh:'af_heart',Sergeant:'am_echo','Ansel Roe':'bm_george',Gravedigger:'am_onyx',Hauler:'am_puck','Hauler One':'am_puck',Dropship:'af_kore',Wren:'af_sky','Ilsa Venn':'bf_emma','Tamsin Oake':'af_bella','Idris Kole':'am_michael','Cato Rusk':'bm_lewis','Coast battery':'am_eric',
  Pike:'am_adam',Sable:'af_nova',Twitch:'am_liam','Doc Amara':'bf_isabella',Halloran:'bm_daniel','Red Widow':'bf_alice','Old Copper':'am_santa','Lantern Jack':'bm_fable','Saint Ruin':'am_fenrir'};
 let clipSrc=[],clipN=0;const clipBuf={};
+// no look-behind in the pattern: iPads before iPadOS 16.4 cannot read it, and the whole game would fail to start
+const sentences=t=>t.replace(/([.!?])\s+/g,'$1\n').split('\n');
 function clipStop(){clipN++;for(const s of clipSrc)try{s.stop()}catch(e){}clipSrc=[]}
-function clipLoad(k){return clipBuf[k]??=new Promise((ok,no)=>{const b=atob(CLIPS[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ac.decodeAudioData(a.buffer,ok,no)})}
-function clipSay(who,text){const v=CV[who],keys=text.split(/(?<=[.!?])\s+/).map(s=>v+'|'+s);if(!v||!ac||ac.state!=='running'||keys.some(k=>!CLIPS[k])){if(v&&keys.some(k=>!CLIPS[k]))(window.__miss??=[]).push(who+': '+text);return false}
+function clipLoad(k){const had=clipBuf[k];if(had){delete clipBuf[k];return clipBuf[k]=had}
+ for(const o of Object.keys(clipBuf).slice(0,-11))delete clipBuf[o]; // decoded sound is big: keep only the last dozen sentences
+ return clipBuf[k]=new Promise((ok,no)=>{const b=atob(CLIPS[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ac.decodeAudioData(a.buffer,ok,no)})}
+function clipSay(who,text){const v=CV[who],keys=sentences(text).map(s=>v+'|'+s);if(!v||!ac||ac.state!=='running'||keys.some(k=>!CLIPS[k])){if(v&&keys.some(k=>!CLIPS[k]))(window.__miss??=[]).push(who+': '+text);return false}
  clipStop();const n=clipN;vBusy=time+min(14,1.2+text.length*.075);
  Promise.all(keys.map(clipLoad)).then(bufs=>{if(n!==clipN)return;let t=ac.currentTime+.05;const g=ac.createGain();g.gain.value=1;g.connect(ac.destination);for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(t);clipSrc.push(s);t+=b.duration+.1}vBusy=time+(t-ac.currentTime)+.2},()=>{vBusy=0});return true}
 const hush=()=>{vBusy=0;clipStop();try{ttsC?.stop?.();window.speechSynthesis?.cancel()}catch(e){}};
@@ -2082,9 +2103,9 @@ function kidStart(){if(kidStarting)return;kidStarting=true;clearWorld();if(show)
   P={x:0,z:20,y:H(0,20),h:0,v:0,thr:0,turn:0,tw:0,pi:0,ph:0,off:0,air:false,jetOn:false,m,st:{v:12,sc:.82},hp:{ct:1},mx:{ct:1}};
   KD={t:0,cy:0,goal:null,follow:null,finger:null,hold:{},idle:0,line:[],done:0,fx:[],hop:0,pets:[]};
   let n=0;for(const k in KIND)for(let i=0;i<KIND[k].n;i++){const a=n++*2.4+.6,r=26+(n*17)%70,q=buildAnimal(k,i);q.g.scale.setScalar(1.45);scene.add(q.g);KD.pets.push({...q,k,x:cos(a)*r,z:P.z-6+sin(a)*r,h:a,v:0,ph:n,got:false,tire:0,rest:0,joy:0,wx:null,wz:null,wait:0})}
-  state='kid';kidStarting=false;kidHome.hidden=false;$('load').hidden=true;layout();kidSay(xmasOn()?'xmas':'start')};
+  state='kid';kidStarting=false;kidHome.hidden=false;$('load').hidden=true;applyQ();kidSay(xmasOn()?'xmas':'start')};
  if(window.__sync)run();else setTimeout(run,60)}
-function kidExit(){if(!KD)return;for(const q of KD.pets){scene.remove(q.g);q.g.traverse(e=>e.geometry?.dispose())}KD=null;kidHome.hidden=true;kidHome.style.setProperty('--p',0);app.classList.remove('kid');for(const k in key)key[k]=0;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hud.width,hud.height);toHangar('title')}
+function kidExit(){if(!KD)return;for(const q of KD.pets){scene.remove(q.g);q.g.traverse(e=>e.geometry?.dispose())}KD=null;kidHome.hidden=true;kidHome.style.setProperty('--p',0);app.classList.remove('kid');for(const k in key)key[k]=0;hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hud.width,hud.height);toHangar('title');applyQ()}
 Object.assign(ACT,{kid:kidStart});
 const kidSay=k=>voice('Marsh',KSAY[k]);
 
@@ -2261,10 +2282,23 @@ function update(dt){if(slowT>0&&state!=='pause'){slowT-=dt;dt*=.28}FR=min(1,dt*6
   for(const e of ents)stepEnt(e,dt);stepShots(dt);stepTroops(dt);if(state==='over')chatter_(dt);stepRadio(dt)}else aimX=aimY=0;
  if(state!=='pause'&&state!=='photo')stepFx(dt);shake*=1-min(1,dt*6);hurt*=1-min(1,dt*3.2);noteT-=dt;if(tT>0&&(tT-=dt)<=0){tq=[];$('toast').textContent=''}music(dt,state==='play'&&mechs().some(e=>!e.wake)?1:0,state==='play')}
 
-useMap();toHangar('title');$('load').hidden=true;applyQ();
+useMap();toHangar('title');$('load').hidden=true;
+/* the first start on a device: how fast is it? Draw the hangar a few times and wait for the graphics chip to finish.
+   Anyone who has already played or chosen a setting is left alone. iPads stuck on iPadOS 15 or 16 are old ones, so they start lighter */
+{let kept=null,died=false,fresh=false;try{kept=JSON.parse(localStorage.getItem('slagtier'));died=!!localStorage.getItem('slagbusy');localStorage.removeItem('slagbusy');fresh=!kept&&!localStorage.getItem('slag')&&!localStorage.getItem('slag2')}catch(e){}
+ if(kept){tierBase=clamp(kept.base|0,0,2);tier=max(tierBase,clamp(kept.t|0,0,2)-1)}
+ applyQ();
+ if(fresh&&(!navigator.webdriver||window.slagProbe)){const gl=ren.getContext(),px=new Uint8Array(4),once=()=>{draw(.016);ren.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};
+  once();once();const a=performance.now();for(let i=0;i<6;i++)once();const ms=(performance.now()-a)/6,v=/(iPad|iPhone|Macintosh).*Version\/(\d+)/.exec(navigator.userAgent),dated=v&&navigator.maxTouchPoints>1&&+v[2]<17;
+  tierBase=tier=max(ms>24?2:ms>11?1:0,dated?1:0);applyQ()}
+ if(died&&opt.q=='auto')tier=min(2,tier+1);
+ if(died||kept||fresh){tierSave();applyQ()}}
+/* if Safari closes the page while the game is busy, the next start finds this mark and steps down */
+let marked=false;const mark=b=>{if(b===marked)return;marked=b;try{b?localStorage.setItem('slagbusy','1'):localStorage.removeItem('slagbusy')}catch(e){}};
+addEventListener('pagehide',()=>mark(false));document.addEventListener('visibilitychange',()=>{if(document.hidden)mark(false)});
 let last=0,lastT=0,man=false,fT=0,fN=0;
 /* holds 60 frames a second, 30 in battery saver, or 120 when chosen and the screen allows it; autoQ in 8b_extras.js moves the sharpness */
-function tick(t){if(man)return;requestAnimationFrame(tick);seeHz(t);const step=1000/goal();if(t-last<step-3.2)return;const gap=t-lastT,dt=min(.05,gap/1000||.016);lastT=t;last=t-last>step*3?t:max(last+step,t-step*.5);
+function tick(t){if(man)return;requestAnimationFrame(tick);mark(!document.hidden&&(state==='play'||state==='kid'||!$('load').hidden));seeHz(t);const step=1000/goal();if(t-last<step-3.2)return;const gap=t-lastT,dt=min(.05,gap/1000||.016);lastT=t;last=t-last>step*3?t:max(last+step,t-step*.5);
  autoQ(gap,dt,step);
  if(opt.fps){fN++;if(t-fT>500){$('fps').textContent=`${round(fN*1000/(t-fT))} fps, ${round(q*100)}%`;fT=t;fN=0}}else if($('fps').textContent)$('fps').textContent='';const a=performance.now();update(dt);const b=performance.now();draw(dt);pfFrame(t,b-a,performance.now()-b)}
 requestAnimationFrame(tick);
