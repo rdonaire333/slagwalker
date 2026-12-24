@@ -773,9 +773,9 @@ const apt=e=>e===P?V(P.x,P.y+8*P.st.sc,P.z):V(e.x,e.y+(e.ah||8),e.z);
 function hitPt(e,p){const m=e.m?.M?.[p]?.[0]||e.m?.M?.ct?.[0];if(!m)return apt(e);m.updateWorldMatrix(true,false);return m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld)}
 function place(e){e.m.g.position.set(e.x,e.y,e.z);e.m.g.rotation.y=e.h;if(e.type==='mech'){e.m.T.rotation.y=e.tw;e.m.la.rotation.x=e.m.ra.rotation.x=e.pi}else if(e.type!=='heli'&&e.m.T&&e.m.T!==e.m.g){e.m.T.rotation.y=e.type=='titan'?clamp(e.tw,-1,1):e.tw;e.m.T.rotation.x=e.type=='arty'?0:clamp(e.pi,-.4,.5);if(e.type=='titan')for(const p of['la','ra'])for(const m of e.m.M[p]||[])if(m.parent!==scene)m.parent.rotation.y=clamp(e.tw,-1.1,1.1)}}
 function add(e){ents.push(e);scene.add(e.m.g);place(e);return e}
-function spawn(kind,x,z,o={}){if(FO[kind].veh)return spawnVeh(kind,x,z,o);const K=ACES[o.n]?{...FO[kind],...ACES[o.n]}:FO[kind],D=df(),load={la:'laser',ra:'cannon'};let w=[...K.w];if(kind=='scout'&&random()<.4)w=['pulse'];if(kind=='line'&&random()<.4)w=['laser','rotary'];for(const i of w)load[W[i].sl]=i;if(!w.some(i=>W[i].sl=='rt'))delete load.rt;
+function spawn(kind,x,z,o={}){if(FO[kind].veh)return spawnVeh(kind,x,z,o);const K=ACES[o.n]?{...FO[kind],...ACES[o.n]}:FO[kind],D=df(),load={la:'laser',ra:'cannon'};let w=[...(o.w||K.w)];if(!o.w&&kind=='scout'&&random()<.4)w=['pulse'];if(!o.w&&kind=='line'&&random()<.4)w=['laser','rotary'];for(const i of w)load[W[i].sl]=i;if(!w.some(i=>W[i].sl=='rt'))delete load.rt;
  const m=buildMech({p:o.p||K.p,a:K.a,load,bd:K.bd||kind});m.g.scale.setScalar(K.sc);const k=K.k*D.arm*(o.k||1),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k]));
- const e=add({type:'mech',team:1,K,n:o.n||K.n,m,x,z,y:H(x,z),h:atan2(x-P.x,z-P.z),v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:w.map(id=>({id,p:W[id].sl,cd:rnd(2,5),n:0})),side:random()<.5?1:-1,sT:rnd(4,9),ah:8.6*K.sc,r:5*K.sc,pref:o.pref,wake:o.wake,home:[x,z]});if(K.ace&&K.trait!='blink'||random()<(o.sh??[.3,.5,.65,.85][M.D-1]))giveShield(e,pick(Object.keys(SH)),(K.ace?75:38)*sqrt(K.k)*D.arm);if(K.sh){setShield(e,K.sh);e.sh.hp=e.sh.mx*=1.3}if(K.dome)giveDome(e);return e}
+ const e=add({type:'mech',kind,team:1,K,n:o.n||K.n,m,x,z,y:H(x,z),h:atan2(x-P.x,z-P.z),v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:w.map(id=>({id,p:W[id].sl,cd:rnd(2,5),n:0})),side:random()<.5?1:-1,sT:rnd(4,9),ah:8.6*K.sc,r:5*K.sc,pref:o.pref,wake:o.wake,home:[x,z]});if(K.ace&&K.trait!='blink'||random()<(o.sh??[.3,.5,.65,.85][M.D-1]))giveShield(e,pick(Object.keys(SH)),(K.ace?75:38)*sqrt(K.k)*D.arm);if(K.sh){setShield(e,K.sh);e.sh.hp=e.sh.mx*=1.3}if(K.dome)giveDome(e);return e}
 function turret(x,z,team=1){const m=buildTurret(team?0x7a3a30:0x3a6a6c,team?0xc22a1c:0x50d8c0),k=team?34*df().arm:70;return add({type:'turret',team,n:'Turret',m,x,z,y:H(x,z),h:0,tw:random()*6,pi:0,hp:{ct:k},mx:{ct:k},w:[{id:'cannon',p:'ct',cd:rnd(1,3),n:0}],ah:4.6,r:3.4,K:{val:5,r:0}})}
 function prop(m,o){return add({type:'prop',m,h:0,y:H(o.x,o.z),ah:7,r:8,w:[],K:{val:0},...o,hp:{ct:o.hp},mx:{ct:o.hp}})}
 
@@ -877,7 +877,7 @@ function shoot(e,w,tg,d){const D=e.team?df():{dmg:e.wing?.95:.55,aim:e.wing?-.06
  if(fast){w.n++;if(w.n>(w.id=='rotary'?16:6)){w.n=0;w.cd=rnd(2.6,4.2);return}w.cd=K.cd*1.2}else w.cd=K.cd*rnd(1.7,2.7)+(K.k=='missile'?4:0);
  const from=e.type!=='mech'&&e.type!=='titan'?apt(e).addScaledVector(fwd(e.h+e.tw),5):hitPt(e,w.p),dm=K.dmg*.62*D.dmg;snd.shot(w.id,e);
  if(K.k=='beam'){const hit=random()>miss,b=hit?to.add(rv(1.6)):to.add(V(rnd(4,12)*sign(random()-.5),rnd(1,8),rnd(-6,6)));beam(from,b,e.team?0xff4a30:0x50ffd0,.13);if(hit)strike(tg,e,dm,K.ty)}
- if(K.arc){const T0=max(1.2,d/K.v),v=tg===P?P.v:tg.v||0,l=V(tg.x-sin(tg.h)*v*T0*.6,0,tg.z-cos(tg.h)*v*T0*.6).add(rv(7));l.y=H(l.x,l.z);lob(from.add(V(0,4,0)),l,e,K,dm*1.1);if(e.team)warn(l,K.splash,T0);return}
+ if(K.arc){const T0=max(1.2,d/K.v),v=tg===P?P.v:tg.v||0,l=V(tg.x-sin(tg.h)*v*T0*.6,0,tg.z-cos(tg.h)*v*T0*.6).add(rv(7));l.y=H(l.x,l.z);lob(from.add(V(0,4,0)),l,e,K,dm*1.1);if(e.team){warn(l,K.splash,T0);shots[shots.length-1].wl=[l.x,l.z,K.splash]}return}
  if(K.k=='shell'&&K.pel){for(let i=0;i<K.pel*.6;i++)shell(from,to.clone().add(rv(d*.06)).sub(from).normalize(),e,K,dm,i*.07);return}
  if(K.k=='shell'){const t=d/((K.v||300)*.62),v=tg===P?P.v:tg.v||0,h=tg.h,l=to.add(V(-sin(h)*v*t,0,-cos(h)*v*t)).add(rv(d*(.03+max(0,D.aim)*.12)));shell(from,l.sub(from).normalize(),e,K,dm);puff(from,{add:1,c:[6,3,1],s:2.6,e:.6,l:.08})}
  if(K.k=='missile'){for(let k=0;k<K.q*.75;k++)missile(from.clone(),fwd(e.h+e.tw+rnd(-.3,.3),rnd(.3,.8)),e,tg,K,k*.06,dm);if(tg===P){say('Incoming missiles',1.5);snd.beep(990,.09,.2)}}}
@@ -1194,7 +1194,7 @@ const DOME=44;
 const told_=(k,who,line)=>{M.told_??={};if(!M.told_[k]){M.told_[k]=1;radio(who,line)}};
 
 /* ---------- shield carrier: a dome over its friends that stops one damage type from outside ---------- */
-function giveDome(e){const k=pick(Object.keys(SH)),m=bubble(SH[k].ty);m.scale.setScalar(DOME/e.K.sc);m.position.y=6;m.renderOrder=4;const u=m.material.uniforms;u.a.value=.55;u.hp.value=1;e.m.g.add(m);e.dome={k,ty:SH[k].ty,m}}
+function giveDome(e,k=pick(Object.keys(SH))){const m=bubble(SH[k].ty);m.scale.setScalar(DOME/e.K.sc);m.position.y=6;m.renderOrder=4;const u=m.material.uniforms;u.a.value=.55;u.hp.value=1;e.m.g.add(m);e.dome={k,ty:SH[k].ty,m}}
 const domeUp=c=>c.dome&&!c.dead&&!c.hide&&!(c.down>0);
 function stepDome(e){const m=e.dome.m,u=m.material.uniforms;m.visible=domeUp(e);u.time.value=time;u.hit.value=max(0,u.hit.value-.03*FR);
  if(m.visible&&hypot(e.x-P.x,e.z-P.z)<260)told_('dome','Marsh',`That walker is holding a ${SH[e.dome.k].n.toLowerCase()} over its friends. Kill it first, switch weapons, or get in under the dome.`)}
@@ -1253,22 +1253,25 @@ const TWIST={
 const rollTwist=k=>k!='titan'&&random()<.6?pick(Object.keys(TWIST).filter(t=>!(t=='rush'&&(k=='hold'||k=='convoy'||k=='hot')))):undefined;
 function twistTick(dt){const tw=M.c.tw;if(!tw||M.K.open||state!=='play')return;
  if(tw=='wave'&&!M.twd&&M.t>75){M.twd=1;drop(squad(BUD()*.8),P.x,P.z,240);radio('Marsh','Second wave. That was in the fine print.')}
- if(tw=='mark'&&!M.twd&&M.t>25){M.twd=1;const[e]=drop(['line'],P.x,P.z,230,undefined,{sh:1});e.n='Wanted raider';for(const p in e.hp){e.hp[p]*=1.5;e.mx[p]*=1.5}e.onDead=()=>{M.bonus.push(['Wanted raider',30]);radio('Marsh','That is the bounty. Nicely done.')};radio('Marsh','The wanted one just showed up. Extra pay if they go down.')}}
+ if(tw=='mark'&&!M.twd&&M.t>25){M.twd=1;const[e]=drop(['line'],P.x,P.z,230,undefined,{sh:1});e.n='Wanted raider';for(const p in e.hp){e.hp[p]*=1.5;e.mx[p]*=1.5}wanted(e);radio('Marsh','The wanted one just showed up. Extra pay if they go down.')}}
+function wanted(e){e.wanted=1;e.onDead=()=>{M.bonus.push(['Wanted raider',30]);radio('Marsh','That is the bounty. Nicely done.')}}
 const twistWin=()=>{if(M.c.tw=='rush'&&M.t<360)M.bonus.push(['Finished early',30])};
 
 /* ---------- buildings that break. Each mission building is its own set of meshes, so it can come down and leave rubble.
    The open world's towns are built differently and stay standing ---------- */
 function breakable(pal,x,z,w,h,d,ty,R){const K=kit(1/16,2),n0=blocks.length,g=new THREE.Group();building(K,pal,x,z,w,h,d,ty,R);K.done();for(const k in K.M)for(const m of K.M[k])g.add(m);world.add(g);
- const hp=(w*h*d)**(1/3)*(ty=='tank'?9:14),rec={x,z,w,h,d,g,pal,hp,mx:hp,y:H(x,z),blocks:blocks.slice(n0)};for(const b of rec.blocks)b.own=rec}
+ const hp=(w*h*d)**(1/3)*(ty=='tank'?9:14),rec={x,z,w,h,d,g,pal,hp,mx:hp,y:H(x,z),blocks:blocks.slice(n0)};for(const b of rec.blocks)b.own=rec;(world.recs??=[]).push(rec)}
 const builtAt=p=>at_(p.x,p.z).find(b=>b.own&&abs(p.x-b.x)<b.w+1.5&&abs(p.z-b.z)<b.d+1.5&&p.y<b.t+1.5)?.own;
 function wreck(p,dmg){const o=p&&builtAt(p);if(!o||o.hp<=0)return;o.hp-=dmg;
  if(random()<.5)puff(p,{c:[.45,.4,.36],a:.6,s:2,e:9,l:1.2,v:rv(8,3)});
  if(o.hp>o.mx*.5)return;
- if(!o.hurt){o.hurt=1;for(const m of o.g.children)if(m.material&&!m.material.transparent)m.material=wornMat(m.material,1);blast(p,1.2);snd.boom(p,.6)}
+ if(!o.hurt){batter(o);blast(p,1.2);snd.boom(p,.6)}
  if(o.hp<=0)topple(o)}
-function topple(o){const{x,z,y,w,h,d}=o;o.hp=0;world.remove(o.g);o.g.traverse(m=>m.geometry?.dispose());const gone=new Set(o.blocks);blocks=blocks.filter(b=>!gone.has(b));for(const[k,l]of BH)BH.set(k,l.filter(b=>!gone.has(b)));
+function batter(o){o.hurt=1;for(const m of o.g.children)if(m.material&&!m.material.transparent)m.material=wornMat(m.material,1)}
+function topple(o,quiet){const{x,z,y,w,h,d}=o;o.hp=0;world.remove(o.g);o.g.traverse(m=>m.geometry?.dispose());const gone=new Set(o.blocks);blocks=blocks.filter(b=>!gone.has(b));for(const[k,l]of BH)BH.set(k,l.filter(b=>!gone.has(b)));
  // rubble: low, so it can be walked over, and no cover at all
  const K=kit(1/16,2),Q=rng(round(x*7+z*13)>>>0),m=o.pal;for(let i=0;i<22;i++){const s=1.2+Q()*3.4;K.add(KN,'s',[m.wall,m.wall2,m.dk,m.pl][i%4],cb(s*(1+Q()),s*.5,s,.2),x+(Q()-.5)*w*1.2,y+Q()*1.6,z+(Q()-.5)*d*1.2,Q()-.5,Q()*6,Q()-.5)}K.done();for(const k in K.M)for(const q of K.M[k])world.add(q);
+ if(quiet)return;
  for(let i=0;i<7;i++)blast(V(x+rnd(-w,w)*.5,y+rnd(2,h),z+rnd(-d,d)*.5),1.6);for(let i=0;i<40;i++)puff(V(x+rnd(-w,w)*.7,y+rnd(0,h*.6),z+rnd(-d,d)*.7),{c:B.dust,a:.6,s:5,e:20,l:rnd(1.6,3),v:rv(12,3)});
  snd.boom(V(x,y,z),1.3);const q=hypot(x-P.x,z-P.z);if(!calm)shake=min(1.8,shake+60/max(35,q));
  for(const e of ents)if(!e.dead&&e.team!==undefined&&e.type!=='prop'&&e.type!=='hauler'&&abs(e.x-x)<w/2+e.r&&abs(e.z-z)<d/2+e.r)harm(e,'ct',18,P)}
@@ -1344,8 +1347,9 @@ function fieldRepair(dt,want){if(!want){P.fix=0;P.fixStop=0;return}if(P.fixStop|
 function fixHit(){if(P.fix>0){P.fix=0;P.fixStop=1;say('Repair interrupted',1.6);snd.beep(300,.1,.3)}}
 // a wreck sometimes leaves scrap behind
 function dropScrap(e){const n=e.type==='titan'?2:random()<(e.type==='mech'?SCRAP_ODDS.mech:e.type==='turret'?SCRAP_ODDS.turret:e.K.veh?SCRAP_ODDS.veh:0)?1:0;
- for(let i=0;i<n;i++){if(drops.length>=8)scene.remove(drops.shift().o);const a=atan2(P.x-e.x,P.z-e.z)+rnd(-.9,.9),d=(e.r||5)+3,x=e.x+sin(a)*d,z=e.z+cos(a)*d;
-  scrapM??={g:cb(1.7,.7,1.1,.12),m:steel(0x8a9a92),l:addM(0x40ff9a,3)};const o=new THREE.Group();for(const[X,Y,Z,r]of[[0,0,0,.3],[1,.3,.7,1.4],[-.8,.2,-.6,2.5]]){const q=new THREE.Mesh(scrapM.g,scrapM.m);q.position.set(X,Y,Z);q.rotation.set(r*.3,r,r*.2);o.add(q)}const c=new THREE.Mesh(scrapM.g,scrapM.l);c.position.y=1.2;c.scale.setScalar(.45);o.add(c);o.position.set(x,H(x,z)+.6,z);scene.add(o);drops.push({x,z,o,t:90})}}
+ for(let i=0;i<n;i++){const a=atan2(P.x-e.x,P.z-e.z)+rnd(-.9,.9),d=(e.r||5)+3;addScrap(e.x+sin(a)*d,e.z+cos(a)*d)}}
+function addScrap(x,z,t=90){if(drops.length>=8)scene.remove(drops.shift().o);
+  scrapM??={g:cb(1.7,.7,1.1,.12),m:steel(0x8a9a92),l:addM(0x40ff9a,3)};const o=new THREE.Group();for(const[X,Y,Z,r]of[[0,0,0,.3],[1,.3,.7,1.4],[-.8,.2,-.6,2.5]]){const q=new THREE.Mesh(scrapM.g,scrapM.m);q.position.set(X,Y,Z);q.rotation.set(r*.3,r,r*.2);o.add(q)}const c=new THREE.Mesh(scrapM.g,scrapM.l);c.position.y=1.2;c.scale.setScalar(.45);o.add(c);o.position.set(x,H(x,z)+.6,z);scene.add(o);drops.push({x,z,o,t})}
 function stepScrap(dt){if(!drops.length)return;for(const s of drops){s.t-=dt;s.o.children[3].rotation.y+=dt*2;if(random()<dt*4)puff(V(s.x+rnd(-1,1),s.o.position.y+1,s.z+rnd(-1,1)),{add:1,c:[.5,3,1.4],s:.9,e:.3,l:.9,v:V(0,6,0)});
   if(state==='play'&&hypot(P.x-s.x,P.z-s.z)<9&&P.y-H(s.x,s.z)<8){const p=worstPart();if(p){patch(p,.15);snd.cash();say(`Salvaged scrap: ${NAME[p]} patched`,1.8);s.t=0}}
   if(s.t<=0)scene.remove(s.o)}drops=drops.filter(s=>s.t>0)}
@@ -1693,10 +1697,10 @@ function fxGuard(p,quiet){const l=[],gun=(x,z)=>{const t=turret(x,z,0);t.of='al'
 function fxStand(id){if(!sqs.some(s=>s.post?.id===id))return;sqs=sqs.filter(s=>s.post?.id!==id);trDraw()}
 
 /* ===== saves, money, loadout and every menu screen ===== */
-const fresh=()=>({at:0,cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,base:{},bay:[],hired:[],wing:[],down:{},sqh:[],sqp:'',nm:'',wd:1,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null});
+const fresh=()=>({at:0,cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,base:{},bay:[],hired:[],wing:[],down:{},sqh:[],sqp:'',nm:'',wd:1,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
 // saves from before shields existed: hand over a flak screen, fitted only if there is room
 const PD={story:['#c9bfa8','#d0502a'],merc:['#2f6a70','#e0a030'],world:['#b8492c','#f2efe6']};
-function norm(s,k){s.jet??=0;s.base??={};s.bay??=[];s.hired??=[];s.wing??=[];s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';s.wd??=1;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
+function norm(s,k){s.jet??=0;s.base??={};s.bay??=[];s.hired??=[];s.wing??=[];s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';s.wd??=1;s.mid??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
 function tons(s){return SL.reduce((a,k)=>a+(s.load[k]?W[s.load[k]].t:0),0)+(SH[s.load.sh]?.t||0)+s.arm*2+s.sink+s.bin+(s.jet||0)}
 /* ---------- one garage for every mode ---------- */
 // Money, mechs, weapons, upgrades and wingmen are shared. Missions, story, contracts and the world map stay with their mode.
@@ -1759,16 +1763,16 @@ const btn=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
 const bar=(v,c='')=>`<div class="bar ${c}"><i style="width:${clamp(v*100,0,100)}%"></i></div>`;
 const mechCount=g=>{const n=1+(g.bay?.length||0);return n+(n>1?' mechs':' mech')};
 const SCR={
-title(){return`${xmasOn()?'<p class="xmas">Merry Christmas!</p>':''}<h1>Slagwalker</h1><p>Heavy machines, hot guns and unpaid invoices on the moon Harrow.</p><div class="big">${updBtn()}${syncBtn()}${btn('mode:world',`Open world<small>${SV.world.w.intro?`${SV.world.w.war?.on?'The war goes on: ':''}${PO.length?cnt_('post'):cntSave('post')} of 10 outposts`:'Explore all of Harrow, on foot or in the air'}</small>`,window.slagUpd?'alt':'hot')}${btn('mode:story',`Story<small>${SV.story.prog?SV.story.prog>=6?'Complete. Replay any mission':`Mission ${SV.story.prog+1} of 6`:'Six missions to save Tallow'}</small>`,'alt')}${btn('mode:merc',`Mercenary<small>${SV.merc.jobs?`${SV.merc.jobs} contracts done`:'Endless contracts, your choice of difficulty'}</small>`,'alt')}${btn('kidmenu','🐱 Little kids 🦄<small>A story and free play</small>','kidb')}</div><p class="note">Your garage, shared by all three modes: ${kcr(GAR.cr)}, ${mechCount(GAR)}.</p><div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:base','Home base')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}</div><p id="pad" class="note" role="status"></p>`},
+title(){return`${xmasOn()?'<p class="xmas">Merry Christmas!</p>':''}<h1>Slagwalker</h1><p>Heavy machines, hot guns and unpaid invoices on the moon Harrow.</p><div class="big">${updBtn()}${syncBtn()}${btn('mode:world',`Open world<small>${SV.world.w.intro?`${SV.world.w.war?.on?'The war goes on: ':''}${PO.length?cnt_('post'):cntSave('post')} of 10 outposts`:'Explore all of Harrow, on foot or in the air'}</small>`,window.slagUpd?'alt':'hot')}${btn('mode:story',`Story<small>${SV.story.mid?'A mission is waiting to be finished':SV.story.prog?SV.story.prog>=6?'Complete. Replay any mission':`Mission ${SV.story.prog+1} of 6`:'Six missions to save Tallow'}</small>`,'alt')}${btn('mode:merc',`Mercenary<small>${SV.merc.mid?'A contract is waiting to be finished':SV.merc.jobs?`${SV.merc.jobs} contracts done`:'Endless contracts, your choice of difficulty'}</small>`,'alt')}${btn('kidmenu','🐱 Little kids 🦄<small>A story and free play</small>','kidb')}</div><p class="note">Your garage, shared by all three modes: ${kcr(GAR.cr)}, ${mechCount(GAR)}.</p><div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:base','Home base')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}</div><p id="pad" class="note" role="status"></p>`},
 hangar(){const s=G,r=repair(s),hurt=r>0;let l;
  if(gm=='story')l=STORY.slice(0,min(6,s.prog+1)).map((m,i)=>`<button data-a="brief:${i}" class="job ${i==s.prog?'hot':''}"><b>${i+1}. ${m.t}</b><span>${KM[m.k].n}, ${BIO[m.b].n}</span><em>${i<s.prog?'Replay':'Next'}</em></button>`).reverse().join('');
  else{if(!s.board)newBoard();l=s.board.map((c,i)=>`<button data-a="brief:${i}" class="job"><b>${KM[c.k].n}</b><span>${GRADE[c.D-1]}, ${BIO[c.b].n}${TWIST[c.tw]?', '+TWIST[c.tw].n.toLowerCase():''}</span><em>${kcr(c.pay)}</em></button>`).join('')+btn('reroll','Look for other contracts','thin')}
- return`<header><h2>${gm=='story'?'Story':'Mercenary'}</h2><strong>${kcr(s.cr)}</strong></header>
+ return`<header><h2>${gm=='story'?'Story':'Mercenary'}</h2><strong>${kcr(s.cr)}</strong></header>${midCard()}
  <div class="mech"><div><b>${esc(mName(s))}</b><span>${hurt?'Damaged: repairs '+kcr(r):'Fully repaired'}</span>${bar(PARTS.reduce((a,p)=>a+s.hp[p],0)/8,hurt?'w':'')}</div>${hurt?btn('repair',s.cr>=r?'Repair all':s.cr>0?'Spend '+kcr(s.cr)+' on repairs':'No money for repairs',s.cr>0?'hot':'off'):''}</div>
  <div class="list">${l}</div><div class="row2">${btn('scr:title','Main menu')}${btn('scr:options','Options')}</div>`},
 brief(i){i=+i;const st=gm=='story',c=st?STORY[i]:G.board[i],K=KM[c.k],D=st?(M0.D??=c.D):c.D,pay=st?round(K.base*DF[D-1].pay*(i<G.prog?.5:1.2)):c.pay;M0.i=i;M0.pay=pay;const low=need().some(p=>G.hp[p]<.3);
  return`<header><h2>${st?c.t:K.n}</h2><strong>${kcr(pay)}</strong></header><p class="note">${st?c.who:c.c} · ${BIO[c.b].n}${st?'':' · '+GRADE[D-1]}</p><p>${st?c.x:K.d}</p>${!st&&TWIST[c.tw]?`<p class="warn">${TWIST[c.tw].n}. ${TWIST[c.tw].d}</p>`:''}${st?`<p class="note">Objective: ${K.d}</p><div class="seg">${GRADE.map((g,j)=>btn('diff:'+(j+1),g,D==j+1?'hot':'')).join('')}</div>${i<G.prog?'<p class="note">Replays pay about half.</p>':''}`:''}${low?'<p class="warn">Your mech is badly damaged. The crew will patch the vital parts to 30%, but repairs are worth it.</p>':''}
- <div class="big">${btn('deploy','Deploy','hot')}</div><div class="row2">${btn('scr:hangar','Back')}${btn('scr:lab','Mech lab')}</div>`},
+ ${s_midWarn()}<div class="big">${btn('deploy',G.mid?DROP?'Abandon it for good and deploy':'Deploy and abandon the saved mission':'Deploy','hot')}</div><div class="row2">${btn('scr:hangar','Back')}${btn('scr:lab','Mech lab')}</div>`},
 lab(){const s=G,c=CH[s.ch],t=tons(s),S=statsOf(s),over=t>c.cap;
  const row=(k,n,v,mx,d)=>`<div class="step"><div><b>${n}</b><span>${d}</span></div>${btn(`adj:${k}:-1`,'−',v<=0?'off':'')}<output>${v}</output>${btn(`adj:${k}:1`,'+',v>=mx?'off':'')}</div>`;
  return`<header><h2>Mech lab</h2><strong>${kcr(s.cr)}</strong></header><div class="tons ${over?'over':''}"><span>${t} of ${c.cap} tons${over?': too heavy to deploy':''}</span>${bar(t/c.cap,over?'w':'')}</div>
@@ -1783,7 +1787,7 @@ dock(){const s=G,r=repair(s),p=M.dock||spot(G.w.last);return`<header><h2>${p.n}<
 result(){const r=RES;return`<h2>${r.ok?(r.story?.t?r.story.t+' complete':'Contract complete'):'Mission failed'}</h2><p>${r.text}</p><table>${r.lines.map(l=>`<tr><td>${l[0]}</td><td>${l[1]<0?'−':''}${kcr(abs(l[1]))}</td></tr>`).join('')}<tr class="sum"><td>Balance</td><td>${kcr(G.cr)}</td></tr></table><p class="note">Repairs needed: ${kcr(repair(G))}</p>
  ${r.ok&&r.salv.length?`<h3>Salvage: keep ${r.left?`${r.left} more`:'done'}</h3><div class="list">${r.salv.map((x,i)=>`<button data-a="take:${i}" class="job ${x.got?'on':''} ${!r.left&&!x.got?'poor':''}"><b>${item(x.id).n}</b><span>${G.inv.includes(x.id)&&!x.got?'You own one, so it sells':item(x.id).d}</span><em>${x.got||(G.inv.includes(x.id)?'+'+kcr(item(x.id).cost*.4):'Keep')}</em></button>`).join('')}</div>`:r.ok?'<p class="note">Nothing usable in the wreckage. Shooting out both legs saves every weapon.</p>':''}
  <div class="big">${btn('scr:hangar','Back to the hangar','hot')}</div>`},
-pause(){if(M.K.open)return SCR.wpause();return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('abandon','Abandon mission')}</div><p class="note">Leaving counts as a failed mission, with no pay.${window.slagUpd?' An update is ready to load from the main menu.':''}</p>`},
+pause(){if(M.K.open)return SCR.wpause();return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('savequit','Save and quit')}${btn('abandon','Abandon mission')}</div><p class="note">Save and quit keeps the mission for later. Abandoning counts as a failed mission, with no pay.${window.slagUpd?' An update is ready to load from the main menu.':''}</p>`},
 controls(){return`<h2>Controls</h2><p id="pad" class="note" role="status"></p><ul id="keys"></ul><h3>Shields and damage types</h3><p>Your left arm fires ${tag('energy')}, your right arm ${tag('kinetic')} and your shoulder ${tag('missile')}. An enemy shield glows in the color of the one type it stops. Use the other two, or keep hitting it until it breaks.</p><h3>Jump jets</h3><p>Hold to climb, and use the throttle to fly forward. Let go to glide down. You can land on roofs and high ground, and landing on an enemy hurts it badly. Fuel refills on the ground.</p><h3>Which way am I walking?</h3><p>The arrows on the ground show where your legs will take you. The bright wedge around the reticle points the same way relative to where you are looking.</p><div class="row2">${btn('back','Back','hot')}</div>`},
 transfer(){return`<h2>Move your saves</h2><p>To bring your progress to another copy of the game, copy this code there and load it. It holds your garage and every mode.</p><textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Save code"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('codeCopy','Copy my save code','hot')}${btn('codeLoad','Load the code above')}</div>${hasPre()?`<div class="row2">${btn('codeCopy:pre','Copy the save from before the garages joined')}</div>`:''}<p class="note">Loading replaces the saves in this copy.</p><div class="row2">${btn('scr:options','Back')}</div>`},
 options(){const o=(k,t,v)=>btn('opt:'+k,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';return`<h2>Options</h2>${o('lay','Layout',{auto:'Automatic',half:'Half-open cockpit',full:'Full view'}[opt.lay])}${o('chase','Camera',opt.chase?'Behind the mech':'Cockpit')}${btn('cdist',`<span>Camera distance</span><b>${{close:'Close',medium:'Medium',far:'Far'}[opt.cdist]}</b>`,'opt')}${o('path','Ground path arrows',b(opt.path))}${o('follow','Legs follow my aim',b(opt.follow))}${o('assist','Aim assist',b(opt.assist))}${o('inv','Invert aim',b(opt.inv))}${o('pads','Controller buttons',{auto:'Automatic',ps:'PlayStation',letters:'Letters'}[opt.pads])}${o('tap','Tap screen to fire',b(opt.tap))}${btn('scr:remap','<span>Controller setup</span><b>Buttons, speed</b>','opt')}${btn('qual',`<span>Graphics</span><b>${Qp().n}</b>`,'opt')}${aqSay()}${o('fps','Show frame rate',b(opt.fps))}${btn('scr:perf',`<span>Frame rate report</span><b>${PF.n?pfAvg()+' fps':'Empty'}</b>`,'opt')}${syncRow()}${o('voice','Voiced radio',b(opt.voice))}${btn('voicetest','Test voice','opt')}<p class="note" id="voiceMsg" role="status"></p>${o('cine','Mission cutscenes',b(opt.cine))}${o('xmas','Christmas theme',b(xmasOn()))}${o('snd','Sound',b(opt.snd))}${o('music','Music',b(opt.music))}${state=='menu'?`<div class="row2">${btn('scr:transfer','Move saves to another copy')}</div><h3>Start a mode over</h3><p class="note">Your money, mechs and weapons stay.</p><div class="row2">${Object.entries(CAR).map(([k,n])=>btn('wipe:'+k,WI==k?`Restart ${n} for good`:n,WI==k?'hot':'')).join('')}</div><div class="row2">${btn('wipe:all',WI=='all'?'Erase everything for good':'Erase everything, garage too',WI=='all'?'hot':'')}</div>${WI?'<p class="warn">Press it again. This cannot be undone.</p>':''}`:''}<div class="row2">${btn('back','Back','hot')}</div>`}};
@@ -1794,19 +1798,20 @@ const flyWhy=p=>!(p.type=='town'||G.w.done[p.id]&&p.type!='cache'&&p.type!='wrec
 let M0={},RES=null,PTT='Paused',ret=['title'],WI=0;
 // the garage screens go back to wherever they were opened from
 const cameFrom={},KEEP={lab:['lab','confirm'],base:['base','lab','paint','confirm']};
-function go(n,...a){if(KEEP[n]&&!KEEP[n].includes(scr))cameFrom[n]=[scr,...scrA];if(n=='saves'&&scr=='title')ret=['title'];if((n=='options'||n=='controls')&&scr!=n&&!['remap','transfer','perf','saves'].includes(scr))ret=[scr,...scrA];if(n!='saves')SYC='';if(n!='remap')CAP=null;if(n!=='options')WI=0;const same=scr===n,y=$('sheet').scrollTop,fi=[...sheet.querySelectorAll('button')].indexOf(document.activeElement);scr=n;scrA=a;sheet.className=n;sheet.innerHTML=SCR[n](...a);app.dataset.scr=n;const k=$('keys');if(k)k.innerHTML=(mode=='pad'?PADKEYS:mode=='touch'?touchKeys():KEYS).map(k=>`<li><kbd>${k[0]}</kbd>${k[1]}</li>`).join('');padText();$('sheet').scrollTop=same?y:0;if(mode!=='touch'){const l=sheet.querySelectorAll('button');(same&&l[fi]||sheet.querySelector('.big .hot')||sheet.querySelector('.hot')||l[0])?.focus({preventScroll:same})}if(n==='map')drawMap();if((state==='menu'||M)&&n==='paint'){}if(state==='menu'&&['base','paint','hangar','lab','title'].includes(n))display()}
+function go(n,...a){if(n!==scr)DROP=0;if(KEEP[n]&&!KEEP[n].includes(scr))cameFrom[n]=[scr,...scrA];if(n=='saves'&&scr=='title')ret=['title'];if((n=='options'||n=='controls')&&scr!=n&&!['remap','transfer','perf','saves'].includes(scr))ret=[scr,...scrA];if(n!='saves')SYC='';if(n!='remap')CAP=null;if(n!=='options')WI=0;const same=scr===n,y=$('sheet').scrollTop,fi=[...sheet.querySelectorAll('button')].indexOf(document.activeElement);scr=n;scrA=a;sheet.className=n;sheet.innerHTML=SCR[n](...a);app.dataset.scr=n;const k=$('keys');if(k)k.innerHTML=(mode=='pad'?PADKEYS:mode=='touch'?touchKeys():KEYS).map(k=>`<li><kbd>${k[0]}</kbd>${k[1]}</li>`).join('');padText();$('sheet').scrollTop=same?y:0;if(mode!=='touch'){const l=sheet.querySelectorAll('button');(same&&l[fi]||sheet.querySelector('.big .hot')||sheet.querySelector('.hot')||l[0])?.focus({preventScroll:same})}if(n==='map')drawMap();if((state==='menu'||M)&&n==='paint'){}if(state==='menu'&&['base','paint','hangar','lab','title'].includes(n))display()}
 let shown='';
 function display(){if(state!=='menu'){if(P.m&&scr=='paint'||scr=='base'){const v=P.m.g;scene.remove(v);P.m=buildMech(liv());P.m.g.scale.setScalar(CH[G.ch].sc);scene.add(P.m.g)}return}const s=G,k=JSON.stringify([s.ch,s.load,gm,s.paint,s.bay]);if(k===shown&&show)return;showParked();shown=k;if(show)scene.remove(show.g);show=buildMech(liv());show.g.scale.setScalar(CH[s.ch].sc);scene.add(show.g);pose(show,.9,.6);show.g.position.set(0,H(0,0),0);show.g.rotation.y=PI*.92;show.T.rotation.y=.2}
 function toHangar(n='hangar',...a){if(gm=='world'){gm='story';G=SV.story}clearWorld();M=null;state='menu';if(world?.tag!=='hangar'){buildHangar();world.tag='hangar'}shown='';app.classList.add('menu');display();go(n,...a);layout()}
 function clearWorld(){hush();for(const m of parked)scene.remove(m.g);parked=[];for(const e of ents){scene.remove(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)};for(const s of shots)scene.remove(s.o);if(P.m){scene.remove(P.m.g);P.m=null}if(P.sh?.m)scene.remove(P.sh.m);tq=[];$('toast').textContent='';app.classList.remove('docked');for(const d of debris)scene.remove(d.o);clearScrap();ents=[];shots=[];debris=[];trClear();target=null;PS.l.length=PA.l.length=0;$('radio').textContent='';rq=[]}
 function deploy(){if(tons(G)>CH[G.ch].cap)return go('lab');const st=gm=='story',c=st?STORY[M0.i]:G.board[M0.i],K=KM[c.k],D=st?M0.D:c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
+ const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu');
- const run=()=>{const w=K.map();w.b=c.b;w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:M0.pay,i0:M0.i,boss:c.boss,obj:''};
+ const run=()=>{const w=K.map();w.b=c.b;w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:M0.pay,i0:M0.i,boss:c.boss,obj:'',base,mech};
   makePlayer(w.start[0],w.start[1],0);
   lock=0;zoom=false;hurt=0;M.t=0;K.begin();callWings();introStart();trBegin();state='play';$('load').hidden=true;layout();say(st?c.t:K.n,3);radio('Marsh',{sweep:'Boots down. Follow the marker.',convoy:'Stay ahead of the lead hauler.',breach:'Turrets first, then the reactors.',hold:'Here they come. Do not let them near it.',hot:'Your heat will never drop to zero out here. Watch it.',hunt:'Somewhere in that town. Careful.',titan:'You cannot miss it. Do not stand under it.'}[c.k])};
  if(window.__sync)run();else setTimeout(run,60)}
-function makePlayer(x,z,h){if(P.m)scene.remove(P.m.g);if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(G),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*G.hp[p]])),mx,st:S,load:{...G.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[G.load[s]]?.ammo||0)*S.ammo)])),flush:3,flushT:0,kits:M?.K?.open?G.w.fr??KITS:KITS,fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[G.load.sh])giveShield(P,G.load.sh,SH[G.load.sh].hp*sqrt(CH[G.ch].k));P.m=buildMech(liv());P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
-const liv=()=>({...G.paint,load:G.load,bd:G.ch,eye:0x50ffe0});
+function makePlayer(x,z,h,m=G){if(P.m)scene.remove(P.m.g);if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(m),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*m.hp[p]])),mx,st:S,load:{...m.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[m.load[s]]?.ammo||0)*S.ammo)])),flush:3,flushT:0,kits:M?.K?.open?G.w.fr??KITS:KITS,fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[m.load.sh])giveShield(P,m.load.sh,SH[m.load.sh].hp*sqrt(CH[m.ch].k));P.m=buildMech(liv(m));P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
+const liv=(m=G)=>({...m.paint,load:m.load,bd:m.ch,eye:0x50ffe0});
 function hidePart(p){for(const o of P.m?.M[p]||[]){if(p[1]=='a')o.visible=false;else if(!o.material.isMeshBasicMaterial)o.material=burnt}}
 /* ---------- open world entry, docking and travel ---------- */
 function enterWorld(at){clearWorld();if(show){scene.remove(show.g);show=null;shown=''}$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu');
@@ -1826,7 +1831,7 @@ let tq=[],tT=0;const toast=t=>{tq.push(t);if(tq.length>3)tq.shift();tT=2.6;$('to
 function finish(ok,text){if(state!=='play')return;state='over';M.endT=ok?2.4:3;M.res=[ok,text];say(ok?'Mission complete':text,5);if(ok)music_sting()}
 const win=()=>{if(state=='play')twistWin();finish(true,'')},lose=t=>finish(false,t);
 function settle(){if(M.K.open){const p=spot(G.w.last)||spot('town0'),fee=round(G.cr*.1);for(const q of PARTS)G.hp[q]=clamp(P.hp[q]/P.mx[q],0,1);G.cr-=fee;G.w.x=p.x;G.w.z=p.z+52;G.w.am=null;G.w.fr=KITS;for(const q of need())G.hp[q]=max(.3,G.hp[q]);persist();clearWorld();enterWorld();say(`Towed back to ${p.n}`,4);if(fee)toast(`Towing fee ${kcr(fee)}`);return}
- const[ok,text]=M.res,st=gm=='story',lines=[];for(const p of PARTS)G.hp[p]=clamp(P.hp[p]/P.mx[p],0,1);const acc=M.shot?round(100*M.hit/M.shot):0;
+ const[ok,text]=M.res,st=gm=='story',lines=[];charge(M,hpNow());G.mid=null;const acc=M.shot?round(100*M.hit/M.shot):0;
  if(ok){lines.push(['Contract pay',M.pay]);if(M.bounty)lines.push(['Kill bounties',round(M.bounty*(.35+M.D*.12))]);M.bonus.forEach(b=>lines.push([b[0],round(b[1]*(.6+M.D*.2))]))}else if(M.bounty)lines.push(['Kill bounties, half rate',round(M.bounty*.25)]);
  G.cr=round(G.cr+lines.reduce((a,l)=>a+l[1],0));G.kills+=M.kills;if(ok)G.jobs++;const first=st&&ok&&M.i0===G.prog;if(first)G.prog++;if(!st)newBoard();
  RES={ok,story:st?M.c:null,text:ok?(st?M.c.e:`${M.kills} mechs down in ${M.t/60|0}:${String(M.t%60|0).padStart(2,'0')}, ${acc}% accuracy.`):text+(st?' Repair what you can and try again, or replay an earlier mission for money.':' Repair what you can. Easy contracts are a safe way to rebuild.'),lines,salv:ok?M.salv.slice(0,8).map(id=>({id})):[],left:min(1+(M.D>1)+(M.D>3)+(M.paid&&M.ace?.hp.ct>0?1:0),M.salv.length)};M0={};crewRest();persist();toHangar('result')}
@@ -1835,7 +1840,7 @@ const saveCode=()=>'SLAG1.'+btoa(JSON.stringify(SV));
 function loadCode(t){t=t.replace(/\s+/g,'');if(!t.startsWith('SLAG1.'))return false;try{return takeSaves(JSON.parse(atob(t.slice(6))))}catch(e){return false}}
 function takeSaves(o,src=o){try{const good=(x,k)=>okSave(x[k])&&Array.isArray(x[k].inv)&&Array.isArray(x[k].own)&&Number.isFinite(x[k].cr),ks=Object.keys(SV).filter(k=>o[k]);if(!ks.length||!ks.every(k=>good(o,k)))return false;
  const mine=ks.map(k=>fullSave(k,o[k])),g=garageOf(Object.keys(SV).filter(k=>src[k]&&good(src,k)).map(k=>fullSave(k,src[k])));Object.assign(GAR,g);ks.forEach((k,i)=>keepOwn(k,mine[i]));ks.forEach(k=>persist(k));return true}catch(e){return false}}
-var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?'SLAG1.'+btoa(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},codeLoad(){const c=$('code'),ok=c.value.trim()&&loadCode(c.value);$('codeMsg').textContent=ok?'Saves loaded.':'Paste a full save code into the box first.';if(ok)music_sting()},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy,
+var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?'SLAG1.'+btoa(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},codeLoad(){const c=$('code'),ok=c.value.trim()&&loadCode(c.value);$('codeMsg').textContent=ok?'Saves loaded.':'Paste a full save code into the box first.';if(ok)music_sting()},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy:deployAsk,cont:resumeSaved,savequit:saveQuit,drop:dropAsk,
  repair(){const r=repair(G);if(!G.cr)return;const k=min(1,G.cr/r);for(const p of PARTS)G.hp[p]+=(1-G.hp[p])*k;G.cr=max(0,G.cr-r);snd.cash();persist();go(M?'dock':'hangar')},
  equip(i){const k=item(i).sl;G.load[k]=k=='sh'&&G.load.sh==i?null:i;persist();go('lab')},buy(i){const w=item(i);if(G.cr<w.cost)return snd.beep(200);G.cr-=w.cost;G.inv.push(i);G.load[w.sl]=i;snd.cash();persist();go('lab')},
  adj(k,d){G[k]=clamp(G[k]+ +d,0,{arm:8,sink:12,bin:4,jet:6}[k]);persist();go('lab')},chassis(k){G.ch=k;persist();go('lab')},buych(k){if(G.cr<CH[k].cost)return snd.beep(200);G.cr-=CH[k].cost;G.own.push(k);G.ch=k;snd.cash();persist();go('lab')},
@@ -1860,8 +1865,8 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b
 let rq=[],rT=0;
 function radio(w,t){rq.push([w,t])}
 function stepRadio(dt){rT-=dt;if(rT<=0&&vBusy<=time){const r=rq.shift(),e=$('radio');if(r){e.innerHTML='<b></b> <span></span>';e.children[0].textContent=r[0];e.children[1].textContent=r[1];rT=2.4+r[1].length*.055;snd.radio();voice(r[0],r[1])}else if(e.textContent)e.textContent=''}}
-function pause(t='Paused'){if(state!=='play')return;save_();state='pause';syncSoon();for(const k in held)held[k]=0;PTT=t;try{document.exitPointerLock?.()}catch(e){}app.classList.add('menu');go('pause');layout()}
-function resume(){if(state!=='pause')return;if(M.inDock)return undock();state='play';app.classList.remove('menu','docked');document.activeElement?.blur();layout()}
+function pause(t='Paused'){if(state!=='play')return;save_();keepMid();state='pause';syncSoon();for(const k in held)held[k]=0;PTT=t;try{document.exitPointerLock?.()}catch(e){}app.classList.add('menu');go('pause');layout()}
+function resume(){if(state!=='pause')return;if(M.inDock)return undock();if(!M.K.open&&G.mid){G.mid=null;persist()}state='play';app.classList.remove('menu','docked');document.activeElement?.blur();layout()}
 /* ===== home base: parked mechs, upgrades, wingmen and the paint shop ===== */
 const baysMax=()=>1+(G.base.bay||0),snapM=()=>JSON.parse(JSON.stringify(Object.fromEntries(BF.map(k=>[k,G[k]]))));
 const mName=m=>m.nm||CH[m.ch].n;
@@ -1903,6 +1908,101 @@ SCR.outpost=id=>{const p=spot(id);return`<header><h2>${p.n} defenses</h2><strong
 PAY.fx=k=>{const id=scrA[0],l=fxLv(id,k),f=FX[k];return l<f.c.length&&{t:`${f.l[l]} at ${spot(id).n}`,c:f.c[l],v:'Buy',d:f.d[l]}};
 ACT.fx=k=>{const id=scrA[0],l=fxLv(id,k),f=FX[k];if(l>=f.c.length||G.cr<f.c[l])return snd.beep(200);G.cr-=f.c[l];
  if(k=='crew')(G.w.gar??={})[id]=l+1;else((G.w.fx??={})[id]??={w:0,t:0})[f.k]=l+1;dropAllies(id);fxSync(spot(id));snd.cash();persist();go('outpost',id)};
+
+/* ---------- save and quit in the middle of a Story or Mercenary mission ----------
+   The mode's save holds one mission in G.mid, or null: {v,t,sec,ch,s}. s is JSON text, so sync and cloud saves carry it as it is.
+   It is written whenever the mission pauses (so a closed or killed page keeps it), and thrown away the moment play goes on.
+   The mission keeps its own copy of the mech. The garage takes only the damage done on the mission (charge), so nothing is
+   healed, or paid for twice, by changing things in another mode meanwhile. Pay, bounties and salvage come only from settle().
+   Not kept: particles, loose wreckage, scorch marks, background dropships and shellfire, and Gravedigger watching from a ridge */
+let DROP=0;
+const MID_V=1;
+const plain=v=>v===null||['number','string','boolean'].includes(typeof v)||(Array.isArray(v)?v.every(plain):typeof v=='object'&&Object.getPrototypeOf(v)===Object.prototype&&Object.values(v).every(plain));
+const bare=(o,skip=[])=>{const r={};for(const k in o)if(!skip.includes(k)&&o[k]!==undefined&&plain(o[k]))r[k]=o[k];return r};
+// times counted from the start of the program are kept as "how long from now"
+const later=(o,keys,d)=>{for(const k of keys)if(o[k])o[k]+=d;return o};
+const xyz=v=>[v.x,v.y,v.z],v3=a=>V(a[0],a[1],a[2]);
+const hpNow=()=>Object.fromEntries(PARTS.map(p=>[p,clamp(P.hp[p]/P.mx[p],0,1)]));
+// the damage since M.base goes on the mech that flew the mission, whatever has happened to it since
+function charge(m,now){const t=G.ch===m.mech.ch?G.hp:G.bay.find(b=>b.ch===m.mech.ch)?.hp||G.hp;
+ for(const p of PARTS){t[p]=t[p]===m.base[p]?now[p]:clamp(t[p]-(m.base[p]-now[p]),0,1);m.base[p]=now[p]}}
+const MREF=['h','t3','r','ace','b'];
+function snapMid(){const at=e=>e===P?'P':ents.indexOf(e),ref=e=>{if(e==null)return null;const i=at(e);return i==='P'||i>=0?i:bare(e)};
+ const m=bare(M,['c','K','w','res','dock','h','t3','r','ace','b','ship','ds','tow']),refs={};
+ for(const k of MREF)if(M[k])refs[k]=Array.isArray(M[k])?M[k].map(at):at(M[k]);
+ return{m,refs,c:gm=='merc'?M.c:null,ship:M.ship?xyz(M.ship.position):null,
+  p:bare(P,['st','load','m','sh','gone']),psh:P.sh?bare(P.sh,['m','sT']):null,
+  e:ents.map(e=>{const o=later(bare(e,['m','K','tg','sh','dome','sight','onDead','w']),['steady','gT','stagT'],-time);
+   o.w=e.w.map(w=>bare(w,['lk','aim']));if(e.sh)o.sh=bare(e.sh,['m','sT']);if(e.dome)o.dome=e.dome.k;return o}),
+  sq:sqs.map(s=>later(bare(s,['tg']),['sndT','rk','chT'],-time)),sqn:trSpawned,sqt:later(bare(trTold),['next'],-time),ch:trCharges.map(c=>[...xyz(c.p),c.t]),
+  sh:shots.map(s=>({k:s.w===TRM?'TRM':Object.keys(W).find(i=>W[i]===s.w),p:xyz(s.o.position),v:xyz(s.v),by:ref(s.by),to:ref(s.to),dmg:s.dmg,t:s.t,wait:s.wait,off:s.off?xyz(s.off):0,pu:s.pu,g:s.g,wz:s.wz,sd:s.sd,wl:s.wl})),
+  dr:drops.map(d=>[d.x,d.z,d.t]),bl:(world.recs||[]).map((o,i)=>o.hp<o.mx?[i,o.hp]:0).filter(Boolean),rq,
+  ch_:chM===M&&CH_?later(bare(CH_,['seen']),['next','hot'],-time):null,tg:target?at(target):-1,lock,zoom,slow:slowT}}
+function keepMid(){if(!M||M.K.open||state!=='play')return;
+ const data=JSON.stringify(snapMid(),(k,v)=>typeof v=='number'?Math.round(v*1e4)/1e4:v);
+ G.mid={v:MID_V,t:gm=='story'?M.c.t:M.K.n,sec:round(M.t),ch:M.mech.ch,s:data};persist()}
+function saveQuit(){if(state!=='pause'||!M||M.K.open)return;const now=hpNow();charge(M,now);
+ // the copy taken at the pause already holds everything but the new damage mark
+ if(G.mid){const d=JSON.parse(G.mid.s);d.m.base=now;G.mid.s=JSON.stringify(d)}persist();toHangar('title')}
+// a destroyed or damaged machine looks it again
+function looks(e){const M_=e.m.M;if(!M_)return;
+ if(e.dead){for(const o of Object.values(M_).flat())charr(o)}
+ else{if(e.type==='mech'||e.type==='titan')for(const p of['la','ra','lt','rt','ll','rl','hd'])if(e.hp[p]<=0){if(p[1]=='a'){for(const o of M_[p]||[])o.visible=false;M_[p]=[]}else for(const o of M_[p]||[])o.material=burnt}soot(e)}}
+function unit(o){
+ let e;if(o.wing){spawnWing(o.wing,o.slot);e=ents[ents.length-1]}
+ else if(o.type==='mech')e=spawn(o.kind,o.x,o.z,{n:o.n,w:o.w.map(w=>w.id),sh:0});
+ else if(o.type==='turret')e=turret(o.x,o.z,o.team);
+ else if(FO[o.type]?.veh)e=spawnVeh(o.type,o.x,o.z);
+ return e}
+function putUnit(e,o){const{sh,dome,w,...rest}=o;Object.assign(e,later(rest,['steady','gT','stagT'],time));e.w=w.map(x=>({...x}));e.tg=null;e.cT=0;
+ if(e.sh?.m)scene.remove(e.sh.m);e.sh=undefined;if(sh){giveShield(e,sh.k,sh.mx);Object.assign(e.sh,sh)}
+ if(e.dome){e.m.g.remove(e.dome.m);e.dome=undefined}if(dome)giveDome(e,dome);
+ if(e.wanted)wanted(e);if(e.dead)e.fell=1;looks(e);place(e);
+ if(e.type==='mech'){pose(e.m,e.ph,e.v/e.K.v);if(e.dead)e.m.g.rotation.x=min(1.4,e.dead**2*.9)}
+ if(e.type==='titan'&&e.dead>3)e.m.B_.position.y=9;if(e.sh)stepShield(e,0)}
+function putMission(d,c){
+ const K=KM[c.k],w=K.map();w.b=c.b;w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);
+ M={c,K,D:d.m.D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:d.m.pay,i0:d.m.i0,boss:c.boss,obj:'',base:d.m.base,mech:d.m.mech};
+ const q=d.p;makePlayer(q.x,q.z,q.h,{...M.mech,hp:Object.fromEntries(PARTS.map(p=>[p,q.hp[p]/q.mx[p]]))});
+ // the mission sets its stage as usual, then everything that moves is put back as it was
+ K.begin();
+ const made=ents;for(const e of made){scene.remove(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)}ents=[];trClear();rq=[];
+ for(const o of d.e){let e;if(o.type==='prop'||o.type==='hauler'){e=made.find(x=>x.type===o.type&&x.n===o.n);if(!e)throw Error('gone');add(e)}else e=unit(o);if(!e)throw Error('unknown');putUnit(e,o)}
+ Object.assign(P,q);if(P.sh&&d.psh){Object.assign(P.sh,d.psh);stepShield(P,0)}P.m.g.position.set(P.x,P.y,P.z);P.m.g.rotation.y=P.h;P.m.T.rotation.y=P.tw;pose(P.m,P.ph,0);
+ Object.assign(M,d.m);M.intro=0;
+ for(const k in d.refs){const r=d.refs[k];M[k]=Array.isArray(r)?r.map(i=>ents[i]):ents[r]}
+ if(d.ship){const[x,y,z]=d.ship;M.ship=ship(x,z,0);M.ship.position.y=y}
+ trSpawned=d.sqn;trTold=later(d.sqt,['next'],time);
+ for(const s of d.sq){later(s,['sndT','rk','chT'],time);s.tg=null;s.tT=0;trMesh[s.team]??=trBuild(s.team);if(s.k!='rifle')trPacks[s.k]??=trPack(s.k);sqs.push(s)}trDraw();
+ trCharges=d.ch.map(([x,y,z,t])=>{const p=V(x,y,z);warn(p,9,t);return{p,t}});
+ const who=r=>r==='P'?P:typeof r=='number'?ents[r]:r;
+ for(const s of d.sh){const wp=s.k==='TRM'?TRM:W[s.k],by=who(s.by),p=v3(s.p),dir=v3(s.v);if(!wp||!by)continue;
+  if(wp.k==='missile')missile(p,dir,by,who(s.to),wp,s.wait,s.dmg);else if(s.g)lob(p,p.clone().add(dir),by,wp,s.dmg);else shell(p,dir.clone().normalize(),by,wp,s.dmg,s.wait);
+  const n=shots[shots.length-1];n.v.copy(dir);Object.assign(n,{t:s.t,wait:s.wait,pu:s.pu,g:s.g,wz:s.wz,sd:s.sd,wl:s.wl});if(s.off)n.off=v3(s.off);n.o.visible=!(s.wait>0);if(wp.k!=='missile')n.o.lookAt(p.clone().add(dir));
+  if(s.wl)warn({x:s.wl[0],z:s.wl[1]},s.wl[2],max(.1,s.t-3))}
+ for(const[x,z,t]of d.dr)addScrap(x,z,t);
+ for(const[i,hp]of d.bl){const o=world.recs?.[i];if(!o)continue;o.hp=hp;if(hp<=0)topple(o,true);else if(hp<=o.mx*.5)batter(o)}
+ rq=d.rq;target=ents[d.tg]||null;lock=d.lock;zoom=d.zoom;slowT=d.slow;hurt=0;
+ sceneM=M;rival=null;
+ if(d.ch_){chM=M;CH_=later(d.ch_,['next','hot'],time);CH_.seen=new WeakSet(ents.filter(e=>e.dead))}}
+function resumeSaved(){const mid=G.mid;if(!mid||state!=='menu')return;let d,c;
+ try{d=JSON.parse(mid.s);c=gm=='story'?STORY[d.m.i0]:d.c;if(mid.v!==MID_V||!KM[c.k])throw 0}catch(e){return go('hangar','bad')}
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Back to ${BIO[c.b].n}`;app.classList.remove('menu');
+ const run=()=>{try{putMission(d,c)}catch(e){console.warn(e);$('load').hidden=true;return toHangar('hangar','bad')}
+  state='pause';$('load').hidden=true;PTT='Saved mission';for(const k in held)held[k]=0;app.classList.add('menu');go('pause');layout()};
+ if(window.__sync)run();else setTimeout(run,60)}
+/* giving up a saved mission is the same as abandoning it: the damage stays, and half the bounties are paid, once */
+function dropSaved(){const mid=G.mid;if(!mid)return;G.mid=null;
+ try{const d=JSON.parse(mid.s),q=d.p;charge(d.m,Object.fromEntries(PARTS.map(p=>[p,clamp(q.hp[p]/q.mx[p],0,1)])));const pay=round((d.m.bounty||0)*.25);G.cr=round(G.cr+pay);G.kills+=d.m.kills||0;if(pay)toast(`Kill bounties, half rate: ${kcr(pay)}`)}catch(e){}
+ crewRest();persist()}
+// both of these need a second press, and a fast double press does not count
+const sure=()=>{if(!DROP){DROP=performance.now();return false}return performance.now()-DROP>ASK_WAIT};
+function dropAsk(){if(!sure())return go('hangar');DROP=0;dropSaved();if(gm=='merc')newBoard();persist();go('hangar')}
+function deployAsk(){if(G.mid){if(tons(G)>CH[G.ch].cap)return go('lab');if(!sure())return go('brief',M0.i);dropSaved()}deploy()}
+const clockOf=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
+function midCard(){const m=G.mid;if(!m)return'';const bad=scrA[0]=='bad';
+ return`${bad?'<p class="warn">That saved mission could not be opened. You can abandon it and start again.</p>':''}<div class="big">${btn('cont',`Resume ${m.t}<small>Saved ${clockOf(m.sec)} in, in your ${CH[m.ch].n}</small>`,'hot')}</div><div class="row2">${btn('drop',DROP?'Press again to abandon it':'Abandon the saved mission')}</div>`}
+const s_midWarn=()=>G.mid?`<p class="warn">You have a saved mission, ${G.mid.t}. Starting this one abandons it.</p>`:'';
 /* stands in for the save sync in the public copy: progress stays on the player's own device */
 var SYC='';
 const syncBtn=()=>'',syncRow=()=>'';
@@ -2009,7 +2109,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='0daca9c8f0'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='c1c2df3051'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 try{const o=JSON.parse(localStorage.getItem('slagperf')||'null');if(o?.v===2&&o.ver===VER&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0)PF=o}catch(e){}
 const pfSave=()=>{pfN=0;try{localStorage.setItem('slagperf',JSON.stringify(PF))}catch(e){}},pfAvg=()=>PF.ms?round(PF.n*1000/PF.ms):0;
