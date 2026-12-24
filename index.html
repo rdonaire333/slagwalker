@@ -1949,7 +1949,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='4a3d5dd6f4'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='30dbf8ced8'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 try{const o=JSON.parse(localStorage.getItem('slagperf')||'null');if(o?.v===2&&o.ver===VER&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0)PF=o}catch(e){}
 const pfSave=()=>{pfN=0;try{localStorage.setItem('slagperf',JSON.stringify(PF))}catch(e){}},pfAvg=()=>PF.ms?round(PF.n*1000/PF.ms):0;

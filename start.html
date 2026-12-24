@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Slagwalker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0c1f23">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Slagwalker">
+<script>/* opened from the Home Screen: go straight into the game */ if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches)location.replace('./')</script>
+<style>
+@font-face{font-family:S;font-weight:800;font-display:swap;src:url(font-800.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#0c1f23;color:#fbeee0;font:800 24px/1.2 S,"Arial Narrow",sans-serif;text-align:center}
+main{max-width:520px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:44px;margin:8px 0 4px}h2{font-size:30px;margin:30px 0 4px;color:#7ff5e4}
+.app{width:112px;height:112px;border-radius:26px}
+a.play,button{display:block;width:100%;margin:16px 0;padding:18px;border:0;border-radius:18px;background:#ff5a3a;color:#1a0b06;font:inherit;font-size:34px;text-decoration:none;cursor:pointer}
+ol{list-style:none;padding:0;margin:0}
+li{background:#1d3a3f;border-radius:18px;padding:16px;margin:14px 0;font-size:28px}
+li b{display:inline-block;width:40px;height:40px;line-height:40px;border-radius:50%;background:#ffc9a3;color:#0c1f23;margin-bottom:6px}
+li svg,li img{display:block;margin:10px auto 0}
+small{display:block;font-size:19px;color:#b5cbc8;margin-top:6px}
+[hidden]{display:none}
+#warn{background:#ffc9a3;color:#0c1f23;border-radius:18px;padding:16px;margin:16px 0}
+#warn button{font-size:26px}
+</style></head><body><main>
+<img class="app" src="icon-192.png" alt="">
+<h1>Slagwalker</h1>
+<div id="warn" hidden>First, open this page in <u>Safari</u>.<small style="color:#0c1f23">Tap ••• or the compass, then “Open in Safari”.</small><button id="copy">Copy the link</button></div>
+<a class="play" href="./">▶ Play now</a>
+
+<section id="ios">
+<h2 id="kind">Keep it on your iPhone</h2>
+<ol>
+<li><b>1</b><br><span id="s1">Tap <u>Share</u></span>
+<svg width="190" height="84" viewBox="0 0 190 84" fill="none" stroke="#7ff5e4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g id="dots" fill="#7ff5e4" stroke="none"><circle cx="18" cy="48" r="7"/><circle cx="40" cy="48" r="7"/><circle cx="62" cy="48" r="7"/><path d="M84 38l14 10-14 10" fill="none" stroke="#fbeee0" stroke-width="6"/></g><g id="share" transform="translate(108 4)"><path d="M22 30H12v46h52V30H54"/><path d="M38 52V6M22 20 38 5l16 15"/></g></svg>
+<small id="h1s">At the bottom of the screen. No Share button? Tap ••• first.</small></li>
+<li><b>2</b><br>Tap <u>Add to Home Screen</u>
+<svg width="84" height="84" viewBox="0 0 84 84" fill="none" stroke="#7ff5e4" stroke-width="7" stroke-linecap="round" aria-hidden="true"><rect x="8" y="8" width="68" height="68" rx="16"/><path d="M42 25v34M25 42h34"/></svg>
+<small>Slide up to find it.</small></li>
+<li><b>3</b><br>Tap <u>Add</u>
+<svg width="150" height="70" viewBox="0 0 150 70" aria-hidden="true"><rect x="5" y="5" width="140" height="60" rx="30" fill="#2f7ff0"/><text x="75" y="47" text-anchor="middle" font-family="S,sans-serif" font-size="34" fill="#fff">Add</text></svg>
+<small>Top right corner.</small></li>
+<li><b>4</b><br>Tap the new picture
+<img src="icon-192.png" width="96" height="96" style="border-radius:22px" alt="Slagwalker icon">
+<small>Stay on Wi-Fi the first time. After that it works anywhere.</small></li>
+</ol>
+</section>
+<section id="other" hidden><h2>Android</h2><ol><li>Tap <u>⋮</u> then <u>Add to Home screen</u></li></ol></section>
+<a class="play" href="./">▶ Play now</a>
+<small>Little kids: tap “Little kids” 🐱🦄</small>
+</main>
+<script>
+const u=navigator.userAgent,pad=/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,ios=pad||/iPhone|iPod/.test(u),$=i=>document.getElementById(i);
+if(!ios){$('ios').hidden=true;$('other').hidden=!/Android/.test(u)}
+if(pad){$('kind').textContent='Keep it on your iPad';$('h1s').textContent='At the top of the screen, on the right.';$('dots').style.display='none';$('share').setAttribute('transform','translate(57 4)')}
+// inside another app, or another browser: the Home Screen steps only match Safari
+if(ios&&(navigator.standalone===undefined||/CriOS|FxiOS|EdgiOS|GSA\/|FBA[NV]|Instagram|Line\//.test(u)))$('warn').hidden=false;
+$('copy').onclick=()=>navigator.clipboard?.writeText(location.href).then(()=>$('copy').textContent='Copied!');
+</script></body></html>
