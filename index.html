@@ -1080,9 +1080,9 @@ function place(e){e.m.g.position.set(e.x,e.y,e.z);e.m.g.rotation.y=e.h;if(e.type
 let NID=0;
 function add(e){e.nid=++NID;ents.push(e);scene.add(e.m.g);place(e);return e}
 function spawn(kind,x,z,o={}){if(FO[kind].veh)return spawnVeh(kind,x,z,o);const K=ACES[o.n]?{...FO[kind],...ACES[o.n]}:FO[kind],D=df(),load={la:'laser',ra:'cannon'};let w=[...(o.w||K.w)];if(!o.w&&kind=='scout'&&random()<.4)w=['pulse'];if(!o.w&&kind=='line'&&random()<.4)w=['laser','rotary'];for(const i of w)load[W[i].sl]=i;if(!w.some(i=>W[i].sl=='rt'))delete load.rt;
- const m=buildMech({p:o.p||K.p,a:K.a,load,bd:K.bd||kind});m.g.scale.setScalar(K.sc);const k=K.k*D.arm*(o.k||1)*coArm()*gearArm(),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k]));
+ const m=buildMech(mdTint({p:o.p||K.p,a:K.a,load,bd:K.bd||kind},o.side??1));m.g.scale.setScalar(K.sc);const k=K.k*D.arm*(o.k||1)*coArm()*gearArm(),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k]));
  const e=add({type:'mech',kind,team:1,K,n:o.n||K.n,m,x,z,y:H(x,z),h:atan2(x-P.x,z-P.z),v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:w.map(id=>({id,p:W[id].sl,cd:rnd(2,5),n:0})),side:random()<.5?1:-1,sT:rnd(4,9),ah:8.6*K.sc,r:5*K.sc,pref:o.pref,wake:o.wake,home:[x,z]});if(K.ace&&K.trait!='blink'||random()<(o.sh??[.3,.5,.65,.85][M.D-1]))giveShield(e,pick(SHK),(K.ace?75:38)*sqrt(K.k)*D.arm);if(K.sh){setShield(e,K.sh);e.sh.hp=e.sh.mx*=1.3}if(K.dome)giveDome(e);return e}
-function turret(x,z,team=1){const m=buildTurret(team?0x7a3a30:0x3a6a6c,team?0xc22a1c:0x50d8c0),k=team?34*df().arm:70;return add({type:'turret',team,n:'Turret',m,x,z,y:H(x,z),h:0,tw:random()*6,pi:0,hp:{ct:k},mx:{ct:k},w:[{id:'cannon',p:'ct',cd:rnd(1,3),n:0}],ah:4.6,r:3.4,K:{val:5,r:0}})}
+function turret(x,z,team=1){const m=M?.md?buildTurret(TEAMS[team].p,TEAMS[team].c):buildTurret(team?0x7a3a30:0x3a6a6c,team?0xc22a1c:0x50d8c0),k=team?34*df().arm:70;return add({type:'turret',team,n:'Turret',m,x,z,y:H(x,z),h:0,tw:random()*6,pi:0,hp:{ct:k},mx:{ct:k},w:[{id:'cannon',p:'ct',cd:rnd(1,3),n:0}],ah:4.6,r:3.4,K:{val:5,r:0}})}
 function prop(m,o){return add({type:'prop',m,h:0,y:H(o.x,o.z),ah:7,r:8,w:[],K:{val:0},...o,hp:{ct:o.hp},mx:{ct:o.hp}})}
 
 /* ---------- damage ---------- */
@@ -1308,7 +1308,7 @@ const WM={pike:{n:'Pike',k:'line',w:['laser','cannon'],p:0x7a8f5a,a:0x2b2b2b,cos
  hal:{n:'Halloran',k:'ace',w:['arc','rail'],p:0x35506a,a:0xe0c060,cost:0,quest:1,d:'The pilot you spared. Shoots like it.',h:['I owe you one.','Clean hit.','They have got my number.','Even now, I suppose.']}};
 const ORD=[['free','Fight freely'],['attack','Attack my target'],['follow','Stay close'],['hold','Hold here']];
 const wingSlots=()=>1+(G.base?.crew||0),wings=()=>ents.filter(e=>e.wing&&!e.dead);
-function spawnWing(id,i,L=P){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'};for(const q of w.w)load[W[q].sl]=q;const m=buildMech({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0});m.g.scale.setScalar(K.sc);const k=w.k=='scout'?.75:1.05,hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
+function spawnWing(id,i,L=P){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'};for(const q of w.w)load[W[q].sl]=q;const m=buildMech(mdTint({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0},0));m.g.scale.setScalar(K.sc);const k=w.k=='scout'?.75:1.05,hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
  return add({type:'mech',team:0,wing:id,slot:i,K,n:w.n,m,x,z,y:H(x,z),h:L.h,v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:w.w.map(q=>({id:q,p:W[q].sl,cd:rnd(1,2),n:0})),side:i%2?1:-1,sT:6,ah:8.6*K.sc,r:5*K.sc})}
 const open2=(x,z)=>at_(x,z).some(b=>abs(b.x-x)<b.w+7&&abs(b.z-z)<b.d+7)?[P.x+rnd(-14,14),P.z+16]:[x,z];
 function callWings(){M.ord=0;(G.wing||[]).filter(i=>WM[i]&&!G.down?.[i]).slice(0,wingSlots()).forEach((id,i)=>{spawnWing(id,i);if(i==0)radio(WM[id].n,WM[id].h[0])})}
@@ -1349,7 +1349,7 @@ const trYours=()=>trMine()[0];
 function trSay(k,once){if(once&&trTold[k]||time<(trTold.next||0)||rq.length>1)return;trTold[k]=1;trTold.next=time+7;radio(...pick(CHAT[k]))}
 
 function trBuild(team){ // about 3 m tall: big enough to pick out on a phone
- const pa=steel(team?0x8f2440:G.paint.p),ac=steel(team?0xd8c9b0:G.paint.a),dk=steel(0x2a3136,{metalness:.8}),ey=glow(team?0xff4020:0x50ffe0,4),K=kit(undefined,1),body=new THREE.Group(),leg=new THREE.Group(),
+ const L=mdTint({p:team?0x8f2440:G.paint.p,a:team?0xd8c9b0:G.paint.a,eye:team?0xff4020:0x50ffe0},team),pa=steel(L.p),ac=steel(L.a),dk=steel(0x2a3136,{metalness:.8}),ey=glow(L.eye,4),K=kit(undefined,1),body=new THREE.Group(),leg=new THREE.Group(),
   a=(m,g,...r)=>K.add(body,'t',m,g,...r),l=(m,g,...r)=>K.add(leg,'t',m,g,...r);
  a(dk,cb(.8,.35,.55,.1),0,1.4,0);a(pa,cb(1.25,.95,.85,.2,1.2),0,2.02,0);a(dk,cb(.85,.8,.4,.1),0,2.1,.55);a(pa,cb(.6,.5,.62,.16,.8),0,2.72,-.05);a(ey,cb(.46,.12,.08,.02),0,2.72,-.38);
  for(const s of[-1,1]){a(ac,cb(.46,.36,.62,.14),s*.85,2.35,0);a(dk,cb(.24,.8,.28,.08),s*.82,1.82,-.1,-.35)}
@@ -2175,7 +2175,7 @@ function deploy(){if(tons(G)>CH[G.ch].cap)return go('lab');const st=gm=='story',
   makePlayer(w.start[0],w.start[1],0);
   lock=0;zoom=false;hurt=0;M.t=0;K.begin();callWings();introStart();trBegin();state='play';$('load').hidden=true;layout();say(st?c.t:K.n,3);radio('Marsh',{sweep:'Boots down. Follow the marker.',convoy:'Stay ahead of the lead hauler.',breach:'Turrets first, then the reactors.',hold:'Here they come. Do not let them near it.',hot:'Your heat will never drop to zero out here. Watch it.',hunt:'Somewhere in that town. Careful.',titan:'You cannot miss it. Do not stand under it.'}[c.k])};
  if(window.__sync)run();else setTimeout(run,60)}
-function makePlayer(x,z,h,m=G){if(P.m)scene.remove(P.m.g);if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(m),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*m.hp[p]])),mx,st:S,load:{...m.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[m.load[s]]?.ammo||0)*S.ammo)])),flush:3+S.flush,flushT:0,kits:M?.K?.open?G.w.fr??kitMax(m):kitMax(m),fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[m.load.sh])giveShield(P,m.load.sh,SH[m.load.sh].hp*sqrt(CH[m.ch].k));P.m=buildMech(liv(m));P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
+function makePlayer(x,z,h,m=G){if(P.m)scene.remove(P.m.g);if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(m),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*m.hp[p]])),mx,st:S,load:{...m.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[m.load[s]]?.ammo||0)*S.ammo)])),flush:3+S.flush,flushT:0,kits:M?.K?.open?G.w.fr??kitMax(m):kitMax(m),fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[m.load.sh])giveShield(P,m.load.sh,SH[m.load.sh].hp*sqrt(CH[m.ch].k));P.m=buildMech(mdTint(liv(m),0));P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
 const liv=(m=G)=>({...m.paint,load:m.load,bd:m.ch,eye:0x50ffe0,kills:m.kills||0});
 function hidePart(p){for(const o of P.m?.M[p]||[]){if(p[1]=='a')o.visible=false;else if(!o.material.isMeshBasicMaterial)burn(o)}}
 /* ---------- open world entry, docking and travel ---------- */
@@ -2523,7 +2523,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='71f31e117f'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='26a5f8833a'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 try{const o=JSON.parse(localStorage.getItem('slagperf')||'null');if(o?.v===2&&o.ver===VER&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0)PF=o}catch(e){}
 const pfSave=()=>{pfN=0;try{localStorage.setItem('slagperf',JSON.stringify(PF))}catch(e){}},pfAvg=()=>PF.ms?round(PF.n*1000/PF.ms):0;
@@ -3019,7 +3019,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    shots are aimed there too: what they hit is told to the host. Everything else comes back from the host twelve times a second.
    A small relay (relay/) passes the messages. Nothing personal is ever sent: players are only a number and a colour. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='e300441c'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='ef7f27f8'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -3145,7 +3145,7 @@ function coDeploy(c,late){
 // another player's mech, as the host flies it
 function coMake(s,x,z,share=1){
   const c=s.cfg,S=statsOf(c),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm])),hp=Object.fromEntries(PARTS.map(p=>[p,mx[p]*(M.md?share:min(share,need().includes(p)?max(.3,c.hp[p]):c.hp[p]))]));
-  const m=buildMech(liv(c));m.g.scale.setScalar(S.sc);const K={...FO.line,n:pName(s.id),v:S.v,sc:S.sc,r:170,val:0,ace:0,k:1};
+  const m=buildMech(mdTint(liv(c),0));m.g.scale.setScalar(S.sc);const K={...FO.line,n:pName(s.id),v:S.v,sc:S.sc,r:170,val:0,ace:0,k:1};
   const e=add({type:'mech',team:0,net:s.id,K,n:K.n,m,x,z,y:H(x,z),h:0,v:0,tw:0,pi:0,ph:0,hp,mx,w:SL.filter(k=>c.load[k]).map(k=>({id:c.load[k],p:k,cd:1,n:0})),side:s.id%2?1:-1,sT:6,ah:8.6*S.sc,r:5*S.sc});
   if(SH[c.load.sh])giveShield(e,c.load.sh,SH[c.load.sh].hp*sqrt(CH[c.ch].k));
   for(const p of PARTS)if(e.hp[p]<=0)for(const o of e.m.M[p]||[]){if(p[1]=='a')o.visible=false;else charr(o)}
@@ -3295,7 +3295,7 @@ function coProxy(d){
     else if(d.ty==='prop')e=prop(buildReactor(d.team?0xff6a30:0x50e0ff,d.big?18:undefined),{x,z,team:d.team?1:0,n:words(d.n,30),hp:1,r:d.big?8.5:7,ah:d.big?8:6});
     else if(d.ty==='hauler')e=add({type:'hauler',team:0,n:words(d.n,30),m:buildHauler(),x,z,y:H(x,z),h:0,v:0,hp:{ct:1},mx:{ct:1},ah:4,r:5.5,w:[],K:{val:0}});
     else if(d.wing){if(Object.hasOwn(WM,d.wing)){e=spawnWing(d.wing,clamp(d.slot|0,0,2));e.x=x;e.z=z;e.y=H(x,z);e.own=d.own|0}}
-    else if(Object.hasOwn(FO,d.kind)){e=spawn(d.kind,x,z,{n:words(d.n,30),w:(d.w||[]).filter(k=>Object.hasOwn(W,k)),sh:0,p:num(d.p)||undefined});if(!d.team){e.team=0;e.ally=1}if(d.z){e.zom=1;e.r=4;for(const o of Object.values(e.m.M).flat())charr(o,false)}}
+    else if(Object.hasOwn(FO,d.kind)){e=spawn(d.kind,x,z,{n:words(d.n,30),w:(d.w||[]).filter(k=>Object.hasOwn(W,k)),sh:0,p:num(d.p)||undefined,side:d.team?1:0});if(!d.team){e.team=0;e.ally=1}if(d.z){e.zom=1;e.r=4;for(const o of Object.values(e.m.M).flat())charr(o,false)}}
     if(!e)return;e.nid=d.i|0;e.n=words(d.n,30);
     for(const p in e.mx){const v=num(d.mx?.[p]);if(v>0)e.mx[p]=e.hp[p]=v}
     if(e.sh){if(e.sh.m)scene.remove(e.sh.m);e.sh=null}if(d.sh&&Object.hasOwn(SH,d.sh[0]))giveShield(e,d.sh[0],num(d.sh[1]));
@@ -3304,7 +3304,7 @@ function coProxy(d){
 function coAvatar(a){
   const[id,x,y,z]=a;let e=ents.find(q=>q.pid===id);if(a[13])co.cfgs[id]=okCfg(a[13]);
   if(e&&e.dead&&!a[12]){gone(e);ents=ents.filter(q=>!q.rm);e=null}
-  if(!e){if(a[12])return null;const c=co.cfgs[id]||okCfg(co.seats[id]?.cfg);const S=statsOf(c),m=buildMech(liv(c));m.g.scale.setScalar(S.sc);const mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));
+  if(!e){if(a[12])return null;const c=co.cfgs[id]||okCfg(co.seats[id]?.cfg);const S=statsOf(c),m=buildMech(mdTint(liv(c),0));m.g.scale.setScalar(S.sc);const mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));
     e=add({type:'mech',team:0,pid:id,K:{...FO.line,n:pName(id),v:S.v,sc:S.sc,val:0},n:pName(id),m,x:num(x),y:num(y),z:num(z),h:0,v:0,tw:0,pi:0,ph:0,hp:{...mx},mx,w:[],ah:8.6*S.sc,r:5*S.sc,to:null});
     e.nid=-1-id;// the host's numbers belong to the host's machines; a number of our own could shut one out
     if(SH[c.load.sh])giveShield(e,c.load.sh,SH[c.load.sh].hp*sqrt(CH[c.ch].k))}
@@ -3467,7 +3467,7 @@ function mdSolid(x,z,w,d,h,mat,tag,strip){const y=H(x,z),o=mdBox([[mat,w*2,h+6,d
 
 const FZ=[60,-60],CORE=[0,-130];
 // the fortress: two walls of seven lengths each, the gate in the middle, cliffs on the other three sides
-function fortBuild(team,hpOf){const k=df().arm*coArm(),pl=steel(0x7f8789),dk=steel(0x39474c),rock=steel(0x6d4a42,{metalness:.1}),lt=glow(team?0xff5030:0x50ffe0,1.5),door=steel(team?0x7a3a30:0x2e7a86);
+function fortBuild(team,hpOf){const k=df().arm*coArm(),pl=steel(0x7f8789),dk=steel(0x39474c),rock=steel(0x6d4a42,{metalness:.1}),lt=glow(TEAMS[team?1:0].c,1.5),door=steel(team?0x7a3a30:0x2e7a86);
  const walls=[];FZ.forEach((z,row)=>{for(let j=-3;j<=3;j++){const gate=!j,x=j*38,hp=hpOf(row,gate)*k,tag=900000+walls.length,
    o=mdBox([[gate?dk:row?pl:dk,38,13,5.6,0,2.5,0],[lt,35,.35,5.9,0,7.6,0],...[-14,-5,5,14].map(q=>[pl,4.5,2.2,6,q,10,0]),...(gate?[[door,18,8.4,6.2,0,4.2,0],[lt,.4,8,6.4,0,4.2,0]]:[])]);
   const e=add({type:'prop',team,n:gate?'Gate':'Wall',m:o,x,z,y:H(x,z),h:0,v:0,hp:{ct:hp},mx:{ct:hp},r:0,hr:13,ah:5,w:[],K:{val:0}});e.nid=tag;e.row=row;e.gate=gate;walls.push(e);mdBlock(x,z,19.4,2.6,e.y+9,tag)}});
@@ -3476,7 +3476,7 @@ function fortBuild(team,hpOf){const k=df().arm*coArm(),pl=steel(0x7f8789),dk=ste
  // ridges run out to the edge of the map, so there is no walking round the back
  for(const s of[-1,1])for(let i=0;i<10;i++)mdSolid(s*(168+i*42),60,22,14,28+(i*11)%17,rock,'cliff');
  for(const z of FZ)for(const x of[-57,57])mdSolid(x,z-7,4,4,14,dk,'tower',lt);
- const core=add({type:'prop',team,n:team?'Keep core':'Reactor core',m:buildReactor(team?0xff6a30:0x50e0ff,18),x:CORE[0],z:CORE[1],y:H(...CORE),h:0,v:0,hp:{ct:(team?1400:900)*k},mx:{ct:(team?1400:900)*k},r:8.5,ah:8,w:[],K:{val:0}});core.nid=900100;
+ const core=add({type:'prop',team,n:team?'Keep core':'Reactor core',m:buildReactor(TEAMS[team?1:0].c,18),x:CORE[0],z:CORE[1],y:H(...CORE),h:0,v:0,hp:{ct:(team?1400:900)*k},mx:{ct:(team?1400:900)*k},r:8.5,ah:8,w:[],K:{val:0}});core.nid=900100;
  M.md.walls=walls;M.md.core=core}
 // wall turrets sit on the four towers of a wall
 function fortGuns(team,z){return[-57,57].map(x=>{const t=turret(x,z-7,team);t.y=H(t.x,t.z)+14;t.n='Tower gun';t.hp.ct=t.mx.ct=(team?120:160)*(team?df().arm*coArm():1);place(t);return t})}
@@ -3513,7 +3513,7 @@ const fortK={
   const gates=md.walls.filter(w=>w.gate);if(!gates[0].dead)M.mark={x:0,z:FZ[0],n:'Gate'};else if(!s.fell){s.fell=1;radio('Marsh','The outer gate is gone. Fall back to the keep.')}else M.mark={x:CORE[0],z:CORE[1],n:'Keep'};
   M.obj=`Wave ${max(1,s.wave)} of ${WAVES}${s.wave?'':' in '+mdClock(s.next)}. Core ${round(100*c.hp.ct/c.mx.ct)}%${up?`, ${up} hostile`:''}`}};
 // a friendly computer mech
-function allyMech(kind,x,z){const e=spawn(kind,...open_(x,z,6),{n:'Tallow '+FO[kind].n,p:0x2f6a70,k:1/coArm(),sh:.3});e.team=0;e.ally=1;e.paint=0x2f6a70;return e}
+function allyMech(kind,x,z){const e=spawn(kind,...open_(x,z,6),{n:'Tallow '+FO[kind].n,p:0x2f6a70,side:0,k:1/coArm(),sh:.3});e.team=0;e.ally=1;e.paint=0x2f6a70;return e}
 
 /* ---------- Siege ---------- */
 const SIEGE_T=720;
@@ -3584,11 +3584,11 @@ function teamsTick(dt){const md=M.md,s=md.s;
 const bots=()=>ents.filter(e=>e.side_!=null&&!e.dead);
 function teamsEnd(why){const s=M.md.s,[a,b]=s.score.map(Math.floor);return a>b?win():lose(a===b?'A draw.':why)}
 const tdmK={map:arena,begin(){teamsBegin()},after(){},
- tick(dt){teamsTick(dt);const s=M.md.s,left=LIMIT.tdm-M.t;M.obj=`Your team ${s.score[0]}, raiders ${s.score[1]}. ${mdClock(left)}`;M.mark=null;
+ tick(dt){teamsTick(dt);const s=M.md.s,left=LIMIT.tdm-M.t;M.obj=`Blue ${s.score[0]}, Red ${s.score[1]}. ${mdClock(left)}`;M.mark=null;
   for(const e of bots())if(e.side_===0&&!foes().some(f=>hypot(f.x-e.x,f.z-e.z)<e.K.r*1.3))mdGoal(e,e.tg?.x??0,e.tg?.z??0);if(left<=0)teamsEnd('The raiders got more kills.')}};
 function beacon(x,z,r){const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
  const ringM=new THREE.Mesh(new THREE.RingGeometry(r-1.6,r,48).rotateX(-PI/2),m),pole=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,46,8,1,true),m);ringM.position.y=1.2;pole.position.y=23;g.add(ringM,pole);g.position.set(x,H(x,z),z);world.add(g);return{g,m}}
-const SIDE=[0xdddddd,0x40e0d0,0xff5030];
+const SIDE=[0xdddddd,0x3a8cff,0xff3424];
 const pointsK={map:arena,after(){M.md.vis=POINTS.map(([x,z])=>beacon(x,z,26))},
  begin(){teamsBegin();Object.assign(M.md.s,{own:[0,0,0],cap:[0,0,0]})},
  tick(dt){teamsTick(dt);const s=M.md.s,us=mdPlayers().concat(bots().filter(e=>e.side_===0)),them=bots().filter(e=>e.side_===1),left=LIMIT.points-M.t;
@@ -3598,12 +3598,12 @@ const pointsK={map:arena,after(){M.md.vis=POINTS.map(([x,z])=>beacon(x,z,26))},
   // each computer pilot heads for a point its side does not hold, spread across the three
   for(const e of bots()){const mine=e.side_+1,want=[0,1,2].filter(i=>s.own[i]!==mine),l=want.length?want:[0,1,2],[x,z]=POINTS[l[e.slot_%l.length]];mdGoal(e,x+(e.slot_%3-1)*9,z+(e.side_?-8:8))}
   const next=[1,0,2].find(i=>s.own[i]!==1)??1;M.mark={x:POINTS[next][0],z:POINTS[next][1],n:'Point '+'ABC'[next]};
-  M.obj=`Your team ${s.score[0]|0}, raiders ${s.score[1]|0} of ${PTS}. ${'ABC'.split('').map((n,i)=>n+' '+['open','ours','theirs'][s.own[i]]).join(', ')}. ${mdClock(left)}`;
+  M.obj=`Blue ${s.score[0]|0}, Red ${s.score[1]|0} of ${PTS}. ${'ABC'.split('').map((n,i)=>n+' '+['open','Blue','Red'][s.own[i]]).join(', ')}. ${mdClock(left)}`;
   if(s.score[0]>=PTS||s.score[1]>=PTS||left<=0)teamsEnd('The raiders held the points.')}};
 // cores[i] is the one that belongs to side i; by is who is carrying it
 const coreHome=i=>({x:BASE[i][0],z:BASE[i][1],by:null,home:true,t:0});
 const coreK={map:arena,
- after(){M.md.vis=[0,1].map(i=>{const g=new THREE.Group();g.add(buildReactor(i?0xff6a30:0x50e0ff,8).g);g.scale.setScalar(.45);world.add(g);beacon(...BASE[i],16).m.color.set(SIDE[i+1]);return{g}})},
+ after(){M.md.vis=[0,1].map(i=>{const g=new THREE.Group();g.add(buildReactor(TEAMS[i].c,8).g);g.scale.setScalar(.45);world.add(g);beacon(...BASE[i],16).m.color.set(SIDE[i+1]);return{g}})},
  begin(){teamsBegin();M.md.s.cores=[coreHome(0),coreHome(1)]},
  tick(dt){teamsTick(dt);const s=M.md.s,left=LIMIT.core-M.t,us=mdPlayers().concat(bots().filter(e=>e.side_===0)),them=bots().filter(e=>e.side_===1),sides=[us,them];
   s.cores.forEach((c,i)=>{const own=sides[i],other=sides[1-i];
@@ -3615,8 +3615,23 @@ const coreK={map:arena,
   for(const e of bots()){const t=e.side_,mine=s.cores[t],prize=s.cores[1-t],carry=prize.by===ref(e);e.K.v=e.v0*(carry?.7:1);
    if(carry)mdGoal(e,...BASE[t]);else if(e.slot_%4<2)mdGoal(e,prize.x,prize.z);else if(!mine.home)mdGoal(e,mine.x,mine.z);else mdGoal(e,BASE[t][0]+(e.slot_%2?30:-30),BASE[t][1]*.8)}
   const me=theirs.by==='p'+co.id;M.mark=ours.by!=null?{x:ours.x,z:ours.z,n:'Our core'}:theirs.by!=null?{x:BASE[0][0],z:BASE[0][1],n:'Home'}:{x:theirs.x,z:theirs.z,n:'Their core'};
-  M.obj=`Your team ${s.score[0]}, raiders ${s.score[1]} (first to ${CAPS}). ${theirs.by!=null?'We have their core':ours.by!=null?'They have our core':'Both cores free'}. ${mdClock(left)}`;
+  M.obj=`Blue ${s.score[0]}, Red ${s.score[1]} (first to ${CAPS}). ${theirs.by!=null?'We have their core':ours.by!=null?'They have our core':'Both cores free'}. ${mdClock(left)}`;
   if(s.score[0]>=CAPS||s.score[1]>=CAPS||left<=0)teamsEnd('The raiders took more cores.')}};
+
+/* ---------- red and blue ---------- */
+// in a battle mode your side is blue and the other is red, whatever paint the garage has. Nothing saved changes
+const TEAMS=[{p:'#1d5fd6',a:'#e6efff',eye:0x40a0ff,c:0x3a8cff},{p:'#c4221a',a:'#ffd2c4',eye:0xff3018,c:0xff3424}];
+function mdTint(liv,team){const t=M?.md&&TEAMS[team];return t?{...liv,p:t.p,a:t.a,eye:t.eye,pat:'plain'}:liv}
+// different shapes as well as colours: a round badge with a star, a diamond with two chevrons
+const badges=[];
+function badgeMat(team){return badges[team]??=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),path=l=>{x.beginPath();l.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a,b))};
+ x.lineJoin='round';x.fillStyle=team?'#d8241c':'#1d6af0';x.strokeStyle='#fff';x.lineWidth=9;
+ if(team)path([[64,6],[122,64],[64,122],[6,64]]);else{x.beginPath();x.arc(64,64,56,0,7)}x.closePath();x.fill();x.stroke();
+ if(team){x.lineWidth=13;for(const y of[40,66]){path([[40,y+20],[64,y],[88,y+20]]);x.stroke()}}
+ else{x.fillStyle='#fff';path(Array.from({length:10},(_,i)=>{const r=i%2?16:39,a=i*PI/5-PI/2;return[64+cos(a)*r,66+sin(a)*r]}));x.closePath();x.fill()}
+ const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;return new THREE.SpriteMaterial({map,sizeAttenuation:false,fog:false,toneMapped:false,depthWrite:false})})()}
+// over every mech on either side, the same size on screen near or far. The Risen wear none
+function mdBadges(){for(const e of ents){if(e.type!=='mech'||e.zom)continue;if(!e.badge){e.badge=new THREE.Sprite(badgeMat(e.team?1:0));e.badge.scale.setScalar(.05);e.badge.center.set(.5,0);e.badge.position.y=13.6;e.m.g.add(e.badge)}e.badge.visible=!e.dead}}
 
 /* ---------- mission types ---------- */
 for(const[k,K]of Object.entries({fort:fortK,siege:siegeK,risen:risenK,points:pointsK,core:coreK,tdm:tdmK})){
@@ -3636,6 +3651,7 @@ function mdStep(dt){const md=M?.md;if(!md||M.loading||state!=='play')return;cons
  // on your own there is no team to wait for
  if(!co.on&&P.down>0){if(md.k==='risen')return finish(false,'You were overrun.');P.down-=dt;say(`Back in ${Math.ceil(max(0,P.down))}`,.3);if(P.down<=0){P.down=0;coRise()}}
  if(md.walls.length)fortFall();
+ mdBadges();
  if(md.k==='fort'&&s.charge&&!md.dawn){md.dawn=1;look(BC[M.w.b],.13,M.w.az??SAZ,true)}
  if(md.k==='risen'){(s.open||[]).forEach((o,i)=>{if(o)risenOpen(i)});const brk=s.brk>0;M.dock=brk&&!(P.down>0)?{n:'supplies',t:`Supplies: ${scrap()} scrap`}:null;if(!brk&&co.menu&&scr==='mshop')coMenu(false);
    if(md.fix>0&&(md.fix-=dt)<=0)mdRebuild()}
@@ -3739,7 +3755,7 @@ function drawHud(){const x=hx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,WW
  if(P.shT>0){x.save();x.translate(cx,cy);x.rotate(-P.shA);x.globalAlpha=P.shT;x.strokeStyle=TY[P.sh.ty].c;x.lineWidth=10;x.beginPath();x.arc(0,0,R+44,-PI/2-.55,-PI/2+.55);x.stroke();x.restore()}
  x.lineWidth=2;
  if(mk&&!(target&&hypot(target.x-mk.x,target.z-mk.z)<8)){const s=proj(V(mk.x,H(mk.x,mk.z)+13+(mk.y||0),mk.z)),d=hypot(mk.x-P.x,mk.z-P.z);x.fillStyle=x.strokeStyle='#ffd27a';if(s.f&&s.x>30&&s.x<WW-30){const Y=clamp(s.y,ty+58,Hh-40);x.beginPath();x.moveTo(s.x,Y-10);x.lineTo(s.x+8,Y);x.lineTo(s.x,Y+10);x.lineTo(s.x-8,Y);x.closePath();x.fill();x.fillText(`${mk.n} ${d<1000?nm(d)+' m':(d/1000).toFixed(1)+' km'}`,s.x,Y-17)}else{const a=wrap(atan2(-(mk.x-P.x),-(mk.z-P.z))-y),S_=a>0?-1:1,X=cx+S_*(cx-max(30,WW*.09));x.beginPath();x.moveTo(X+S_*13,cy-44);x.lineTo(X,cy-54);x.lineTo(X,cy-34);x.fill();x.textAlign=S_>0?'right':'left';x.fillText(mk.n,X-S_*8,cy-39);x.textAlign='center'}}
- for(const sq of sqs){const d=hypot(sq.x-P.x,sq.z-P.z);if(!sq.n||d>300||d<14)continue;const s=proj(V(sq.x,sq.y+5.5,sq.z));if(!s.f||s.x<10||s.x>WW-10||s.y<ty+40||s.y>Hh-20)continue;x.fillStyle=sq.team?'#ff8a60':'#7ff5e4';for(let i=0;i<sq.n;i++)x.fillRect(s.x-sq.n*3+i*6,s.y-3,4,6);if(sq.k!='rifle')x.fillText(TRK[sq.k].n,s.x,s.y-8)}
+ for(const sq of sqs){const d=hypot(sq.x-P.x,sq.z-P.z);if(!sq.n||d>300||d<14)continue;const s=proj(V(sq.x,sq.y+5.5,sq.z));if(!s.f||s.x<10||s.x>WW-10||s.y<ty+40||s.y>Hh-20)continue;x.fillStyle=sq.team?(M.md?'#ff5a4a':'#ff8a60'):(M.md?'#6aa8ff':'#7ff5e4');for(let i=0;i<sq.n;i++)x.fillRect(s.x-sq.n*3+i*6,s.y-3,4,6);if(sq.k!='rifle')x.fillText(TRK[sq.k].n,s.x,s.y-8)}
  for(const f of foes()){const T=f===target,d=hypot(f.x-P.x,f.z-P.z);if(d>520&&!T||f.wake&&d>330&&!T)continue;const s=proj(apt(f));
   if(s.f&&s.x>0&&s.x<WW&&s.y>0&&s.y<Hh){const z=clamp((f.ah||7)*.95*Hh/(2*d*tan(cam.fov*PI/360)),9,Hh*.4),k=z*.38;x.strokeStyle=T?INK:'#fff4e466';x.beginPath();for(const[a,b]of T?[[-1,-1],[1,-1],[1,1],[-1,1]]:[[0,-1]]){if(!T){x.moveTo(s.x-5,s.y-z-9);x.lineTo(s.x,s.y-z-3);x.lineTo(s.x+5,s.y-z-9)}else{x.moveTo(s.x+a*z,s.y+b*(z-k));x.lineTo(s.x+a*z,s.y+b*z);x.lineTo(s.x+a*(z-k),s.y+b*z)}}x.stroke();
    if(T){x.fillStyle=INK;let Y=min(Hh-14,s.y+z+17);const ex=f.sh?f.sh.hp>0?26:8:0;let X=s.x;if(abs(X-cx)<74&&Y+ex>cy-30&&Y<cy+36){const u=s.y-z-12-ex;if(u>ty+44)Y=u;else{X=s.x+z+60;Y=s.y;if(X+56>WW-(dollR?90:20))X=s.x-z-60}}x.fillText(`${f.n}  ${nm(d)} m`,X,Y);if(f.sh){const k=f.sh.hp/f.sh.mx,c=TY[f.sh.ty].c;x.fillStyle='#10262acc';x.fillRect(X-40,Y+5,80,6);x.fillStyle=c;x.fillRect(X-40,Y+5,80*k,6);if(k>0)x.fillText(`Blocks ${{energy:'energy',kinetic:'kinetic',missile:'missiles'}[f.sh.ty]}`,X,Y+26)}if(f.type!=='mech'){const k=f.hp.ct/f.mx.ct;x.fillStyle='#10262acc';x.fillRect(X-32,Y+5,64,5);x.fillStyle=k>.5?'#a6e0d8':HOT;x.fillRect(X-32,Y+5,64*k,5)}
@@ -3753,8 +3769,8 @@ function drawCon(){
   x.translate(r,r);x.fillStyle='#ffc9a328';x.beginPath();x.moveTo(0,0);x.arc(0,0,r,-PI/2-.6,-PI/2+.6);x.fill();const y=P.h+P.tw,at=(X,Z)=>{const a=X-P.x,d=Z-P.z;return[(a*cos(y)-d*sin(y))*k,(a*sin(y)+d*cos(y))*k]};
   for(const b of blocks){const[X,Z]=at(b.x,b.z);if(hypot(X,Z)<r){x.fillStyle='#5d898d';const w=max(2*dpr,b.w*k*1.6);x.fillRect(X-w/2,Z-w/2,w,w)}}
   x.save();x.rotate(-P.tw+(P.v<-.3?PI:0));x.strokeStyle=x.fillStyle=P.v<-.3?'#ffb050':CY;x.lineWidth=2.5*dpr;x.beginPath();x.moveTo(0,0);x.lineTo(0,-r*.42);x.stroke();x.beginPath();x.moveTo(0,-r*.58);x.lineTo(5*dpr,-r*.4);x.lineTo(-5*dpr,-r*.4);x.fill();x.restore();
-  for(const f of ents)if(!f.dead&&!f.hide&&!(f.wake&&hypot(f.x-P.x,f.z-P.z)>300)){let[X,Z]=at(f.x,f.z);const l=hypot(X,Z);if(l>r*.93){X*=r*.93/l;Z*=r*.93/l}x.fillStyle=f.team?(f===target?HOT:'#ffc070'):'#60d8ff';x.beginPath();f.type==='mech'||f.type==='heli'?x.arc(X,Z,3.6*dpr,0,7):x.rect(X-3*dpr,Z-3*dpr,6*dpr,6*dpr);x.fill()}
-  for(const sq of sqs)for(const m of sq.men)if(!m.dead){const[X,Z]=at(m.x,m.z);if(hypot(X,Z)<r*.93){x.fillStyle=sq.team?'#ff8a60':'#7ff5e4';x.fillRect(X-1.5*dpr,Z-1.5*dpr,3*dpr,3*dpr)}}
+  for(const f of ents)if(!f.dead&&!f.hide&&!(f.wake&&hypot(f.x-P.x,f.z-P.z)>300)){let[X,Z]=at(f.x,f.z);const l=hypot(X,Z);if(l>r*.93){X*=r*.93/l;Z*=r*.93/l}x.fillStyle=f.team?(f===target?HOT:M.md?'#ff4438':'#ffc070'):M.md?'#4a94ff':'#60d8ff';x.beginPath();f.type==='mech'||f.type==='heli'?x.arc(X,Z,3.6*dpr,0,7):x.rect(X-3*dpr,Z-3*dpr,6*dpr,6*dpr);x.fill()}
+  for(const sq of sqs)for(const m of sq.men)if(!m.dead){const[X,Z]=at(m.x,m.z);if(hypot(X,Z)<r*.93){x.fillStyle=sq.team?(M.md?'#ff5a4a':'#ff8a60'):(M.md?'#6aa8ff':'#7ff5e4');x.fillRect(X-1.5*dpr,Z-1.5*dpr,3*dpr,3*dpr)}}
   x.fillStyle='#5dff9e';for(const s of drops){const[X,Z]=at(s.x,s.z);if(hypot(X,Z)<r*.93){x.fillRect(X-3.5*dpr,Z-1*dpr,7*dpr,2*dpr);x.fillRect(X-1*dpr,Z-3.5*dpr,2*dpr,7*dpr)}}
   if(M?.mark){let[X,Z]=at(M.mark.x,M.mark.z);const l=hypot(X,Z);if(l>r*.9){X*=r*.9/l;Z*=r*.9/l}x.strokeStyle='#ffd27a';x.lineWidth=2*dpr;x.beginPath();x.moveTo(X,Z-5*dpr);x.lineTo(X+5*dpr,Z);x.lineTo(X,Z+5*dpr);x.lineTo(X-5*dpr,Z);x.closePath();x.stroke()}
   x.fillStyle=INK;x.beginPath();x.moveTo(0,-5*dpr);x.lineTo(4*dpr,4*dpr);x.lineTo(-4*dpr,4*dpr);x.fill();x.restore()}
