@@ -1,0 +1,7 @@
+Ground scans from Poly Haven (https://polyhaven.com), released under CC0: free to use and share, no credit required.
+scan-grass-*: forrest_ground_01   scan-moss-*: aerial_rocks_02
+scan-rock-*:  mossy_rock          scan-grit-*: brown_mud_rocks_01
+Resized to 1024 (colour) and 512 (normal) pixels and re-saved as JPEG.
+Mech surfaces (also CC0, Poly Haven):
+wear-scratch: blue_metal_plate   wear-streak: green_metal_rust
+wear-speck:   rusty_metal_02     wear-rust:   rust_coarse_01
