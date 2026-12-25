@@ -247,9 +247,11 @@ const shakeK=()=>calm?0:({full:1,less:.35,off:0})[opt.shake]??1,textPx=n=>Math.r
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),col=c=>new THREE.Color(c);
 const SEL=.383,SAZ=-.8327,SUN=V(-.66,.36,.6).normalize(),LDIR=SUN.clone(),MOON=V(.42,.5,-.76).normalize(); // sun, the light that casts shadows, and the night light
 
-const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:false,mapv:null,cdist:'medium',xmas:null,film:false,detail:true,tag:'',vv:10,vm:10,vs:10,big:false,shake:'full',marks:false}; // tag: your call sign when playing together. xmas: null follows the calendar
+const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:true,tapv:null,mapv:null,cdist:'medium',xmas:null,film:false,detail:true,tag:'',vv:10,vm:10,vs:10,big:false,shake:'full',marks:false}; // tag: your call sign when playing together. xmas: null follows the calendar
 const xmasOn=(d=new Date())=>opt.xmas??(d.getMonth()==11||d.getMonth()==0&&d.getDate()<=6);
 try{const o=JSON.parse(localStorage.getItem('slag')||'{}');for(const k in opt)if(k in o)opt[k]=o[k]}catch(e){}
+// tap to fire is on for everyone now. Settings saved before that hold "off" whether or not it was chosen, so turn it on once
+if(!opt.tapv){opt.tap=true;opt.tapv=1}
 let FR=1; // this frame's share of a 60th of a second, so effects thrown every frame look the same at 120
 const saveOpt=()=>{try{localStorage.setItem('slag',JSON.stringify(opt))}catch(e){}};
 
@@ -1389,7 +1391,8 @@ function wingTick(dt){if(co.guest)return;for(const e of wings()){const L=leadOf(
 /* ---------- melee and dash ---------- */
 function melee(){if(state!=='play'||P.mT>0||P.off>0)return;const s=P.st.sc;P.mT=1.3;P.recoil.ra=P.recoil.la=-2.2;P.lunge=.3;snd.jet();if(!calm)shake=max(shake,.4);P.v=max(P.v,min(P.st.v,P.v+6));let b=null,bd=1e9;for(const e of foes()){const d=hypot(e.x-P.x,e.z-P.z)-e.r,a=abs(wrap(atan2(-(e.x-P.x),-(e.z-P.z))-P.h-P.tw));if(d<13*s&&a<.85&&abs(e.y-P.y)<(e.ah||7)+6&&d<bd){bd=d;b=e}}
  const swept=trSweep();if(swept){snd.hit();rumble(.7,160);ring(V(P.x,P.y+1,P.z),18*s)}if(!b)return swept?0:snd.whizz(P);const dmg=30*s*(1+(P.st.punch||0));snd.hit();snd.boom(b,.6);rumble(1,220);if(!calm)shake=1.3;const p=V(P.x,P.y+8*s,P.z).lerp(apt(b),.7);sparks(p,18,16);ring(p,14);if(b.type!='titan'&&b.type!='turret'&&b.type!='prop'){const l=max(1,hypot(b.x-P.x,b.z-P.z));b.x+=(b.x-P.x)/l*5;b.z+=(b.z-P.z)/l*5;b.stun=max(b.stun||0,.9)}P.hm=.18;harm(b,b.type=='mech'?pick(['ct','la','ra','hd','lt','rt']):'ct',dmg,P)}
-function dash(s){const use=18*(1-(P.st.dash||0));if(state!=='play'||P.off>0||P.dT>0||P.fuel<use)return;P.dT=.8;P.dashT=.5;P.fuel-=use;P.fT=.6;P.lv=s*38;P.lh=P.h+P.tw;P.heat+=3;snd.jet();rumble(.5,150);for(let i=0;i<9;i++){const q=V(P.x-cos(P.lh)*s*3,P.y+rnd(3,7),P.z+sin(P.lh)*s*3);puff(q,{add:1,c:[2,3.6,8],s:2.4,e:.5,l:.2,v:V(-cos(P.lh)*s*30,rnd(-4,4),sin(P.lh)*s*30)});puff(V(P.x+rnd(-4,4),P.y+.6,P.z+rnd(-4,4)),{c:B.dust,a:.4,s:2,e:9,l:1.1,v:rv(8,2)})}}
+// s: the side of the dash button. Pushing forward or back (pushF) takes the dash that way instead, a shorter one backwards
+function dash(s){const use=18*(1-(P.st.dash||0));if(state!=='play'||P.off>0||P.dT>0||P.fuel<use)return;P.dT=.8;P.dashT=.5;P.fuel-=use;P.fT=.6;const f=pushF();if(f)s=f;P.lv=s*(f<0?28:38);P.lh=f?P.h+PI/2:P.h+P.tw;P.heat+=3;snd.jet();rumble(.5,150);for(let i=0;i<9;i++){const q=V(P.x-cos(P.lh)*s*3,P.y+rnd(3,7),P.z+sin(P.lh)*s*3);puff(q,{add:1,c:[2,3.6,8],s:2.4,e:.5,l:.2,v:V(-cos(P.lh)*s*30,rnd(-4,4),sin(P.lh)*s*30)});puff(V(P.x+rnd(-4,4),P.y+.6,P.z+rnd(-4,4)),{c:B.dust,a:.4,s:2,e:9,l:1.1,v:rv(8,2)})}}
 function sideStep(dt){P.mT=max(0,(P.mT||0)-dt);P.dT=max(0,(P.dT||0)-dt);P.dashT=max(0,(P.dashT||0)-dt);P.lunge=max(0,(P.lunge||0)-dt);if(abs(P.lv||0)>.5){P.x+=cos(P.lh)*P.lv*dt;P.z-=sin(P.lh)*P.lv*dt;P.lv*=1-min(1,dt*4.2)}}
 /* blast damage for mortars and shells that burst */
 function splash(p,s){const R=s.w.splash,hit=(e,d)=>{const k=1-clamp(d/R,0,1)*.7;if(e===P)hitMe({x:p.x,z:p.z,y:p.y,K:{},hp:{}},s.dmg*k,s.w.ty);else strike(e,s.by,s.dmg*k,s.w.ty)};blast(p,1.8);ring(p,R);snd.boom(p,.8);trBlast(p,R,s.dmg,s.by,s.by===P||s.by.team===0?1:0);if(s.by===P||s.by.team===0){for(const e of foes()){const d=hypot(e.x-p.x,e.z-p.z)-e.r;if(d<R&&abs(e.y-p.y)<R){if(s.by===P){M.hit++;P.hm=.18}hit(e,max(0,d))}}}else for(const e of[P,...ents.filter(e=>e.team===0&&!e.dead)]){const d=hypot(e.x-p.x,e.z-p.z)-(e===P?3:e.hr||e.r);if(d<R&&abs(e.y-p.y)<R)hit(e,max(0,d))}}
@@ -2965,6 +2968,8 @@ ACT.codeLoad=()=>{const d=bkParse($('code').value);if(!d||!$('code').value.trim(
 {const wipe0=ACT.wipe;ACT.wipe=k=>{if(WI===k)bkKeep(k==='all'?'Before erasing everything':'Before starting over');wipe0(k)}}
 bkDaily();document.addEventListener('visibilitychange',()=>{if(document.hidden)bkDaily()});
 /* ===== keyboard, mouse, touch and controllers ===== */
+// which way the left pad and the controller's stick are pushed: 1 forward, -1 back, 0 neither or mostly sideways
+let drvF=0,padF=0;const pushOf=(f,s)=>abs(f)>=.5&&abs(f)>abs(s)?sign(f):0,pushF=()=>(key.KeyW?1:0)-(key.KeyS?1:0)||drvF||padF;
 const key={},held={la:0,ra:0,rt:0,jet:0,fix:0},mouse=[0,0,0];let steerT=0,aimX=0,aimY=0,padOn=false,mode=matchMedia('(pointer:coarse)').matches?'touch':'keys';
 let PADKEYS=[];const LAB={touch:['','','','','',''],keys:['Click','R-click','F','C','Space','Hold H'],pad:['RT','RB','LT','B','A','Hold']};
 let camT=0;
@@ -2974,8 +2979,8 @@ function weps(){$('weps').innerHTML=SL.map(s=>`<button class="wep" data-s="${s}"
  for(const b of $('weps').querySelectorAll('[data-s]')){const s=b.dataset.s;wb[s]=b;b.onpointerdown=e=>{e.preventDefault();held[s]=1};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>held[s]=0;b.oncontextmenu=e=>e.preventDefault()}{const b=$('jet');b.onpointerdown=e=>{e.preventDefault();held.jet=1;try{b.setPointerCapture(e.pointerId)}catch(x){}};b.onpointerup=b.onpointercancel=()=>held.jet=0;b.oncontextmenu=e=>e.preventDefault()}$('flush').onclick=coolant;{const b=$('fix');b.onpointerdown=e=>{e.preventDefault();held.fix=1;try{b.setPointerCapture(e.pointerId)}catch(x){}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held.fix=0;b.oncontextmenu=e=>e.preventDefault()}}
 function setMode(m){if(m!==mode){mode=m;layout();if(scr=='controls'&&app.classList.contains('menu'))go('controls')}}
 {const d=$('drive'),k=d.querySelector('em');let id=null;
- const mv=e=>{const r=d.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width,.08,.92),y=clamp((e.clientY-r.top)/r.height,.1,.9),s=(x-.5)/.36,t=y<.667?(.667-y)/.5:-(y-.667)/.2*.5;steerT=abs(s)<.15?0:clamp(s,-1,1);P.thr=abs(t)<.09?0:clamp(t,-.5,1);k.style.left=x*100+'%'};
- d.onpointerdown=e=>{id=e.pointerId;d.setPointerCapture(id);mv(e)};d.onpointermove=e=>{if(e.pointerId===id)mv(e)};d.onpointerup=d.onpointercancel=()=>{id=null;steerT=0;k.style.left='50%'};
+ const mv=e=>{const r=d.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width,.08,.92),y=clamp((e.clientY-r.top)/r.height,.1,.9),s=(x-.5)/.36,t=y<.667?(.667-y)/.5:-(y-.667)/.2*.5;steerT=abs(s)<.15?0:clamp(s,-1,1);P.thr=abs(t)<.09?0:clamp(t,-.5,1);drvF=pushOf(t<0?t*2:t,s);k.style.left=x*100+'%'};
+ d.onpointerdown=e=>{id=e.pointerId;d.setPointerCapture(id);mv(e)};d.onpointermove=e=>{if(e.pointerId===id)mv(e)};d.onpointerup=d.onpointercancel=()=>{id=null;steerT=drvF=0;k.style.left='50%'};
  const a=$('aim'),n=a.querySelector('em');let q=null,lx,ly;const nm=e=>{const r=a.getBoundingClientRect();n.style.left=clamp(e.clientX-r.left,26,r.width-26)+'px';n.style.top=clamp(e.clientY-r.top,26,r.height-26)+'px'};
  a.onpointerdown=e=>{q=e.pointerId;a.setPointerCapture(q);lx=e.clientX;ly=e.clientY;nm(e)};a.onpointermove=e=>{if(e.pointerId!==q)return;const z=zoom?.45:1;aimX+=(e.clientX-lx)*.0068*z;aimY+=(e.clientY-ly)*.005*z;lx=e.clientX;ly=e.clientY;nm(e)};a.onpointerup=a.onpointercancel=()=>{q=null;n.style.left=n.style.top='50%'}}
 addEventListener('pointerdown',e=>{wake();if(e.pointerType==='touch')setMode('touch');else if(mode==='touch')setMode('keys')},true);
@@ -3007,8 +3012,8 @@ function readPads(){let a=[];try{a=[...(navigator.getGamepads?.()||[])].filter(g
 if(document.featurePolicy?.allowsFeature&&!document.featurePolicy.allowsFeature('gamepad'))gpBad=true;
 const dz=v=>{const a=abs(v||0);return a<opt.dz?0:sign(v)*(a-opt.dz)/(1-opt.dz)};
 function rumble(p,ms){if(mode!=='pad')return;try{readPads()?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:clamp(p,0,1),weakMagnitude:clamp(p*.6,0,1)})?.catch?.(()=>{})}catch(e){}}
-const KEYS=[['W / S','Throttle'],['A / D','Steer legs'],['Mouse','Aim torso'],['Click','Left arm weapon'],['R-click','Right arm weapon'],['F','Missiles (locked)'],['Space','Jump jets (hold)'],['Q / E','Dash left or right'],['Shift','Punch'],['B','Wingman orders'],['C','Flush coolant'],['H (hold)','Field repair'],['X','All stop'],['T','Next target'],['R','Center torso'],['Z','Zoom'],['V','Change camera'],['G','Dock'],['N','Calls (playing together)'],['M','Map (open world)'],['P','Pause']];
-const TOUCH=[['Left pad','Throttle and steer'],['Right pad','Aim torso'],['Buttons','Hold to fire'],['Jets','Hold to fly'],['Repair','Hold to patch armor'],['Arrows','Dash'],['Tap enemy','Target it'],['Tap view','Zoom']];
+const KEYS=[['W / S','Throttle'],['A / D','Steer legs'],['Mouse','Aim torso'],['Click','Left arm weapon'],['R-click','Right arm weapon'],['F','Missiles (locked)'],['Space','Jump jets (hold)'],['Q / E','Dash (with W or S: forward or back)'],['Shift','Punch'],['B','Wingman orders'],['C','Flush coolant'],['H (hold)','Field repair'],['X','All stop'],['T','Next target'],['R','Center torso'],['Z','Zoom'],['V','Change camera'],['G','Dock'],['N','Calls (playing together)'],['M','Map (open world)'],['P','Pause']];
+const TOUCH=[['Left pad','Throttle and steer'],['Right pad','Aim torso'],['Buttons','Hold to fire'],['Jets','Hold to fly'],['Repair','Hold to patch armor'],['Arrows','Dash (pad up or down: that way)'],['Tap enemy','Target it'],['Tap view','Zoom']];
 const touchKeys=()=>opt.tap?[...TOUCH.slice(0,-2),['Tap left side','Left arm weapon'],['Tap right side','Right arm weapon'],['Tap enemy','Target it and fire'],['Hold view','Zoom']]:TOUCH;
 let padMsg='Press any button on your controller to connect it';
 // browsers only start sound after a touch, click or key, so a controller-only player is told
@@ -3018,7 +3023,7 @@ function padText(){const e=$('pad'),t=padMsg+(padOn&&needSnd()?'. '+SNDT+'.':'')
 let MC=null;
 function mapStick(x,z,dt){if(!x&&!z)return;MC??={x:P.x,z:P.z};MC.x+=x*dt*2600;MC.z+=z*dt*2600;const r=hypot(MC.x,MC.z);if(r>OR-60){MC.x*=(OR-60)/r;MC.z*=(OR-60)/r}drawMap();$('mapc').scrollIntoView({block:'nearest'})}
 function mapPick(){if(!MC)return;pickSpot(MC.x,MC.z);sheet.querySelector('[data-a=wp]')?.focus({preventScroll:true})}
-function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};
+function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};padF=0;
  if(!g){if(padOn){padOn=false;gpWas=[];padMsg='Controller disconnected';if(state==='play')pause('Controller disconnected');setMode(matchMedia('(pointer:coarse)').matches?'touch':'keys')}else if(gpBad)padMsg='This window blocks controllers. Open the downloaded copy in Safari or Chrome.';padText();return none}
  let b=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.35);const hit=i=>b(i)&&!gpWas[i];
  padKind(g.id);
@@ -3028,7 +3033,7 @@ function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};
  const r={f:[0,0,0],s:0,j:0},a0=dz(g.axes[0]),a1=dz(g.axes[1]);
  const mp=opt.map,so=opt.south&&g.axes.length>3;
  if(state==='photo'&&PH){PH.y-=dz(g.axes[2])*dt*1.8;PH.p=clamp(PH.p+dz(g.axes[3])*dt*1.2,-.2,1.35);PH.ox+=a0*dt*14;PH.oy-=a1*dt*14;PH.d=clamp(PH.d*(1+((b(6)?1:0)-(b(7)?1:0))*dt*1.2),9,90);gpWas=prev=g.buttons.map((q,i)=>b(i)||0);if(hit(1)){}return pressP(g,b)?r:r}
- if(state==='play'&&!co.menu){if(co.on)b=callPad(b);const sx=so?dz(g.axes[2]):a0,sy=so?dz(g.axes[3]):a1,ax_=so?a0:dz(g.axes[2]),ay_=so?a1:dz(g.axes[3]),few=g.axes.length<4;r.s=clamp(sx+(few?b(15)-b(14):0),-1,1);const t=-sy+(few?b(12)-b(13):0);if(t)P.thr=clamp(P.thr+t*dt*.9,-.5,1);const ex=v=>sign(v)*abs(v)**1.7,k=(zoom?.42:1)*opt.sx;aimX+=ex(ax_)*dt*1.75*k;aimY+=ex(ay_)*dt*1.05*k;
+ if(state==='play'&&!co.menu){if(co.on)b=callPad(b);const sx=so?dz(g.axes[2]):a0,sy=so?dz(g.axes[3]):a1,ax_=so?a0:dz(g.axes[2]),ay_=so?a1:dz(g.axes[3]),few=g.axes.length<4;r.s=clamp(sx+(few?b(15)-b(14):0),-1,1);const t=-sy+(few?b(12)-b(13):0);padF=pushOf(clamp(t,-1,1),r.s);if(t)P.thr=clamp(P.thr+t*dt*.9,-.5,1);const ex=v=>sign(v)*abs(v)**1.7,k=(zoom?.42:1)*opt.sx;aimX+=ex(ax_)*dt*1.75*k;aimY+=ex(ay_)*dt*1.05*k;
   r.f=[b(mp.la),b(mp.ra),b(mp.rt)];r.j=b(mp.jet);if(hit(mp.cool))coolant();const few_=g.axes.length<4,clash=i=>few_&&i>11;if(hit(mp.stop)&&!clash(mp.stop))P.thr=0;{const c=mp.cam,few=g.axes.length<4&&c>11;if(hit(c)&&!few)camT=.001;if(camT){if(b(c)){camT+=dt;r.fix=camT>.3}else{if(camT<=.3)camSwap();camT=0}}}if(hit(mp.target))cycle();if(hit(mp.centre))M.dock?dock():centre();if(hit(mp.zoom))zoom=!zoom;if(hit(mp.melee)&&!clash(mp.melee))melee();if(!few){if(hit(mp.dashl))dash(-1);if(hit(mp.dashr))dash(1);if(hit(mp.order))order()}if(hit(mp.map)&&M.K.open){gpWas=prev=g.buttons.map((q,i)=>b(i));openMap();return r}if(hit(9))pause()}
  else if(app.classList.contains('menu')){camT=0;const x=(b(15)||a0>.6)-(b(14)||a0<-.6),y=(b(13)||a1>.6)-(b(12)||a1<-.6);if(x||y){if((navT-=dt)<=0){navT=navT<-1?.34:.15;move(x,x?0:y)}}else navT=-2;
   gpWas=g.buttons.map((q,i)=>b(i)||(gpWas[i]&&0));if(CAP){capture(b)}else if(P0(0,b)){const c=document.activeElement;if(sheet.contains(c))c.click();else move(0,1)}else if(P0(1,b))co.menu&&scr=='copause'?coMenu(false):back();else if(P0(9,b)&&co.menu)coMenu(false);else if(P0(9,b)&&state==='pause')resume();
@@ -3067,7 +3072,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='865a5b7ded'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='efd62f8abc'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -3100,7 +3105,7 @@ const ANM={la:'Left arm weapon',ra:'Right arm weapon',rt:'Missiles (locked)',jet
 function useMap(){const o=opt.map;
  // the stick clicks dash now. A setup still on the old defaults moves over; one you changed yourself stays
  if(o&&!opt.mapv&&(o.dashl??14)==14&&(o.dashr??15)==15&&(o.stop??10)==10&&(o.melee??11)==11)Object.assign(o,{dashl:10,dashr:11,stop:14,melee:15});
- opt.mapv=2;const m=opt.map={...MAPD,...opt.map};PADKEYS=[[opt.south?'R stick':'L stick','Throttle and steer',g=>abs(dz(g.axes[opt.south?2:0]))+abs(dz(g.axes[opt.south?3:1]))],[opt.south?'L stick':'R stick','Aim torso',g=>abs(dz(g.axes[opt.south?0:2]))+abs(dz(g.axes[opt.south?1:3]))],...Object.keys(ANM).map(k=>[bn(BN[m[k]]||'None'),ANM[k],m[k]]),[bn('Menu'),'Pause',9]];LAB.pad=[m.la,m.ra,m.rt,m.cool,m.jet].map(i=>bn(BN[i]));LAB.pad[5]='Hold '+bn(BN[m.cam])}
+ opt.mapv=2;const m=opt.map={...MAPD,...opt.map};PADKEYS=[[opt.south?'R stick':'L stick','Throttle and steer',g=>abs(dz(g.axes[opt.south?2:0]))+abs(dz(g.axes[opt.south?3:1]))],[opt.south?'L stick':'R stick','Aim torso',g=>abs(dz(g.axes[opt.south?0:2]))+abs(dz(g.axes[opt.south?1:3]))],...Object.keys(ANM).map(k=>[bn(BN[m[k]]||'None'),ANM[k]+(k.startsWith('dash')?' (stick up or down: that way)':''),m[k]]),[bn('Menu'),'Pause',9]];LAB.pad=[m.la,m.ra,m.rt,m.cool,m.jet].map(i=>bn(BN[i]));LAB.pad[5]='Hold '+bn(BN[m.cam])}
 let CAP=null;
 SCR.remap=()=>{const st=(k,n,v)=>`<div class="step"><div><b>${n}</b></div>${btn(`tune:${k}:-1`,'−')}<output>${v}</output>${btn(`tune:${k}:1`,'+')}</div>`;return`<h2>Controller setup</h2><p class="note" id="pad" role="status"></p>${st('sx','Aim speed',opt.sx.toFixed(1))}${st('dz','Dead zone',round(opt.dz*100)+'%')}${btn('opt:south',`<span>Swap sticks</span><b>${opt.south?'On':'Off'}</b>`,'opt')}<h3>Buttons</h3><div class="list">${Object.keys(ANM).map(k=>`<button data-a="cap:${k}" class="opt ${CAP==k?'hot':''}"><span>${ANM[k]}</span><b>${CAP==k?'Press a button':bn(BN[opt.map[k]]||'None')}</b></button>`).join('')}</div><div class="row2">${btn('mapreset','Reset to default')}${btn('scr:options','Back')}</div>`};
 Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP);opt.q=k[(k.indexOf(opt.q)+1)%k.length];if(opt.q=='auto'){tier=tierBase;tierSave()}saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
@@ -3568,7 +3573,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='da5e5f0d'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='ff035764'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
