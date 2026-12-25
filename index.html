@@ -27,6 +27,13 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .half #radio{bottom:10px}
 #menuBtn{position:absolute;right:var(--r);top:var(--t);min-width:62px;height:44px;border:0;border-radius:8px;background:#0c1f23cc;z-index:3}
 #mapBtn,#camBtn{position:absolute;right:var(--r);top:calc(var(--t) + 52px);min-width:62px;height:44px;border:0;border-radius:8px;background:#0c1f23cc;z-index:3}#camBtn{top:calc(var(--t) + 104px)}.nopads #camBtn,.nopads #mapBtn{display:none}
+.raid #toast{top:calc(var(--t) + 112px)}
+#callBtn{position:absolute;right:var(--r);top:calc(var(--t) + 52px);min-width:62px;height:44px;border:0;border-radius:8px;background:#1f7a80e6;font-weight:800;z-index:3}
+#callBar{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(430px,94%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;z-index:4;padding:8px;border-radius:12px;background:#0c1f23e0}
+#callBar[hidden],#rescueBtn[hidden],#callBtn[hidden]{display:none}#callBar p{grid-column:1/-1;margin:0;font-size:14px;text-align:center;color:var(--dim)}
+#callBar button{min-height:48px;border:0;border-radius:9px;background:#2b4f55;font-weight:800;font-size:17px;border-bottom:4px solid var(--c);touch-action:none}#callBar button i{display:none;font-style:normal;opacity:.6;margin-right:6px}.nopads #callBar button i{display:inline}.padded #callBar button i{display:none}#callBar button.sel{box-shadow:0 0 0 3px #fff}
+#rescueBtn{position:absolute;left:50%;transform:translateX(-50%);top:53%;min-height:56px;max-width:92%;padding:0 22px;border:3px solid #fff;border-radius:12px;background:linear-gradient(90deg,#2f8f5b calc(var(--p,0)*100%),#14454f 0);color:#fff;font-weight:800;font-size:19px;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+.menu #callBtn,.menu #callBar,.menu #rescueBtn,.kid #callBtn,.kid #callBar,.kid #rescueBtn,.photo #callBtn,.photo #callBar,.photo #rescueBtn,.cine #callBtn,.cine #callBar,.cine #rescueBtn{display:none!important}
 #dockBtn{position:absolute;left:50%;transform:translateX(-50%);top:32%;height:50px;padding:0 24px;border:0;border-radius:10px;background:#60d8ff;color:#06222b;font-weight:800;font-size:20px;z-index:3}
 #acts button{position:absolute;height:44px;min-width:52px;border:0;border-radius:9px;background:#2b4f8ccc;z-index:2;font-weight:700;touch-action:none;bottom:212px}#acts [data-d=l]{left:var(--l)}#acts [data-d=r]{right:var(--r)}#acts [data-d=m]{right:calc(var(--r) + 60px);background:#c23f25dd;padding:0 14px}#acts [data-d=o]{left:calc(var(--l) + 60px);padding:0 14px}.half #acts button{bottom:8px}.half #radio{bottom:58px!important}.nopads #acts,.menu #acts{display:none}@media(max-height:460px){#app:not(.half) #acts button{bottom:166px}}
 #phBar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:4;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px var(--r) var(--b) var(--l);background:linear-gradient(#0c1f2300,#0c1f23cc)}#phBar button{min-height:44px;padding:0 14px;border:0;border-radius:9px;background:#2b4f55}#phBar [data-p=save]{background:var(--hot);color:#22100a;font-weight:700}
@@ -39,7 +46,7 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 @media (vertical-viewport-segments:2){#app{--top:env(viewport-segment-bottom 0 0,50%);--crease:44px}}
 </style>
 <div id="app" class="menu">
-<div id="view"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="obj"></div><div id="msg" role="status"></div><div id="radio" role="log"></div><div id="toast" role="status"></div><button id="dockBtn" hidden>Dock</button><button id="mapBtn" hidden>Map</button><button id="camBtn" aria-label="Change camera">View</button><button id="menuBtn">Pause</button><div id="acts"><button data-d="l" aria-label="Dash left">◀</button><button data-d="r" aria-label="Dash right">▶</button><button data-d="m" hidden>Punch</button><button data-d="o" hidden>Orders</button></div><div id="phBar"><button data-p="look">Look: Natural</button><button data-p="in">Closer</button><button data-p="out">Farther</button><button data-p="time">Later</button><button data-p="save">Save picture</button><button data-p="done">Done</button><span id="phMsg" role="status"></span></div><div id="fps"></div><div id="load">Warming up the reactor</div></div>
+<div id="view"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="obj"></div><div id="msg" role="status"></div><div id="radio" role="log"></div><div id="toast" role="status"></div><button id="dockBtn" hidden>Dock</button><button id="mapBtn" hidden>Map</button><button id="camBtn" aria-label="Change camera">View</button><button id="menuBtn">Pause</button><button id="callBtn" hidden>Call</button><div id="callBar" role="group" aria-label="Quick calls" hidden></div><button id="rescueBtn" hidden></button><div id="acts"><button data-d="l" aria-label="Dash left">◀</button><button data-d="r" aria-label="Dash right">▶</button><button data-d="m" hidden>Punch</button><button data-d="o" hidden>Orders</button></div><div id="phBar"><button data-p="look">Look: Natural</button><button data-p="in">Closer</button><button data-p="out">Farther</button><button data-p="time">Later</button><button data-p="save">Save picture</button><button data-p="done">Done</button><span id="phMsg" role="status"></span></div><div id="fps"></div><div id="load">Warming up the reactor</div></div>
 
 <style>
 #con{position:absolute;left:0;right:0;bottom:0;display:grid;gap:10px;padding:10px var(--r) var(--b) var(--l);grid-template:"p i a" auto "p w a" auto / minmax(120px,190px) minmax(0,540px) minmax(120px,190px);justify-content:space-between;align-items:end;pointer-events:none}
@@ -143,7 +150,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
 @media(prefers-reduced-motion:reduce){.xmas::before,.xmas::after{animation:none}}
 .big{display:grid;gap:10px}#panel .big button{min-height:60px;font-size:24px;font-weight:800;line-height:1.1}.big small{display:block;font-size:15px;font-weight:500}#panel .alt{background:#1f7a80}
 .row2{display:flex;flex-wrap:wrap;gap:8px}.row2 button{flex:1 1 120px;text-align:center!important}
-#panel.title .row2 button{flex-basis:100px;padding-left:6px;padding-right:6px}
+#panel.title .row2 button{flex-basis:100px;padding-left:6px;padding-right:6px}#panel.title .row2+.row2 button{flex-basis:70px;line-height:1.1}
 .list,.slot{display:grid;gap:7px}
 .job{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;line-height:1.2;width:100%}.job b{font-size:18px}.job span{grid-column:1;font-size:15px;opacity:.85}.job em{grid-column:2;grid-row:1/3;font-style:normal;font-weight:700}
 #panel .gear{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:7px}#panel .gear .sell{text-align:center;padding:4px;font-weight:700}.sell small{display:block;font-size:13px;font-weight:500}.job i{font-style:normal}.job i.up{color:#8fe39a}.job i.dn{color:#ffae8f}#panel .job.on{background:#17676d;box-shadow:inset 0 0 0 2px var(--cy)}#panel .thin{background:none;box-shadow:inset 0 0 0 2px var(--line);text-align:center}
@@ -207,6 +214,16 @@ i.gold{display:inline-block;width:11px;height:11px;border-radius:50%;background:
 @media(max-width:430px){.st{font-size:13px}.st b{font-size:15px}#panel .labbar button{flex-basis:58px}}
 @media (vertical-viewport-segments:2){.menu.orbit.half #panel.gear{grid-template-rows:auto auto calc(env(viewport-segment-bottom 0 0,50%) - 150px) minmax(0,1fr)}}
 #keys kbd{font-family:inherit;font-size:14px;font-weight:700;flex:none;min-width:52px;text-align:center;background:#2f555b;border-radius:6px;padding:4px 6px}#keys .lit kbd{background:var(--hot);color:#22100a}
+/* larger text: menus and the words on the battle screen */
+.bigtext #panel{zoom:1.2}.bigtext #obj,.bigtext #msg,.bigtext #radio,.bigtext #toast,.bigtext #fps,.bigtext #inst .row{zoom:1.25}
+.bigtext .wep span{font-size:18px}.bigtext .wep small{font-size:15px}.bigtext.padded:not(.half) #weps .wep span,.bigtext.padded:not(.half) #weps .wep small{font-size:14px}
+/* colorblind-friendly markers: a shape for the damage type instead of a colored dot */
+.marks .wn::before{content:attr(data-g)!important;display:inline!important;width:auto;height:auto;background:none;color:var(--c);font-weight:800;margin-right:4px}
+/* the pilot career */
+.medals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.medals div{background:#0c1f2399;border-radius:9px;padding:6px 10px;line-height:1.15;opacity:.65}.medals .got{opacity:1;box-shadow:inset 0 0 0 2px #ffd27a}.medals .got b{color:#ffd27a}.medals span{display:block;font-size:14px;color:var(--dim)}
+.awards{display:grid;gap:7px}.award{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:8px;align-items:center;background:#0c1f2399;border-radius:9px;padding:6px 10px;line-height:1.2}.award canvas{grid-row:1/3;width:24px;height:24px}.award.me{box-shadow:inset 0 0 0 2px #ffd27a}.award b{color:#ffd27a;font-size:19px}.award span{font-size:15px}
+.rankup{background:#7b4fa8;border-radius:9px;padding:8px 12px;text-align:center}
+.sw .lock{position:relative}.sw .lock::after{content:'🔒';font-size:14px}
 </style>
 <div id="sheet"><section id="panel"></section></div>
 </div>
@@ -225,10 +242,12 @@ const {sin,cos,tan,abs,min,max,PI,hypot,random,atan2,sign,sqrt,floor,round,exp}=
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a},rnd=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0];
 const smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// how much of the screen shake and walking bob to keep, and how much bigger to draw text
+const shakeK=()=>calm?0:({full:1,less:.35,off:0})[opt.shake]??1,textPx=n=>Math.round(n*(opt.big?1.25:1));
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),col=c=>new THREE.Color(c);
 const SEL=.383,SAZ=-.8327,SUN=V(-.66,.36,.6).normalize(),LDIR=SUN.clone(),MOON=V(.42,.5,-.76).normalize(); // sun, the light that casts shadows, and the night light
 
-const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:false,mapv:null,cdist:'medium',xmas:null,film:false,detail:true,tag:''}; // tag: your call sign when playing together. xmas: null follows the calendar
+const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:false,mapv:null,cdist:'medium',xmas:null,film:false,detail:true,tag:'',vv:10,vm:10,vs:10,big:false,shake:'full',marks:false}; // tag: your call sign when playing together. xmas: null follows the calendar
 const xmasOn=(d=new Date())=>opt.xmas??(d.getMonth()==11||d.getMonth()==0&&d.getDate()<=6);
 try{const o=JSON.parse(localStorage.getItem('slag')||'{}');for(const k in opt)if(k in o)opt[k]=o[k]}catch(e){}
 let FR=1; // this frame's share of a 60th of a second, so effects thrown every frame look the same at 120
@@ -776,11 +795,11 @@ const PAL=['#c9bfa8','#f2efe6','#8a8f94','#2c3136','#b8492c','#d0502a','#e0a030'
 const PATS={plain:'Plain',bands:'Bands',hazard:'Hazard',camo:'Camo',splinter:'Splinter',digital:'Digital'};
 const EMB={none:'None',star:'Star',skull:'Skull',bolt:'Bolt',wave:'Wave',crown:'Crown'};
 function patMat(p,a,k){return cache['P'+p+a+k]??=(()=>{const n=512,src=TX.mC.image.data,d=new Uint8Array(n*n*4),F=fbm(3,61,3),G_=fbm(6,71,2),hx=c=>{c=col(c);const o={};c.getRGB(o,THREE.SRGBColorSpace);return[o.r*1.06,o.g*1.06,o.b*1.06]},A=hx(p),B_=hx(a),dk=A.map(v=>v*.55);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,v=y/n;let c=A;if(k=='bands')c=(y%256)<52?B_:(y%256)<64?dk:A;if(k=='hazard')c=((x+y)%128)<64?B_:[.1,.1,.11];if(k=='camo'){const f=F(u,v);c=f<.44?A:f<.55?B_:dk}if(k=='splinter'){const q=((x*2+y)%256<120)^((x-y*2+1024)%256<96)^(((x+y*3)/170|0)%3==0);c=q?B_:A}if(k=='digital'){const f=G_((x>>5)*32/n,(y>>5)*32/n);c=f<.45?A:f<.57?B_:dk}
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n,v=y/n;let c=A;if(k=='bands')c=(y%256)<52?B_:(y%256)<64?dk:A;if(k=='checker')c=((x>>6)+(y>>6))%2?B_:A;if(k=='flames'){const tip=300+90*Math.abs(Math.sin(u*PI*7))+50*Math.sin(u*PI*17);c=y>tip?B_:y>tip-26?dk:A}if(k=='hazard')c=((x+y)%128)<64?B_:[.1,.1,.11];if(k=='camo'){const f=F(u,v);c=f<.44?A:f<.55?B_:dk}if(k=='splinter'){const q=((x*2+y)%256<120)^((x-y*2+1024)%256<96)^(((x+y*3)/170|0)%3==0);c=q?B_:A}if(k=='digital'){const f=G_((x>>5)*32/n,(y>>5)*32/n);c=f<.45?A:f<.57?B_:dk}
   const i=(y*n+x)*4;for(let m=0;m<3;m++)d[i+m]=min(255,src[i+m]*c[m]);d[i+3]=255}
  return edgeLit(new THREE.MeshStandardMaterial({map:texOf(d,n,true),normalMap:TX.mN,roughnessMap:TX.mR,metalnessMap:TX.mR,roughness:1,metalness:.5,envMapIntensity:.9}),0,1)})()}
 function decal(num,em){const k='D'+num+em;return cache[k]??=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#f6f0e2';x.textAlign='center';x.textBaseline='middle';const has=em&&em!='none';if(num){x.font=`800 ${has?120:170}px "Saira Condensed","Arial Narrow",sans-serif`;x.fillText(num,128,has?192:134)}
- if(has){x.translate(128,num?76:128);const s=num?1:1.6;x.scale(s,s);x.beginPath();if(em=='star')for(let i=0;i<10;i++){const a=i*PI/5-PI/2,r=i%2?24:60;x.lineTo(cos(a)*r,sin(a)*r)}if(em=='bolt')[[14,-62],[-34,10],[-4,10],[-16,62],[36,-14],[6,-14]].forEach(p=>x.lineTo(...p));if(em=='crown')[[-54,40],[-60,-30],[-28,4],[0,-48],[28,4],[60,-30],[54,40]].forEach(p=>x.lineTo(...p));if(em=='wave'){for(let j=0;j<3;j++){x.moveTo(-60,-28+j*30);for(let i=-60;i<=60;i+=4)x.lineTo(i,-28+j*30+sin(i*.1)*9);for(let i=60;i>=-60;i-=4)x.lineTo(i,-16+j*30+sin(i*.1)*9)}}
+ if(has){x.translate(128,num?76:128);const s=num?1:1.6;x.scale(s,s);x.beginPath();if(em=='star')for(let i=0;i<10;i++){const a=i*PI/5-PI/2,r=i%2?24:60;x.lineTo(cos(a)*r,sin(a)*r)}if(em=='chevrons')for(const Y of[-36,8]){x.moveTo(0,Y-22);x.lineTo(52,Y+14);x.lineTo(52,Y+38);x.lineTo(0,Y+4);x.lineTo(-52,Y+38);x.lineTo(-52,Y+14);x.closePath()}if(em=='ring'){x.arc(0,0,58,0,7);x.arc(0,0,36,0,7,true);x.moveTo(16,0);x.arc(0,0,16,0,7)}if(em=='wings')for(const q of[1,-1]){x.moveTo(q*8,-6);x.lineTo(q*66,-34);x.lineTo(q*56,-8);x.lineTo(q*62,-4);x.lineTo(q*44,10);x.lineTo(q*48,16);x.lineTo(q*8,24);x.closePath()}if(em=='anvil')[[-58,-30],[58,-30],[58,-10],[22,0],[18,24],[40,42],[40,54],[-40,54],[-40,42],[-18,24],[-22,0],[-44,-6]].forEach(p=>x.lineTo(...p));if(em=='bolt')[[14,-62],[-34,10],[-4,10],[-16,62],[36,-14],[6,-14]].forEach(p=>x.lineTo(...p));if(em=='crown')[[-54,40],[-60,-30],[-28,4],[0,-48],[28,4],[60,-30],[54,40]].forEach(p=>x.lineTo(...p));if(em=='wave'){for(let j=0;j<3;j++){x.moveTo(-60,-28+j*30);for(let i=-60;i<=60;i+=4)x.lineTo(i,-28+j*30+sin(i*.1)*9);for(let i=60;i>=-60;i-=4)x.lineTo(i,-16+j*30+sin(i*.1)*9)}}
   if(em=='skull'){x.arc(0,-12,46,0,7);x.rect(-26,20,52,34);x.fill();x.globalCompositeOperation='destination-out';x.beginPath();x.arc(-18,-8,12,0,7);x.arc(18,-8,12,0,7);x.rect(-14,38,4,18);x.rect(-2,38,4,18);x.rect(10,38,4,18)}x.fill()}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false})})()}
 /* ===== mech character (Options, "Detailed mechs"): worn surfaces from scans, working parts, each chassis's own kit and walk.
@@ -984,6 +1003,7 @@ function rollItem(tier,only){
 function rollTier(luck,floor_=0){const r=random();return max(floor_,r<.02*luck?3:r<.13*luck?2:r<.45*luck?1:0)}
 /* ===== sound: every effect is rendered once as a layered recording, then played with distance, direction and echo ===== */
 let ac,noiseB,out,mus,hum,wind,servo;const SR=44100,BUF={},RAW={};
+let sfxBus=null; // everything but music and voices, for the effects volume
 /* tiny synthesis bench. Each recipe adds layers into one buffer */
 const lay={
  mk:d=>new Float32Array(d*SR|0),
@@ -1028,12 +1048,12 @@ const renderOne=k=>{const[n,d,f,dr]=RC[k];return RAW[k]=Array.from({length:n},()
 function bufOf(k){if(!BUF[k])BUF[k]=(RAW[k]||renderOne(k)).map(a=>{const b=ac.createBuffer(1,a.length,SR);b.copyToChannel(a,0);return b});return pick(BUF[k])}
 
 function wake(real=1){if(!ac)try{ac=new (window.AudioContext||webkitAudioContext)();const sr=ac.sampleRate;noiseB=ac.createBuffer(1,sr*2,sr);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
-  const cmp=ac.createDynamicsCompressor();cmp.threshold.value=-13;cmp.ratio.value=5;cmp.attack.value=.004;cmp.release.value=.18;cmp.connect(ac.destination);out=ac.createGain();out.gain.value=.95;out.connect(cmp);
+  const cmp=ac.createDynamicsCompressor();cmp.threshold.value=-13;cmp.ratio.value=5;cmp.attack.value=.004;cmp.release.value=.18;cmp.connect(ac.destination);sfxBus=ac.createGain();sfxBus.gain.value=opt.vs/10;sfxBus.connect(cmp);out=ac.createGain();out.gain.value=.95;out.connect(sfxBus);
   // open-canyon echo: a few distinct reflections, then a dark tail
-  const ir=ac.createBuffer(2,sr*2.4,sr);for(let c=0;c<2;c++){const q=ir.getChannelData(c);let y=0;for(let i=0;i<q.length;i++){const t=i/sr;y+=((random()*2-1)-y)*lerp(.5,.06,min(1,t/1.4));q[i]=y*exp(-t*2.6)*min(1,t/.03)}for(const[t,g]of[[.09,.8],[.17,.6],[.29,.5],[.46,.32]]){const o=(t+c*.013)*sr|0;for(let i=0;i<500;i++)q[o+i]+=(random()*2-1)*g*exp(-i/140)}}const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.34;out.connect(cv);cv.connect(wet);wet.connect(cmp);
+  const ir=ac.createBuffer(2,sr*2.4,sr);for(let c=0;c<2;c++){const q=ir.getChannelData(c);let y=0;for(let i=0;i<q.length;i++){const t=i/sr;y+=((random()*2-1)-y)*lerp(.5,.06,min(1,t/1.4));q[i]=y*exp(-t*2.6)*min(1,t/.03)}for(const[t,g]of[[.09,.8],[.17,.6],[.29,.5],[.46,.32]]){const o=(t+c*.013)*sr|0;for(let i=0;i<500;i++)q[o+i]+=(random()*2-1)*g*exp(-i/140)}}const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.34;out.connect(cv);cv.connect(wet);wet.connect(sfxBus);
   mus=musBus(ac,cmp);mus.gain.value=0;const mw=ac.createGain();mw.gain.value=.4;mus.connect(mw);mw.connect(cv);
-  const loop=(f,q,type)=>{const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(b);b.connect(g);g.connect(cmp);s.start();return{b,g}};
-  wind=loop(420,1.2,'bandpass');servo=loop(1400,9,'bandpass');const o=ac.createOscillator(),o2=ac.createOscillator(),lf=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=38;o2.frequency.value=57.4;lf.type='lowpass';lf.frequency.value=150;g.gain.value=0;o.connect(lf);o2.connect(lf);lf.connect(g);g.connect(cmp);o.start();o2.start();hum={o,o2,lf,g}
+  const loop=(f,q,type)=>{const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(b);b.connect(g);g.connect(sfxBus);s.start();return{b,g}};
+  wind=loop(420,1.2,'bandpass');servo=loop(1400,9,'bandpass');const o=ac.createOscillator(),o2=ac.createOscillator(),lf=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=38;o2.frequency.value=57.4;lf.type='lowpass';lf.frequency.value=150;g.gain.value=0;o.connect(lf);o2.connect(lf);lf.connect(g);g.connect(sfxBus);o.start();o2.start();hum={o,o2,lf,g}
  }catch(e){ac=null}ac?.resume?.()?.catch?.(()=>{});if(real&&typeof primeVoice=='function')primeVoice()}
 const ready=()=>ac&&ac.state==='running'&&opt.snd;
 /* play a recording. at: world position, for loudness, muffling, direction and the delay of far-off sounds */
@@ -1106,7 +1126,7 @@ function wantSong(play){if(!play)return'title';const l=mechs().filter(e=>!e.wake
 let calmT=0;
 function music(dt,combat,play){if(!ready())return;const n=ac.currentTime,sp=play?min(1.3,abs(P.v)/17):0,g=(x,v,t=.12)=>x.setTargetAtTime(v,n,t),air=play&&P.air;
  g(wind.g.gain,play?.045+sp*.03+(air?.09:0)+storm*.22:.02);g(wind.b.frequency,420+(air?380:0)+storm*250,.4);g(hum.g.gain,play?(P.off>0?.02:.13+sp*.06)+(P.jetOn&&air?.24:0):0);g(hum.o.frequency,36+sp*20+(P.jetOn?16:0));g(hum.o2.frequency,54.6+sp*30);g(hum.lf.frequency,120+sp*220+(P.jetOn&&air?420:0));g(servo.g.gain,play?min(.09,abs(P.twV||0)*.07):0,.05);g(servo.b.frequency,900+abs(P.twV||0)*700,.05);
- mus.gain.setTargetAtTime(opt.music?(state==='pause'?.35:.7)*(SV_[sg]||1)*(vBusy>time?.5:1):0,n,.3);if(!opt.music){sT=0;return}
+ mus.gain.setTargetAtTime(opt.music?(state==='pause'?.35:.7)*(SV_[sg]||1)*(vBusy>time?.5:1)*opt.vm/10:0,n,.3);if(!opt.music){sT=0;return}
  const w=wantSong(play||state==='pause'||state==='over');sI+=((w=='combat'||w=='boss'?clamp(.3+mechs().length*.22+(P.hp.ct<P.mx.ct*.5?.3:0),0,1):0)-sI)*min(1,dt*.5);
  // fights start at once; calm returns after the dust settles
  const hot=w=='combat'||w=='boss',wasHot=sg=='combat'||sg=='boss';calmT=hot?0:calmT+dt;if(w!==sg&&(!wasHot||hot||calmT>5||!play)){const cut=hot||!play||sg=='title'||!sg;if(cut||n>sT-.4){sg=w;sBar=0;if(cut)sT=n+.06}}
@@ -2179,17 +2199,17 @@ function fxGuard(p,quiet){const l=[],gun=(x,z)=>{const t=turret(x,z,0);t.of='al'
 function fxStand(id){if(!sqs.some(s=>s.post?.id===id))return;sqs=sqs.filter(s=>s.post?.id!==id);trDraw()}
 
 /* ===== saves, money, loadout and every menu screen ===== */
-const fresh=()=>({at:0,cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},base:{},bay:[],hired:[],wing:[],down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
+const fresh=()=>({at:0,cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},base:{},bay:[],hired:[],wing:[],down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
 // saves from before shields existed: hand over a flak screen, fitted only if there is room
 const PD={story:['#c9bfa8','#d0502a'],merc:['#2f6a70','#e0a030'],world:['#b8492c','#f2efe6']};
-function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);s.base??={};s.bay??=[];s.hired??=[];s.wing??=[];s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
+function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);s.base??={};s.bay??=[];s.hired??=[];s.wing??=[];s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
 function tons(s){return SL.reduce((a,k)=>a+(s.load[k]?W[s.load[k]].t:0),0)+(SH[s.load.sh]?.t||0)+sysTons(s)}
 /* ---------- one garage for every mode ---------- */
 // Money, mechs, weapons, upgrades and wingmen are shared. Missions, story, contracts and the world map stay with their mode.
 // Each mode's save still carries a full copy, so codes, sync and cloud saves keep their shape. gt says which copy is newest.
 const BF=['ch','load','arm','sink','bin','jet','pt','hp','paint','nm'];
 const UP={bay:{n:'Extra mech bay',c:[90,180],d:'Park another mech, ready to swap in.'},shop:{n:'Workshop',c:[100,200,320],d:'Repairs cost 12% less per level.'},crew:{n:'Bunks and briefing room',c:[120,240],d:'One more wingman can fly with you.'},scan:{n:'Range radar',c:[130],d:'More warning before raids, and nearby salvage shows on the map.'},ref:{n:'Refinery',c:[160,280],d:'Outposts earn 50% more per level.'}};
-const GK=['cr','own','inv','base','bay','hired','wing','down','sqh','sqp','sets','refund',...BF,'gt','gv'];
+const GK=['cr','own','inv','base','bay','hired','wing','down','sqh','sqp','sets','refund','career',...BF,'gt','gv'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const freshGarage=()=>{const f={...fresh(),refund:0,gt:0,gv:1};return Object.fromEntries(GK.map(k=>[k,f[k]]))};
 const GAR=freshGarage();
@@ -2246,12 +2266,12 @@ function newBoard(){const ks=Object.keys(KM).filter(k=>!KM[k].open&&!KM[k].mode&
 
 /* ---------- screens ---------- */
 const sheet=$('panel');let scr='',scrA=[];
-const tag=t=>`<span class="ty" style="--c:${TY[t].c}">${TY[t].n}</span>`;
+const tag=t=>`<span class="ty" style="--c:${TY[t].c}">${opt.marks?GLYPH[t]+' ':''}${TY[t].n}</span>`;
 const btn=(a,t,c='')=>`<button data-a="${a}" class="${c}">${t}</button>`;
 const bar=(v,c='')=>`<div class="bar ${c}"><i style="width:${clamp(v*100,0,100)}%"></i></div>`;
 const mechCount=g=>{const n=1+(g.bay?.length||0);return n+(n>1?' mechs':' mech')};
 const SCR={
-title(){return`${xmasOn()?'<p class="xmas">Merry Christmas!</p>':''}<h1>Slagwalker</h1><p>Heavy machines, hot guns and unpaid invoices on the moon Harrow.</p><div class="big">${updBtn()}${syncBtn()}${btn('mode:world',`Open world<small>${SV.world.w.intro?`${SV.world.w.war?.on?'The war goes on: ':''}${PO.length?cnt_('post'):cntSave('post')} of 10 outposts`:'Explore all of Harrow, on foot or in the air'}</small>`,window.slagUpd?'alt':'hot')}${btn('mode:story',`Story<small>${SV.story.mid?'A mission is waiting to be finished':SV.story.prog?SV.story.prog>=6?'Complete. Replay any mission':`Mission ${SV.story.prog+1} of 6`:'Six missions to save Tallow'}</small>`,'alt')}${btn('mode:merc',`Mercenary<small>${SV.merc.mid?'A contract is waiting to be finished':SV.merc.jobs?`${SV.merc.jobs} contracts done`:'Endless contracts, your choice of difficulty'}</small>`,'alt')}${btn('kidmenu','🐱 Little kids 🦄<small>A story and free play</small>','kidb')}</div><p class="note">Your garage, shared by all three modes: ${kcr(GAR.cr)}, ${mechCount(GAR)}.</p><div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:base','Home base')}${btn('scr:coop','Play together')}${btn('scr:modes','Battle modes','alt')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}</div><p id="pad" class="note" role="status"></p>`},
+title(){return`${xmasOn()?'<p class="xmas">Merry Christmas!</p>':''}<h1>Slagwalker</h1><p>Heavy machines, hot guns and unpaid invoices on the moon Harrow.</p><div class="big">${updBtn()}${rejoinBtn()}${syncBtn()}${btn('mode:world',`Open world<small>${SV.world.w.intro?`${SV.world.w.war?.on?'The war goes on: ':''}${PO.length?cnt_('post'):cntSave('post')} of 10 outposts`:'Explore all of Harrow, on foot or in the air'}</small>`,window.slagUpd?'alt':'hot')}${btn('mode:story',`Story<small>${SV.story.mid?'A mission is waiting to be finished':SV.story.prog?SV.story.prog>=6?'Complete. Replay any mission':`Mission ${SV.story.prog+1} of 6`:'Six missions to save Tallow'}</small>`,'alt')}${btn('mode:merc',`Mercenary<small>${SV.merc.mid?'A contract is waiting to be finished':SV.merc.jobs?`${SV.merc.jobs} contracts done`:'Endless contracts, your choice of difficulty'}</small>`,'alt')}${btn('kidmenu','🐱 Little kids 🦄<small>A story and free play</small>','kidb')}</div><p class="note">Your garage, shared by all three modes: ${kcr(GAR.cr)}, ${mechCount(GAR)}.</p><div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:base','Home base')}${btn('scr:coop','Play together')}${btn('scr:modes','Battle modes','alt')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('career','Career')}${bkBtn()}</div><p id="pad" class="note" role="status"></p>`},
 hangar(){const s=G,r=repair(s),hurt=r>0;let l;
  if(gm=='story')l=STORY.slice(0,min(6,s.prog+1)).map((m,i)=>`<button data-a="brief:${i}" class="job ${i==s.prog?'hot':''}"><b>${i+1}. ${m.t}</b><span>${KM[m.k].n}, ${BIO[m.b].n}</span><em>${i<s.prog?'Replay':'Next'}</em></button>`).reverse().join('');
  else{if(!s.board)newBoard();l=s.board.map((c,i)=>`<button data-a="brief:${i}" class="job"><b>${KM[c.k].n}</b><span>${GRADE[c.D-1]}, ${BIO[c.b].n}${TWIST[c.tw]?', '+TWIST[c.tw].n.toLowerCase():''}</span><em>${kcr(c.pay)}</em></button>`).join('')+btn('reroll','Look for other contracts','thin')}
@@ -2270,7 +2290,7 @@ result(){const r=RES;return`<h2>${r.title||(r.ok?(r.story?.t?r.story.t+' complet
 pause(){if(M.K.open)return SCR.wpause();if(M.md)return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('abandon','Leave the match')}</div>`;return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('savequit','Save and quit')}${btn('abandon','Abandon mission')}</div><p class="note">Save and quit keeps the mission for later. Abandoning counts as a failed mission, with no pay.${window.slagUpd?' An update is ready to load from the main menu.':''}</p>`},
 controls(){return`<h2>Controls</h2><p id="pad" class="note" role="status"></p><ul id="keys"></ul><h3>Shields and damage types</h3><p>Your left arm fires ${tag('energy')}, your right arm ${tag('kinetic')} and your shoulder ${tag('missile')}. An enemy shield glows in the color of the one type it stops. Use the other two, or keep hitting it until it breaks.</p><h3>Jump jets</h3><p>Hold to climb, and use the throttle to fly forward. Let go to glide down. You can land on roofs and high ground, and landing on an enemy hurts it badly. Fuel refills on the ground.</p><h3>Which way am I walking?</h3><p>The arrows on the ground show where your legs will take you. The bright wedge around the reticle points the same way relative to where you are looking.</p><div class="row2">${btn('back','Back','hot')}</div>`},
 transfer(){return`<h2>Move your saves</h2><p>To bring your progress to another copy of the game, copy this code there and load it. It holds your garage and every mode.</p><textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Save code"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('codeCopy','Copy my save code','hot')}${btn('codeLoad','Load the code above')}</div>${hasPre()?`<div class="row2">${btn('codeCopy:pre','Copy the save from before the garages joined')}</div>`:''}<p class="note">Loading replaces the saves in this copy.</p><div class="row2">${btn('scr:options','Back')}</div>`},
-options(){const o=(k,t,v)=>btn('opt:'+k,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';return`<h2>Options</h2>${o('lay','Layout',{auto:'Automatic',half:'Half-open cockpit',full:'Full view'}[opt.lay])}${o('chase','Camera',opt.chase?'Behind the mech':'Cockpit')}${btn('cdist',`<span>Camera distance</span><b>${{close:'Close',medium:'Medium',far:'Far'}[opt.cdist]}</b>`,'opt')}${o('path','Ground path arrows',b(opt.path))}${o('follow','Legs follow my aim',b(opt.follow))}${o('assist','Aim assist',b(opt.assist))}${o('inv','Invert aim',b(opt.inv))}${o('pads','Controller buttons',{auto:'Automatic',ps:'PlayStation',letters:'Letters'}[opt.pads])}${o('tap','Tap screen to fire',b(opt.tap))}${btn('scr:remap','<span>Controller setup</span><b>Buttons, speed</b>','opt')}${btn('qual',`<span>Graphics</span><b>${Qp().n}</b>`,'opt')}${aqSay()}${o('fps','Show frame rate',b(opt.fps))}${btn('scr:perf',`<span>Frame rate report</span><b>${PF.n?pfAvg()+' fps':'Empty'}</b>`,'opt')}${syncRow()}${o('voice','Voiced radio',b(opt.voice))}${btn('voicetest','Test voice','opt')}<p class="note" id="voiceMsg" role="status"></p>${o('cine','Mission cutscenes',b(opt.cine))}${o('detail','Detailed mechs',!filmAllowed()?'Not on this graphics setting':b(opt.detail))}${o('film','Cinematic look, Rust Flats',!filmAllowed()?'Not on this graphics setting':opt.film?scanState<0?'Could not load':'On':'Off')}${o('xmas','Christmas theme',b(xmasOn()))}${o('snd','Sound',b(opt.snd))}${o('music','Music',b(opt.music))}${state=='menu'?`<div class="row2">${btn('scr:transfer','Move saves to another copy')}</div><h3>Start a mode over</h3><p class="note">Your money, mechs and weapons stay.</p><div class="row2">${Object.entries(CAR).map(([k,n])=>btn('wipe:'+k,WI==k?`Restart ${n} for good`:n,WI==k?'hot':'')).join('')}</div><div class="row2">${btn('wipe:all',WI=='all'?'Erase everything for good':'Erase everything, garage too',WI=='all'?'hot':'')}</div>${WI?'<p class="warn">Press it again. This cannot be undone.</p>':''}`:''}<div class="row2">${btn('back','Back','hot')}</div>`}};
+options(){const o=(k,t,v)=>btn('opt:'+k,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';return`<h2>Options</h2>${o('lay','Layout',{auto:'Automatic',half:'Half-open cockpit',full:'Full view'}[opt.lay])}${o('chase','Camera',opt.chase?'Behind the mech':'Cockpit')}${btn('cdist',`<span>Camera distance</span><b>${{close:'Close',medium:'Medium',far:'Far'}[opt.cdist]}</b>`,'opt')}${o('path','Ground path arrows',b(opt.path))}${o('follow','Legs follow my aim',b(opt.follow))}${o('assist','Aim assist',b(opt.assist))}${o('inv','Invert aim',b(opt.inv))}${o('pads','Controller buttons',{auto:'Automatic',ps:'PlayStation',letters:'Letters'}[opt.pads])}${o('tap','Tap screen to fire',b(opt.tap))}${btn('scr:comfort','<span>Comfort</span><b>Volume, text, shake, markers</b>','opt')}${btn('scr:remap','<span>Controller setup</span><b>Buttons, speed</b>','opt')}${btn('qual',`<span>Graphics</span><b>${Qp().n}</b>`,'opt')}${aqSay()}${o('fps','Show frame rate',b(opt.fps))}${btn('scr:perf',`<span>Frame rate report</span><b>${PF.n?pfAvg()+' fps':'Empty'}</b>`,'opt')}${syncRow()}${o('voice','Voiced radio',b(opt.voice))}${btn('voicetest','Test voice','opt')}<p class="note" id="voiceMsg" role="status"></p>${o('cine','Mission cutscenes',b(opt.cine))}${o('detail','Detailed mechs',!filmAllowed()?'Not on this graphics setting':b(opt.detail))}${o('film','Cinematic look, Rust Flats',!filmAllowed()?'Not on this graphics setting':opt.film?scanState<0?'Could not load':'On':'Off')}${o('xmas','Christmas theme',b(xmasOn()))}${o('snd','Sound',b(opt.snd))}${o('music','Music',b(opt.music))}${state=='menu'?`<div class="row2">${btn('scr:backup','Backups')}${btn('scr:transfer','Move saves to another copy')}</div><h3>Start a mode over</h3><p class="note">Your money, mechs and weapons stay.</p><div class="row2">${Object.entries(CAR).map(([k,n])=>btn('wipe:'+k,WI==k?`Restart ${n} for good`:n,WI==k?'hot':'')).join('')}</div><div class="row2">${btn('wipe:all',WI=='all'?'Erase everything for good':'Erase everything, garage too',WI=='all'?'hot':'')}</div>${WI?'<p class="warn">Press it again. This cannot be undone.</p>':''}`:''}<div class="row2">${btn('back','Back','hot')}</div>`}};
 const updBtn=()=>window.slagUpd?btn('update','Update ready<small>Load the new version now. Your saves stay.</small>',M?'alt':'hot'):'';
 const warSay=()=>{const w=G.w,l=warLost(),r=w.raid;if(!w.war.on&&!l.length&&!r)return'';return`<p class="${r||l.length?'warn':'note'}">${[r?`${spot(r.id).n} is under threat.`:'',l.length?`Enemy has retaken ${l.map(p=>p.n).join(', ')}.${l.length>=WAR_MAX?' They are holding there until you win some back.':''}`:'',!r&&!l.length?'The war goes on. You hold your ground for now.':''].join(' ')}</p>`};
 const CAR={world:'Open world',story:'Story',merc:'Mercenary'};let MS=null;const dist_=p=>{const d=hypot(p.x-P.x,p.z-P.z);return d<1000?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'};
@@ -2281,7 +2301,7 @@ const cameFrom={},KEEP={lab:['lab','confirm','gear','sell','paint'],base:['base'
 function go(n,...a){if(n!==scr)DROP=0;
  const wasOrb=app.classList.contains('orbit'),wasLab=wasOrb&&!app.dataset.hb,hb=n==='base'||n==='confirm'&&scr==='base',lab=n==='lab'||n==='gear'||(n==='confirm'||n==='sell')&&wasLab;
  if(!lab||LAB_.try&&n==='gear'&&LAB_.try.slot!==a[0])LAB_.try=null;if(!lab&&!(hb&&app.dataset.hb))labLeave();if(n!=='gear'||a[0]!==scrA[0]){LAB_.note='';LAB_.over=null}
- if(KEEP[n]&&!KEEP[n].includes(scr))cameFrom[n]=[scr,...scrA];if(n=='saves'&&scr=='title')ret=['title'];if((n=='options'||n=='controls')&&scr!=n&&!['remap','transfer','perf','saves'].includes(scr))ret=[scr,...scrA];if(n!='saves')SYC='';if(n!='remap')CAP=null;if(n!=='options')WI=0;const same=scr===n,y=$('sheet').scrollTop,fi=[...sheet.querySelectorAll('button')].indexOf(document.activeElement),fa=sheet.contains(document.activeElement)&&document.activeElement.dataset.a,ly=$('labList')?.scrollTop||0,sameList=same&&a[0]===scrA[0];app.classList.toggle('orbit',lab||hb);app.dataset.hb=hb?'1':'';scr=n;scrA=a;sheet.className=n;sheet.innerHTML=SCR[n](...a);app.dataset.scr=n;const k=$('keys');if(k)k.innerHTML=(mode=='pad'?PADKEYS:mode=='touch'?touchKeys():KEYS).map(k=>`<li><kbd>${k[0]}</kbd>${k[1]}</li>`).join('');padText();$('sheet').scrollTop=same?y:0;if($('labList')&&sameList)$('labList').scrollTop=ly;if(mode!=='touch'){const l=sheet.querySelectorAll('button');(same&&fa&&sheet.querySelector(`[data-a="${fa}"]`)||same&&l[fi]||sheet.querySelector('.hs')||sheet.querySelector('.big .hot')||sheet.querySelector('.hot')||l[0])?.focus({preventScroll:same})}if(n==='map')drawMap();hbSync();if(state==='menu'&&(['base','paint','hangar','lab','gear','title','lobby','coop','cojoin'].includes(n)||wasLab&&!lab))display();else if(state!=='menu'&&(lab||wasLab))display();
+ if(KEEP[n]&&!KEEP[n].includes(scr))cameFrom[n]=[scr,...scrA];if((n=='saves'||n=='backup')&&scr=='title')ret=['title'];if((n=='options'||n=='controls')&&scr!=n&&!['remap','transfer','perf','saves','comfort','backup','restore'].includes(scr))ret=[scr,...scrA];if(n!='saves')SYC='';if(n!='remap')CAP=null;if(n!=='options')WI=0;const same=scr===n,y=$('sheet').scrollTop,fi=[...sheet.querySelectorAll('button')].indexOf(document.activeElement),fa=sheet.contains(document.activeElement)&&document.activeElement.dataset.a,ly=$('labList')?.scrollTop||0,sameList=same&&a[0]===scrA[0];app.classList.toggle('orbit',lab||hb);app.dataset.hb=hb?'1':'';scr=n;scrA=a;sheet.className=n;sheet.innerHTML=SCR[n](...a);app.dataset.scr=n;const k=$('keys');if(k)k.innerHTML=(mode=='pad'?PADKEYS:mode=='touch'?touchKeys():KEYS).map(k=>`<li><kbd>${k[0]}</kbd>${k[1]}</li>`).join('');padText();$('sheet').scrollTop=same?y:0;if($('labList')&&sameList)$('labList').scrollTop=ly;if(mode!=='touch'){const l=sheet.querySelectorAll('button');(same&&fa&&sheet.querySelector(`[data-a="${fa}"]`)||same&&l[fi]||sheet.querySelector('.hs')||sheet.querySelector('.big .hot')||sheet.querySelector('.hot')||l[0])?.focus({preventScroll:same})}if(n==='map')drawMap();hbSync();if(state==='menu'&&(['base','paint','hangar','lab','gear','title','lobby','coop','cojoin'].includes(n)||wasLab&&!lab))display();else if(state!=='menu'&&(lab||wasLab))display();
  if(lab||hb||wasOrb){layout();if(lab)labCam(0)}}
 let shown='';
 function display(){if(state!=='menu'){if(P.m){const s=labTrial()||G,v=P.m.g;scene.remove(v);P.m=buildMech(liv(s));P.m.g.scale.setScalar(CH[s.ch].sc);P.m.g.position.copy(v.position);P.m.g.rotation.copy(v.rotation);scene.add(P.m.g);P.gone={};soot(P)}return}const s=labTrial()||G,k=JSON.stringify([s.ch,s.load,s.pt,gm,s.paint,s.bay]);if(k===shown&&show)return;showParked();shown=k;if(show)scene.remove(show.g);show=buildMech(liv(s));show.g.scale.setScalar(CH[s.ch].sc);scene.add(show.g);pose(show,.9,.6);show.g.position.set(0,H(0,0),0);show.g.rotation.y=PI*.92;show.T.rotation.y=.2}
@@ -2757,7 +2777,7 @@ const hbHead=(t,extra='')=>`<header class="hbhead"><h2>${t}</h2><strong>${kcr(G.
 function hbPinSubs(){const s=G,left=upList().filter(([k,u])=>(s.base[k]||0)<u.c.length).length;return{bays:`${1+s.bay.length} of ${baysMax()} filled`,pilots:`${s.wing.length} of ${wingSlots()} flying`,barracks:`${1+s.sqh.length} squad${s.sqh.length?'s':''}`,paint:'Colors and name',shop:left?`${left} upgrade${left>1?'s':''} to buy`:'All fitted'}}
 SCR.base=(area,pick)=>{const s=G;if(!HBCARD[area]){const sub=hbPinSubs();return`${hbHead('Home base',`<span class="note">Tap an area. Shared by all three modes.${s.refund?` When your garages joined, ${kcr(s.refund)} came back for things you had bought twice.`:''}</span>`)}
   <div id="hbStage">${Object.entries(HBAREA).map(([k,a])=>`<button data-a="scr:base:${k}" class="hs" data-pin="${k}"><b>${a.n}</b><small>${sub[k]}</small></button>`).join('')}</div>
-  <div class="foot nospin"><h4>Coming on the next mission</h4>${teamStrip()}<div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:paint','Paint shop')}${btn('leave:base','Done','hot')}</div></div>`}
+  <div class="foot nospin"><h4>Coming on the next mission</h4>${teamStrip()}<div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:paint','Paint shop')}${btn('career','Career')}${btn('leave:base','Done','hot')}</div></div>`}
  return`${hbHead(HBAREA[area].n)}<div id="hbStage"></div><div class="hbcard nospin">${HBCARD[area](pick)}<div class="row2 back">${btn('scr:base','Back','hot')}</div></div>`};
 Object.assign(ACT,{swaplab(i){ACT.swap(i);go('lab')}});
 
@@ -2876,13 +2896,81 @@ function hbStep(dt){const on=hbOn();
  if(show)show.g.visible=false;for(const m of parked)m.g.visible=false;
  const k=hbStamp();if(k!==hbKey){hbBuild();hbKey=k;hbCam(0)}
  hbLive(dt);if(state!=='menu'){stepPS(PS,dt);stepPS(PA,dt)}hbCam(dt);hbPlacePins()}
+/* ===== keeping progress safe: copies on this device, a backup file to keep elsewhere, and restoring either =====
+   Copies kept here undo a mistake. They go wherever this browser's data goes, so only a file saved off the device survives that.
+   A backup holds the saves and the little kids' levels, not the Options. Nothing is sent anywhere by the game itself. */
+const BK_MAX=5,BK_AGE=20*3600e3,BK_NAG=7*86400e3;
+const bkRead=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const bkWrite=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const bkData=()=>({slagwalker:1,at:Date.now(),saves:clone(SV),kid:bkRead('slagkid',null)});
+const bkSig=d=>JSON.stringify([d.saves,d.kid],(k,v)=>k==='at'||k==='gt'?undefined:v);
+const bkKid=k=>k?.n?.reduce((a,n,i)=>a+clamp(n|0,1,10)-1+(k.end?.[i]?1:0),0)||0;
+const bkAny=d=>Object.values(d.saves).some(s=>s&&(s.at>0||started(s)))||bkKid(d.kid)>0;
+const bkList=()=>{const l=bkRead('slagbaks',[]);return Array.isArray(l)?l.filter(c=>c?.d?.saves):[]};
+// keep a copy here. Nothing to keep, or nothing changed: none is made. A full store gives up its oldest copies, never the saves
+function bkKeep(why){const d=bkData(),l=bkList();if(!bkAny(d)||l[0]&&bkSig(l[0].d)===bkSig(d))return;l.unshift({why,d});l.length=min(l.length,BK_MAX);while(l.length&&!bkWrite('slagbaks',l))l.pop()}
+const bkDaily=()=>{const l=bkList();if(!l[0]||Date.now()-l[0].d.at>BK_AGE)bkKeep('Daily copy')};
+const bkOut=()=>bkRead('slagbakout',{at:0,sig:0,later:0});
+// a short mark of what was saved out, to tell whether anything has changed since
+const bkHash=s=>{let h=7;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return h};
+const bkDue=()=>{const d=bkData(),o=bkOut();return bkAny(d)&&Date.now()>o.later&&Date.now()-o.at>BK_NAG&&bkHash(bkSig(d))!==o.sig};
+const bkBtn=()=>bkDue()?btn('scr:backup','Back up saves','alt'):'';
+const bkWhen=t=>t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never';
+// what is in a set of saves, in words a parent or child can compare
+function bkSays(d){const s=d.saves||{},l=Object.values(s).filter(okSave).map(x=>fullSave('merc',x)),g=l.length?garageOf(l):freshGarage();
+  return[['Money',kcr(+g.cr||0)],['Mechs',mechCount(g)],['Story',`${min(6,+s.story?.prog||0)} of 6`],['Contracts',''+(+s.merc?.jobs||0)],['Outposts',`${Object.keys(s.world?.w?.done||{}).filter(i=>i.startsWith('post')).length} of 10`],['Little kids missions',''+bkKid(d.kid)]]}
+const bkShort=d=>bkSays(d).slice(0,3).map(([k,v])=>k==='Story'?`story ${v}`:v).join(', ');
+
+/* ---------- reading a backup: a file, a pasted code or a copy kept here. Nothing from outside is trusted ---------- */
+function bkParse(t){try{t=String(t).trim();if(t.length>3e6)return null;if(t.startsWith('SLAG1.'))return bkGood({saves:JSON.parse(atob(t.slice(6).replace(/\s+/g,''))),kid:null,at:0});const d=JSON.parse(t);return d?.slagwalker===1?bkGood(d):null}catch(e){return null}}
+function bkGood(d){const s=d?.saves;if(!s||typeof s!=='object')return null;const ks=Object.keys(SV).filter(k=>s[k]);
+  if(!ks.length||!ks.every(k=>okSave(s[k])&&Array.isArray(s[k].inv)&&Array.isArray(s[k].own)&&Number.isFinite(s[k].cr)))return null;
+  return{at:Number.isFinite(d.at)?d.at:0,saves:s,kid:d.kid?.n?.length===3?d.kid:null}}
+function bkApply(d){bkKeep('Before restoring');if(!takeSaves(clone(d.saves)))return false;
+  if(d.kid){const c=v=>clamp(v|0,1,10);Object.assign(kidBook,{v:2,who:clamp(d.kid.who|0,0,2),n:d.kid.n.map(c),end:[0,1,2].map(i=>d.kid.end?.[i]?1:0)});kidKeep()}
+  shown='';return true}
+
+/* ---------- out of the device and back ---------- */
+const bkSay=t=>{const m=$('bkMsg');if(m)m.textContent=t};
+const BK_TAP='Tap or click this button with your finger or mouse. A controller cannot open this.';
+function bkMark(d){bkWrite('slagbakout',{at:Date.now(),sig:bkHash(bkSig(d)),later:0})}
+async function bkSave(){const d=bkData(),text=JSON.stringify(d),day=new Date(d.at-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),name=`slagwalker-backup-${day}.txt`;
+  const done=t=>{bkMark(d);if(scr==='backup')go('backup');bkSay(t)};
+  try{const dl=window.claude?.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:new Blob([text],{type:'text/plain'})});return done('Saved.')}
+    const file=new File([text],name,{type:'text/plain'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){if(navigator.userActivation&&!navigator.userActivation.isActive)return bkSay(BK_TAP);await navigator.share({files:[file]});return done('Done. Check that it went somewhere off this device.')}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done(`Saved ${name} to your downloads.`)}
+  catch(e){bkSay(e?.name==='AbortError'?'Cancelled. Nothing was saved.':e?.name==='NotAllowedError'?BK_TAP:'That did not work. Use the save code below instead.')}}
+let bkInput=null;
+function bkPick(){if(navigator.userActivation&&!navigator.userActivation.isActive)return bkSay(BK_TAP);
+  bkInput?.remove();const i=bkInput=document.createElement('input');i.type='file';i.accept='.txt,text/plain,application/json';i.hidden=true;i.id='bkFile';
+  i.onchange=async()=>{const f=i.files?.[0];if(!f)return;const d=f.size<3e6?bkParse(await f.text()):null;if(state!=='menu')return;if(!d)return bkSay('That file is not a Slagwalker backup. Nothing was changed.');bkAsk(d)};
+  document.body.appendChild(i);i.click()}
+
+/* ---------- screens. Restoring always asks, and Cancel is where the highlight lands ---------- */
+let BKQ=null;
+function bkAsk(d){BKQ={d,t:performance.now(),from:scr};go('restore')}
+SCR.backup=()=>{const l=bkList(),o=bkOut();return`<h2>Backups</h2><p>Last backup saved off this device: <b>${bkWhen(o.at)}</b>.</p>
+ <div class="big">${btn('bksave','Save a backup file<small>Put it in Files or iCloud Drive, or send it to a parent</small>','hot')}${btn('bkload','Load a backup file','alt')}</div><p id="bkMsg" class="note" role="status"></p>
+ <h3>Copies kept on this device</h3>${l.length?`<div class="list">${l.map((c,i)=>`<button data-a="bkold:${i}" class="job"><b>${bkWhen(c.d.at)}</b><span>${words(c.why,30)}: ${bkShort(c.d)}</span></button>`).join('')}</div>`:'<p class="note">None yet. One is made each day you play.</p>'}
+ <p class="note">These copies undo a mistake. They do not protect you if Safari erases this site's data, or if the device is lost. Only a file saved somewhere else does.</p>
+ <div class="row2">${btn('scr:transfer','Use a save code')}${bkDue()?btn('bklater','Remind me next week'):''}${btn('scr:options','Back','hot')}</div>`};
+SCR.restore=()=>{const d=BKQ.d,now=bkSays(bkData()),then=bkSays(d);return`<h2>Replace your progress?</h2><p>This backup is from ${d.at?bkWhen(d.at):'a save code'}.</p><table><tr><td></td><td>Now</td><td>Backup</td></tr>${then.map((r,i)=>`<tr><td>${r[0]}</td><td>${now[i][1]}</td><td>${d.kid||i<5?r[1]:'kept'}</td></tr>`).join('')}</table><p class="note">What you have now is copied first, so you can go back.</p><div class="row2">${btn('bkno','Cancel')}${btn('bkyes','Replace my progress','pay')}</div>`};
+Object.assign(ACT,{bksave(){bkSave()},bkload(){bkPick()},bkold(i){const c=bkList()[+i],d=c&&bkGood(c.d);if(d)bkAsk(d)},
+  bklater(){bkWrite('slagbakout',{...bkOut(),later:Date.now()+BK_NAG});go('backup')},
+  bkno(){const f=BKQ.from;BKQ=null;go(f==='transfer'?'transfer':'backup')},
+  bkyes(){if(!BKQ||performance.now()-BKQ.t<ASK_WAIT)return;const{d,from}=BKQ;BKQ=null;const ok=bkApply(d);if(ok)music_sting();go(from==='transfer'?'transfer':'backup');const m=$(from==='transfer'?'codeMsg':'bkMsg');if(m)m.textContent=ok?'Restored.':'That could not be read. Nothing was changed.'}});
+ACT.codeLoad=()=>{const d=bkParse($('code').value);if(!d||!$('code').value.trim().startsWith('SLAG1.')){$('codeMsg').textContent='Paste a full save code into the box first.';return}bkAsk(d)};
+// starting a mode over, or erasing everything, keeps a copy of what was there
+{const wipe0=ACT.wipe;ACT.wipe=k=>{if(WI===k)bkKeep(k==='all'?'Before erasing everything':'Before starting over');wipe0(k)}}
+bkDaily();document.addEventListener('visibilitychange',()=>{if(document.hidden)bkDaily()});
 /* ===== keyboard, mouse, touch and controllers ===== */
 const key={},held={la:0,ra:0,rt:0,jet:0,fix:0},mouse=[0,0,0];let steerT=0,aimX=0,aimY=0,padOn=false,mode=matchMedia('(pointer:coarse)').matches?'touch':'keys';
 let PADKEYS=[];const LAB={touch:['','','','','',''],keys:['Click','R-click','F','C','Space','Hold H'],pad:['RT','RB','LT','B','A','Hold']};
 let camT=0;
 const wb={};
 const gunTag=w=>{const t=(w.it?w.short:w.n).replace(/ (laser|rack|gun|driver|lance|torpedoes)$/,'').replace('Autoc','C');return w.it?`<b style="color:${TIER[w.tier].c}">★</b> ${t}`:t};
-function weps(){$('weps').innerHTML=SL.map(s=>`<button class="wep" data-s="${s}"><i></i><span style="--c:${TY[W[P.load[s]]?.ty||'energy'].c}" class="wn">${P.load[s]?gunTag(W[P.load[s]]):'Empty'}</span><small></small></button>`).join('')+'<button class="wep" id="jet"><i></i><span>Jets</span><small></small></button><button class="wep" id="flush"><span>Coolant</span><small></small></button><button class="wep" id="fix"><i></i><span>Repair</span><small></small></button>';
+function weps(){$('weps').innerHTML=SL.map(s=>`<button class="wep" data-s="${s}"><i></i><span style="--c:${TY[W[P.load[s]]?.ty||'energy'].c}" data-g="${GLYPH[W[P.load[s]]?.ty||'energy']}" class="wn">${P.load[s]?gunTag(W[P.load[s]]):'Empty'}</span><small></small></button>`).join('')+'<button class="wep" id="jet"><i></i><span>Jets</span><small></small></button><button class="wep" id="flush"><span>Coolant</span><small></small></button><button class="wep" id="fix"><i></i><span>Repair</span><small></small></button>';
  for(const b of $('weps').querySelectorAll('[data-s]')){const s=b.dataset.s;wb[s]=b;b.onpointerdown=e=>{e.preventDefault();held[s]=1};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>held[s]=0;b.oncontextmenu=e=>e.preventDefault()}{const b=$('jet');b.onpointerdown=e=>{e.preventDefault();held.jet=1;try{b.setPointerCapture(e.pointerId)}catch(x){}};b.onpointerup=b.onpointercancel=()=>held.jet=0;b.oncontextmenu=e=>e.preventDefault()}$('flush').onclick=coolant;{const b=$('fix');b.onpointerdown=e=>{e.preventDefault();held.fix=1;try{b.setPointerCapture(e.pointerId)}catch(x){}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held.fix=0;b.oncontextmenu=e=>e.preventDefault()}}
 function setMode(m){if(m!==mode){mode=m;layout();if(scr=='controls'&&app.classList.contains('menu'))go('controls')}}
 {const d=$('drive'),k=d.querySelector('em');let id=null;
@@ -2919,7 +3007,7 @@ function readPads(){let a=[];try{a=[...(navigator.getGamepads?.()||[])].filter(g
 if(document.featurePolicy?.allowsFeature&&!document.featurePolicy.allowsFeature('gamepad'))gpBad=true;
 const dz=v=>{const a=abs(v||0);return a<opt.dz?0:sign(v)*(a-opt.dz)/(1-opt.dz)};
 function rumble(p,ms){if(mode!=='pad')return;try{readPads()?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:clamp(p,0,1),weakMagnitude:clamp(p*.6,0,1)})?.catch?.(()=>{})}catch(e){}}
-const KEYS=[['W / S','Throttle'],['A / D','Steer legs'],['Mouse','Aim torso'],['Click','Left arm weapon'],['R-click','Right arm weapon'],['F','Missiles (locked)'],['Space','Jump jets (hold)'],['Q / E','Dash left or right'],['Shift','Punch'],['B','Wingman orders'],['C','Flush coolant'],['H (hold)','Field repair'],['X','All stop'],['T','Next target'],['R','Center torso'],['Z','Zoom'],['V','Change camera'],['G','Dock'],['M','Map (open world)'],['P','Pause']];
+const KEYS=[['W / S','Throttle'],['A / D','Steer legs'],['Mouse','Aim torso'],['Click','Left arm weapon'],['R-click','Right arm weapon'],['F','Missiles (locked)'],['Space','Jump jets (hold)'],['Q / E','Dash left or right'],['Shift','Punch'],['B','Wingman orders'],['C','Flush coolant'],['H (hold)','Field repair'],['X','All stop'],['T','Next target'],['R','Center torso'],['Z','Zoom'],['V','Change camera'],['G','Dock'],['N','Calls (playing together)'],['M','Map (open world)'],['P','Pause']];
 const TOUCH=[['Left pad','Throttle and steer'],['Right pad','Aim torso'],['Buttons','Hold to fire'],['Jets','Hold to fly'],['Repair','Hold to patch armor'],['Arrows','Dash'],['Tap enemy','Target it'],['Tap view','Zoom']];
 const touchKeys=()=>opt.tap?[...TOUCH.slice(0,-2),['Tap left side','Left arm weapon'],['Tap right side','Right arm weapon'],['Tap enemy','Target it and fire'],['Hold view','Zoom']]:TOUCH;
 let padMsg='Press any button on your controller to connect it';
@@ -2932,7 +3020,7 @@ function mapStick(x,z,dt){if(!x&&!z)return;MC??={x:P.x,z:P.z};MC.x+=x*dt*2600;MC
 function mapPick(){if(!MC)return;pickSpot(MC.x,MC.z);sheet.querySelector('[data-a=wp]')?.focus({preventScroll:true})}
 function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};
  if(!g){if(padOn){padOn=false;gpWas=[];padMsg='Controller disconnected';if(state==='play')pause('Controller disconnected');setMode(matchMedia('(pointer:coarse)').matches?'touch':'keys')}else if(gpBad)padMsg='This window blocks controllers. Open the downloaded copy in Safari or Chrome.';padText();return none}
- const b=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.35),hit=i=>b(i)&&!gpWas[i];
+ let b=i=>!!g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.35);const hit=i=>b(i)&&!gpWas[i];
  padKind(g.id);
  if(!padOn){padOn=true;padMsg='Controller connected: '+g.id.replace(/\s*\(.*$/,'').slice(0,40);setMode('pad')}padText();
  if(g.buttons.some((x,i)=>hit(i))&&needSnd())wake(0);if(state==='play'&&mode==='pad'&&sndT<2&&needSnd()&&(sndT+=dt)>=2)toast(SNDT);
@@ -2940,7 +3028,7 @@ function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};
  const r={f:[0,0,0],s:0,j:0},a0=dz(g.axes[0]),a1=dz(g.axes[1]);
  const mp=opt.map,so=opt.south&&g.axes.length>3;
  if(state==='photo'&&PH){PH.y-=dz(g.axes[2])*dt*1.8;PH.p=clamp(PH.p+dz(g.axes[3])*dt*1.2,-.2,1.35);PH.ox+=a0*dt*14;PH.oy-=a1*dt*14;PH.d=clamp(PH.d*(1+((b(6)?1:0)-(b(7)?1:0))*dt*1.2),9,90);gpWas=prev=g.buttons.map((q,i)=>b(i)||0);if(hit(1)){}return pressP(g,b)?r:r}
- if(state==='play'&&!co.menu){const sx=so?dz(g.axes[2]):a0,sy=so?dz(g.axes[3]):a1,ax_=so?a0:dz(g.axes[2]),ay_=so?a1:dz(g.axes[3]),few=g.axes.length<4;r.s=clamp(sx+(few?b(15)-b(14):0),-1,1);const t=-sy+(few?b(12)-b(13):0);if(t)P.thr=clamp(P.thr+t*dt*.9,-.5,1);const ex=v=>sign(v)*abs(v)**1.7,k=(zoom?.42:1)*opt.sx;aimX+=ex(ax_)*dt*1.75*k;aimY+=ex(ay_)*dt*1.05*k;
+ if(state==='play'&&!co.menu){if(co.on)b=callPad(b);const sx=so?dz(g.axes[2]):a0,sy=so?dz(g.axes[3]):a1,ax_=so?a0:dz(g.axes[2]),ay_=so?a1:dz(g.axes[3]),few=g.axes.length<4;r.s=clamp(sx+(few?b(15)-b(14):0),-1,1);const t=-sy+(few?b(12)-b(13):0);if(t)P.thr=clamp(P.thr+t*dt*.9,-.5,1);const ex=v=>sign(v)*abs(v)**1.7,k=(zoom?.42:1)*opt.sx;aimX+=ex(ax_)*dt*1.75*k;aimY+=ex(ay_)*dt*1.05*k;
   r.f=[b(mp.la),b(mp.ra),b(mp.rt)];r.j=b(mp.jet);if(hit(mp.cool))coolant();const few_=g.axes.length<4,clash=i=>few_&&i>11;if(hit(mp.stop)&&!clash(mp.stop))P.thr=0;{const c=mp.cam,few=g.axes.length<4&&c>11;if(hit(c)&&!few)camT=.001;if(camT){if(b(c)){camT+=dt;r.fix=camT>.3}else{if(camT<=.3)camSwap();camT=0}}}if(hit(mp.target))cycle();if(hit(mp.centre))M.dock?dock():centre();if(hit(mp.zoom))zoom=!zoom;if(hit(mp.melee)&&!clash(mp.melee))melee();if(!few){if(hit(mp.dashl))dash(-1);if(hit(mp.dashr))dash(1);if(hit(mp.order))order()}if(hit(mp.map)&&M.K.open){gpWas=prev=g.buttons.map((q,i)=>b(i));openMap();return r}if(hit(9))pause()}
  else if(app.classList.contains('menu')){camT=0;const x=(b(15)||a0>.6)-(b(14)||a0<-.6),y=(b(13)||a1>.6)-(b(12)||a1<-.6);if(x||y){if((navT-=dt)<=0){navT=navT<-1?.34:.15;move(x,x?0:y)}}else navT=-2;
   gpWas=g.buttons.map((q,i)=>b(i)||(gpWas[i]&&0));if(CAP){capture(b)}else if(P0(0,b)){const c=document.activeElement;if(sheet.contains(c))c.click();else move(0,1)}else if(P0(1,b))co.menu&&scr=='copause'?coMenu(false):back();else if(P0(9,b)&&co.menu)coMenu(false);else if(P0(9,b)&&state==='pause')resume();
@@ -2979,7 +3067,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='a2c1f01a89'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='865a5b7ded'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -3008,7 +3096,7 @@ const psIcon=(n,c,p)=>`<svg class="ps" viewBox="0 0 16 16" role="img" aria-label
 const PSN={A:psIcon('Cross','#8fb4ff','<path d="M5 5l6 6M11 5l-6 6"/>'),B:psIcon('Circle','#ff7a7a','<circle cx="8" cy="8" r="3.8"/>'),X:psIcon('Square','#ff9ad5','<path d="M4.8 4.8h6.4v6.4H4.8z"/>'),Y:psIcon('Triangle','#62e0b0','<path d="M8 4l4 7H4z"/>'),LB:'L1',RB:'R1',LT:'L2',RT:'R2',View:'Create',Menu:'Options'};
 const bn=n=>psOn()&&PSN[n]||n;
 function padKind(id){const p=/dualsense|dualshock|playstation|054c|\bps[345]\b/i.test(id);if(p===psPad)return;psPad=p;useMap();if(['controls','remap','map'].includes(scr)&&app.classList.contains('menu'))go(scr)}
-const ANM={la:'Left arm weapon',ra:'Right arm weapon',rt:'Missiles (locked)',jet:'Jump jets (hold)',melee:'Punch',dashl:'Dash left',dashr:'Dash right',cool:'Flush coolant',target:'Next target',centre:'Center torso, or dock',zoom:'Zoom',stop:'All stop',order:'Wingman orders',cam:'Camera (hold: repair)',map:'Map (open world)'};
+const ANM={la:'Left arm weapon',ra:'Right arm weapon',rt:'Missiles (locked)',jet:'Jump jets (hold)',melee:'Punch',dashl:'Dash left',dashr:'Dash right',cool:'Flush coolant',target:'Next target',centre:'Center torso, or dock',zoom:'Zoom',stop:'All stop',order:'Wingman orders',cam:'Camera (hold: repair)',map:'Map, or calls together'};
 function useMap(){const o=opt.map;
  // the stick clicks dash now. A setup still on the old defaults moves over; one you changed yourself stays
  if(o&&!opt.mapv&&(o.dashl??14)==14&&(o.dashr??15)==15&&(o.stop??10)==10&&(o.melee??11)==11)Object.assign(o,{dashl:10,dashr:11,stop:14,melee:15});
@@ -3023,10 +3111,10 @@ let ttsC=null,vBusy=0,primed=false;
 (async()=>{try{ttsC=await window.claude?.use?.('tts')||null}catch(e){}})();
 const VC={marsh:['buttery',1.05,.95,0],vet:['rounded',.95,.7,1],young:['airy',1.12,1.2,2],cold:['glassy',.95,.8,3]};
 const vKey=w=>/Ansel/.test(w)?'vet':/Marsh|Ilsa|Tamsin/.test(w)?'marsh':/Sable|Wren|Hauler|Amara/.test(w)?'young':/Gravedigger|Widow|Copper|Jack|Ruin|Cass|Halloran/.test(w)?'cold':'vet';
-function voice(who,text){if(!opt.voice||!opt.snd)return;const[v,rate,pitch,n]=VC[vKey(who)];vBusy=time+min(14,1.2+text.length*.075);const done=()=>{vBusy=min(vBusy,time+.35)};
+function voice(who,text){if(!opt.voice||!opt.snd||!opt.vv)return;const[v,rate,pitch,n]=VC[vKey(who)];vBusy=time+min(14,1.2+text.length*.075);const done=()=>{vBusy=min(vBusy,time+.35)};
  if(clipSay(who,text))return;
  if(ttsC){ttsC.speak(text,{voice:v,rate,language:'en'}).then(done,()=>done());return}
- try{const s=window.speechSynthesis;if(!s)return done();const u=new SpeechSynthesisUtterance(text),l=s.getVoices().filter(x=>/^en/i.test(x.lang)&&!/(bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bahh|albert|bad news|good news|fred|junior|ralph|kathy)/i.test(x.name)),loc=l.filter(x=>x.localService),p=(loc.length?loc:l).sort((a,b)=>/premium|enhanced/i.test(b.name)-/premium|enhanced/i.test(a.name)||a.name.localeCompare(b.name));if(p.length)u.voice=p[n%p.length];u.rate=rate;u.pitch=pitch;u.volume=.95;u.onstart=()=>{primed=true};u.onend=u.onerror=done;s.speak(u);needTap(u)}catch(e){done()}}
+ try{const s=window.speechSynthesis;if(!s)return done();const u=new SpeechSynthesisUtterance(text),l=s.getVoices().filter(x=>/^en/i.test(x.lang)&&!/(bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bahh|albert|bad news|good news|fred|junior|ralph|kathy)/i.test(x.name)),loc=l.filter(x=>x.localService),p=(loc.length?loc:l).sort((a,b)=>/premium|enhanced/i.test(b.name)-/premium|enhanced/i.test(a.name)||a.name.localeCompare(b.name));if(p.length)u.voice=p[n%p.length];u.rate=rate;u.volume=opt.vv/10;u.pitch=pitch;u.volume=.95;u.onstart=()=>{primed=true};u.onend=u.onerror=done;s.speak(u);needTap(u)}catch(e){done()}}
 /* a phone keeps speech locked until it is spoken to from inside a real tap. Only a voice that actually starts counts as unlocked, so every tap tries again until one does */
 function primeVoice(){if(primed||!opt.voice||ttsC)return;try{const y=window.speechSynthesis;if(!y||y.speaking||y.pending)return;const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.onstart=u.onend=()=>{primed=true};y.speak(u)}catch(e){}}
 // the moments a browser counts as a tap. A controller button is not one of them
@@ -3034,11 +3122,11 @@ for(const n of['touchend','pointerup','click','keydown'])addEventListener(n,e=>{
 let tapTold=false;
 function needTap(u){if(primed||tapTold)return;let began=false;u.addEventListener?.('start',()=>began=true);setTimeout(()=>{if(!began&&!primed&&!tapTold&&state==='play'){tapTold=true;toast('Tap the screen once to hear the radio')}},2500)}
 /* Options: speak one line right now and say what happened */
-function voiceTest(){const n=$('voiceMsg'),line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();say_('Trying the radio');
+function voiceTest(){const n=$('voiceMsg'),line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();if(!opt.vv||!opt.snd)return say_(opt.snd?'The voice volume is off.':'Sound is off in Options.');say_('Trying the radio');
  if(ac&&CLIPS[CV.Marsh+'|'+sentences(line)[0]]){hush();Promise.resolve(ac.resume()).then(()=>say_(clipSay('Marsh',line)?'The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.':'Sound is still locked. Tap this button with your finger, not the controller.'));return}
  if(ttsC){ttsC.speak(line,{voice:VC.marsh[0],rate:VC.marsh[1],language:'en'}).then(()=>say_('The radio works.'),()=>say_('The voice could not play here.'));return}
  const y=window.speechSynthesis;if(!y)return say_('This browser has no voice to speak with.');
- let began=false;try{y.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=VC.marsh[1];u.onstart=()=>{began=true;primed=true;say_('The radio is speaking. If you hear nothing, turn up the volume and check the silent switch.')};u.onerror=()=>say_('The voice did not start. Tap this button with your finger, not the controller.');y.speak(u)}catch(e){return say_('The voice could not play here.')}
+ let began=false;try{y.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=VC.marsh[1];u.volume=opt.vv/10;u.onstart=()=>{began=true;primed=true;say_('The radio is speaking. If you hear nothing, turn up the volume and check the silent switch.')};u.onerror=()=>say_('The voice did not start. Tap this button with your finger, not the controller.');y.speak(u)}catch(e){return say_('The voice could not play here.')}
  setTimeout(()=>{if(!began)say_('The voice did not start. Tap this button with your finger, not the controller.')},3000)}
 ACT.voicetest=voiceTest;
 /* recorded voices (src/8c_voices.js, made by tools/voices.py): one small mp3 per speaker and sentence. A line with any sentence missing is left to the spoken voice */
@@ -3053,7 +3141,7 @@ function clipLoad(k){const had=clipBuf[k];if(had){delete clipBuf[k];return clipB
  return clipBuf[k]=new Promise((ok,no)=>{const b=atob(CLIPS[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ac.decodeAudioData(a.buffer,ok,no)})}
 function clipSay(who,text){const v=CV[who],keys=sentences(text).map(s=>v+'|'+s);if(!v||!ac||ac.state!=='running'||keys.some(k=>!CLIPS[k])){if(v&&keys.some(k=>!CLIPS[k]))(window.__miss??=[]).push(who+': '+text);return false}
  clipStop();const n=clipN;vBusy=time+min(14,1.2+text.length*.075);
- Promise.all(keys.map(clipLoad)).then(bufs=>{if(n!==clipN)return;let t=ac.currentTime+.05;const g=ac.createGain();g.gain.value=1;g.connect(ac.destination);for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(t);clipSrc.push(s);t+=b.duration+.1}vBusy=time+(t-ac.currentTime)+.2},()=>{vBusy=0});return true}
+ Promise.all(keys.map(clipLoad)).then(bufs=>{if(n!==clipN)return;let t=ac.currentTime+.05;const g=ac.createGain();g.gain.value=opt.vv/10;g.connect(ac.destination);for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(t);clipSrc.push(s);t+=b.duration+.1}vBusy=time+(t-ac.currentTime)+.2},()=>{vBusy=0});return true}
 const hush=()=>{vBusy=0;clipStop();try{ttsC?.stop?.();window.speechSynthesis?.cancel()}catch(e){}};
 
 /* ---------- photo mode ---------- */
@@ -3480,7 +3568,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='81cc07cd'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='da5e5f0d'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -3492,6 +3580,14 @@ const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,coXYZ=p=>[r1(p.x),
 const num=v=>Number.isFinite(v)?v:0;
 // words from another device are only ever words: nothing that the page could read as markup
 const words=(s,n)=>String(s??'').replace(/[<>&"'`]/g,'').slice(0,n);
+
+/* ---------- getting back in ---------- */
+// A guest's game code is kept on the device while the game is on, so a locked iPad or lost Wi-Fi is one press to return from.
+// The key is a random word that tells player 1 which mech was yours. It names nobody.
+function lastRoom(){try{const o=JSON.parse(localStorage.getItem('slagroom')||'null');if(o&&/^[A-Z0-9]{6}$/.test(o.code)&&okKey(o.key)&&Date.now()-o.at<3*3600e3)return o}catch(e){}return null}
+const roomKeep=o=>{try{o?localStorage.setItem('slagroom',JSON.stringify(o)):localStorage.removeItem('slagroom')}catch(e){}};
+const okKey=k=>typeof k==='string'&&/^[a-z0-9]{8,20}$/.test(k),newKey=()=>Array.from({length:14},()=>(random()*36|0).toString(36)).join('');
+const rejoinBtn=()=>{const o=!co.room&&!co.busy&&!coWhy()&&lastRoom();return o?btn('corejoin',`Rejoin your game<small>Code ${codeSay(o.code)}</small>`,'hot'):''};
 
 /* ---------- the room ---------- */
 function coSend(o,to='*'){const w=co.ws;if(!w||w.readyState!==1)return;const s=JSON.stringify(o);w.send(co.id===0?to+'|'+s:s)}
@@ -3507,19 +3603,19 @@ function coOpen(path,mode){
 }
 function coClose(){const w=co.ws;co.ws=null;if(w){w.onmessage=w.onclose=null;try{w.close()}catch(e){}}co.room=false;co.busy=false;co.seats=[];co.id=0;co.code='';co.end=null}
 function coFail(t){coClose();co.msg=t;if(state==='menu'&&(scr==='coop'||scr==='cojoin'||scr==='lobby'))go(scr==='lobby'?'coop':scr)}
-const NOPE={nocode:'No game has that code. Check it and try again.',full:'That game already has four players.',taken:'Try again.',ver:'This copy and the other player\'s are different versions. Both open the game while online, choose Update ready on the main menu, then try again.',closed:'Player 1 ended the game.',fast:'The connection was closed.',big:'The connection was closed.'};
+const NOPE={nocode:'No game has that code. Check it and try again.',full:'That game already has four players.',taken:'Try again.',ver:'This copy and the other player\'s are different versions. Both open the game while online, choose Update ready on the main menu, then try again.',closed:'Player 1 left or lost the connection, so that game is over. Ask them to start a new one.',fast:'The connection was closed.',big:'The connection was closed.'};
 function coControl(m){
   if(m.t==='room'){co.room=true;co.busy=false;co.msg='';co.id=m.id|0;co.code=String(m.code).slice(0,6);
-    if(co.id===0){co.seats=[{id:0,cfg:myCfg(),human:true,ready:true}];toHangar('lobby')}else{coSend({k:'hello',v:NETV,c:myCfg()});co.msg='Joining'}}
-  else if(m.t==='no')coQuit(NOPE[m.why]||'The connection was closed.');
+    if(co.id===0){co.seats=[{id:0,cfg:myCfg(),human:true,ready:true}];toHangar('lobby')}else{roomKeep({code:co.code,key:co.key,at:Date.now()});coSend({k:'hello',v:NETV,c:myCfg(),was:co.key});co.msg='Joining'}}
+  else if(m.t==='no'){if(['closed','nocode','ver'].includes(m.why))roomKeep(null);coQuit(NOPE[m.why]||'The connection was closed.')}
   else if(m.t==='left'&&co.id===0)coGone(m.id|0);
 }
 // the connection dropped without being asked to
 function coLost(){
   if(!co.room&&!co.busy)return;
   if(co.id===0&&co.on){ // the host plays on alone: the computer takes over everyone else
-    for(const s of co.seats)if(s&&s.id&&s.human)coGone(s.id);co.room=false;toast('The other players are disconnected');return}
-  coQuit('Connection lost.');
+    for(const s of co.seats)if(s&&s.id&&s.human)coGone(s.id);co.room=false;toast('The other players are disconnected. This game code no longer works');return}
+  coQuit(co.id===0&&co.room?'Connection lost. You started that game, so its code no longer works. Start a new one.':'Connection lost.');
 }
 // leave the room and whatever was being played
 function coQuit(why=''){
@@ -3549,9 +3645,11 @@ function coMsg(from,m){
   if(co.id===0){ // from a guest
     if(from<1||from>3)return;const s=co.seats[from];
     if(m.k==='hello'){if(m.v!==NETV){coSend({k:'no',why:'ver'},from);toast('A player with a different version tried to join');return}
-      // someone who dropped out of a mission takes back a mech the computer is flying
-      const free=co.on?co.seats.find(q=>q&&q.id&&!q.human):null;
-      const prev=co.seats[from];co.seats[from]={id:from,cfg:okCfg(m.c),human:true,ready:!co.on,lost:prev?.lost||[]};
+      // someone coming back may still hold a seat the relay has not noticed is dead: let it go first
+      const key=okKey(m.was)?m.was:'';if(key)for(const q of co.seats)if(q&&q.id&&q.id!==from&&q.human&&q.key===key)coGone(q.id);
+      // someone who dropped out of a mission takes back a mech the computer is flying, their own if it is still there
+      const free=co.on?co.seats.find(q=>q&&q.id&&!q.human&&key&&q.key===key)||co.seats.find(q=>q&&q.id&&!q.human):null;
+      const prev=co.seats[from];co.seats[from]={id:from,key,cfg:okCfg(m.c),human:true,ready:!co.on,lost:prev?.lost||[]};
       if(co.on&&co.mode==='merc'){const old=co.seats[from];if(free){old.ent=free.ent;old.cfg=free.cfg;old.down=free.down;if(free.id!==from){old.lost=free.lost||[];for(const o of[...ents,...sqs])if(o.own===free.id)o.own=from;co.seats[free.id]=undefined}if(old.ent){old.ent.net=from;delete old.ent.bot;delete old.ent.seat;old.ent.n=pName(from)}else old.down||=3}else{old.down=3;co.n=min(4,co.n+1)}
         co.sent.clear();coSend({k:'go',mode:'merc',c:M.c,n:co.n,w:co.w,q:co.q,late:1},from)}
       if(co.on&&co.mode==='kids')coSend({k:'go',mode:'kids'},from);
@@ -3565,9 +3663,9 @@ function coMsg(from,m){
     return}
   // from the host
   if(from!==0)return;co.seen=performance.now();
-  if(m.k==='no')coQuit(NOPE[m.why]||'Could not join.');
+  if(m.k==='no'){roomKeep(null);coQuit(NOPE[m.why]||'Could not join.')}
   else if(m.k==='ro'){co.mode=m.mode==='kids'?'kids':'merc';co.seats=[];for(const s of m.seats||[])if(s.id>=0&&s.id<4)co.seats[s.id]={id:s.id|0,cfg:okCfg({ch:s.ch,paint:{p:s.p},tag:s.tag}),human:!!s.human,ready:!!s.ready};
-    co.msg='';if(state==='menu'&&!['lab','gear','sell','confirm','base','paint','options','controls','result','callsign'].includes(scr))go('lobby')}
+    co.msg='';if(state==='menu'&&!['lab','gear','sell','confirm','base','paint','options','controls','result','callsign','comfort'].includes(scr))go('lobby')}
   else if(m.k==='go'){co.n=clamp(m.n|0||seatFull().length,1,4);if(m.mode==='kids'){co.mode='kids';coKids()}else{const c=okContract(m.c);if(c){co.mode='merc';if(co.on)coStop();co.w=clamp(m.w|0,0,CREW);co.q=clamp(m.q|0,0,CREW);coDeploy(c,!!m.late)}}}
   else if(m.k==='s'){if(co.on&&co.guest&&M&&!M.loading)coApply(m)}
   else if(m.k==='ks'){if(co.on&&co.guest)coKidApply(m)}
@@ -3614,7 +3712,7 @@ function coMake(s,x,z,share=1){
 
 /* ---------- hired wingmen and squads ---------- */
 const CREW=4; // the most wingmen, and the most squads of your own side, that a whole team takes along
-const crewModes=k=>k==null||['fort','siege','risen'].includes(k); // the two-team modes already fill both sides
+const crewModes=k=>k==null||['fort','siege','risen','auger'].includes(k); // the two-team modes already fill both sides
 // taken in turns, so everyone gets one before anyone gets two
 function coPick(lists){const out=[];for(let r=0;r<3;r++)for(const l of lists)if(l.list[r]&&out.length<CREW)out.push({k:l.list[r],slot:r,own:l.own});return out}
 function coRoster_(){const seats=co.room?co.seats.filter(s=>s&&s.human):[{id:0,cfg:myCfg()}];
@@ -3643,7 +3741,7 @@ function players(){const l=[];if(!P.down)l.push(P);if(co.on)for(const e of ents)
 
 /* ---------- going down and coming back ---------- */
 const BACK=15;
-function coWipe(){if(M.md&&M.md.k!=='risen')return false;const humans=co.seats.filter(s=>s&&s.human);return humans.every(s=>s.id===co.id?P.down>0:!s.ent||s.ent.dead)}
+function coWipe(){if(M.md&&M.md.k!=='risen'&&!M.K.raid)return false;const humans=co.seats.filter(s=>s&&s.human);return humans.every(s=>s.id===co.id?P.down>0:!s.ent||s.ent.dead)}
 function coDown(how){ // your own mech
   if(P.down>0)return;P.down=M.md?.back||BACK;P.v=P.thr=0;P.fix=0;for(const p of PARTS)P.hp[p]=max(0,P.hp[p]);target=null;lock=0;zoom=false;
   say(how=='hd'?'Cockpit breached. You ejected.':'Your mech went down. You ejected.',3);
@@ -3662,7 +3760,7 @@ function coUpdate(dt){ // once a frame while playing together
     if(!co.guest)for(const s of co.seats)if(s&&s.id&&s.human&&s.down>0&&(s.down-=dt)<=0){s.down=0;if(s.ent){gone(s.ent);ents=ents.filter(e=>!e.rm)}co.sent.delete('p'+s.id);const[x,z]=coSpot();coMake(s,x,z,M.md?M.md.rs:.6)}
     if(co.guest&&now-co.seen>1500)say('Waiting for Player 1',.3)}
   if(now-co.at<(co.guest?66:83))return;co.at=now;
-  if(co.guest){coSend({k:'p',a:[r1(P.x),r1(P.y),r1(P.z),r3(P.h),r3(P.tw),r3(P.pi),r1(P.v),r3(P.ph),P.air?1:0,r3(P.turn),P.dashT>0?1:0,M.ord||0,target?.nid||0],ev:co.out});co.out=[]}
+  if(co.guest){coSend({k:'p',a:[r1(P.x),r1(P.y),r1(P.z),r3(P.h),r3(P.tw),r3(P.pi),r1(P.v),r3(P.ph),P.air?1:0,r3(P.turn),P.dashT>0?1:0,M.ord||0,target?.nid||0],rs:TM.rs,ev:co.out});co.out=[]}
   else if(co.room){coSend(coSnap());co.out=[]}
   else co.out=[]}
 // host: a guest's mech goes where the guest says
@@ -3830,8 +3928,8 @@ function coFrame(dt){
   if(M.ship&&M.shipY!=null){const s=M.ship.position;s.y+=(M.shipY-s.y)*min(1,dt*5);if(s.y>H(s.x,s.z)+.3)thrust(M.ship)}}
 
 /* ---------- the end of a mission ---------- */
-function coEnd(ok,text){co.end={ok,text};if(!co.guest&&co.room){coSend(coSnap());co.out=[];coSend({k:'end',ok,text,m:[M.bounty,M.bonus,M.salv,M.kills,M.t,M.paid&&M.ace?.hp.ct>0?1:0,[0,1,2,3].map(i=>co.seats[i]?.lost||[])]})}}
-function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost]=m.m||[];if(!M.md)for(const id of(lost?.[co.id]||[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=(bonus||[]).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(salv||[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;
+function coEnd(ok,text){co.end={ok,text};if(!co.guest&&co.room){coSend(coSnap());co.out=[];coSend({k:'end',ok,text,aw:careerAwards(),m:[M.bounty,M.bonus,M.salv,M.kills,M.t,M.paid&&M.ace?.hp.ct>0?1:0,[0,1,2,3].map(i=>co.seats[i]?.lost||[])]})}}
+function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost]=m.m||[];if(!M.md)for(const id of(lost?.[co.id]||[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=(bonus||[]).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(salv||[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;M.aw=okAwards(m.aw);
   if(state==='play')finish(!!m.ok,words(m.text,80))}
 // the same pay as a solo contract, to each player. No contract of your own is touched
 function coSettle(){
@@ -3851,31 +3949,33 @@ function coMenu(on){
 /* ---------- screens ---------- */
 const codeSay=c=>c?c.slice(0,3)+' '+c.slice(3):'';
 const coWhy=()=>window.claude?'Play together works in the game you installed or opened from its web address, not inside Claude.':!relayUrl()?'Play together is not switched on yet.':'';
-SCR.coop=()=>{const why=coWhy(),off=why||co.busy?'off':'';return`<h2>Play together</h2><p>Up to four players. One starts a game and reads out the code, the others type it in. It works at home or far apart.</p>${why?`<p class="warn">${why}</p>`:''}<p class="${co.msg&&!co.busy?'warn':'note'}" role="status">${co.msg||''}</p><div class="big">${btn('cohost:merc',`Start a mission<small>Contracts and battle modes, side by side</small>`,off||'hot')}${btn('cohost:kids',`🐱 Little kids together 🦄<small>Walk the meadow and find the animals</small>`,off||'kidb')}${btn('scr:cojoin','Join with a code',off||'alt')}</div>${why?'':signRow()}<div class="row2">${btn('scr:title','Main menu')}</div>`};
+SCR.coop=()=>{const why=coWhy(),off=why||co.busy?'off':'';return`<h2>Play together</h2><p>Up to four players. One starts a game and reads out the code, the others type it in. It works at home or far apart.</p>${why?`<p class="warn">${why}</p>`:''}<p class="${co.msg&&!co.busy?'warn':'note'}" role="status">${co.msg||''}</p><div class="big">${rejoinBtn()}${btn('cohost:merc',`Start a mission<small>Contracts and battle modes, side by side</small>`,off||'hot')}${btn('cohost:kids',`🐱 Little kids together 🦄<small>Walk the meadow and find the animals</small>`,off||'kidb')}${btn('scr:cojoin','Join with a code',off||'alt')}</div>${why?'':signRow()}<div class="row2">${btn('scr:title','Main menu')}</div>`};
 SCR.cojoin=()=>`<h2>Type the code</h2><div class="code" aria-label="Code so far">${[0,1,2,3,4,5].map(i=>`<b>${co.typed[i]||''}</b>`).join('')}</div><p class="${co.busy?'note':'warn'}" role="status">${co.msg||''}</p><div class="letters">${[...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'].map(c=>btn('cokey:'+c,c)).join('')}${btn('codel','⌫')}</div><div class="row2 stick">${btn('scr:coop','Back')}${btn('cogo','Join',co.typed.length===6&&!co.busy?'hot':'off')}</div>`;
 const seatRow=s=>`<li>${co.mode==='kids'?`<i class="dot" style="--c:${KIDCOL[s.id]}"></i>`:`<canvas class="pmark" width="44" height="44" data-id="${s.id}"></canvas>`}<b>${pName(s.id)}</b>${s.id===co.id?' (you)':''}<span>${co.mode==='kids'?CON[s.id]+' mech':CH[s.cfg.ch].n}${!s.human?', computer':!s.ready?', reading the results':''}</span></li>`;
 SCR.lobby=()=>{const s=SV.merc,host=co.id===0,kids=co.mode==='kids';if(!co.room)return SCR.coop();
   let pick='';
   if(host&&kids)pick=`<div class="big">${btn('costart:kids','Go to the meadow','hot')}</div>`;
   else if(host&&mdPick)return SCR.modes();
-  else if(host){if(!s.board){gm='merc';G=s;newBoard()}pick=`<div class="big">${btn('mdlist','Battle modes<small>Fortress, The Risen, team matches</small>','alt')}</div><h3>Or choose a contract</h3><div class="list">${s.board.map((c,i)=>`<button data-a="costart:${i}" class="job"><b>${KM[c.k].n}</b><span>${GRADE[c.D-1]}, ${BIO[c.b].n}${TWIST[c.tw]?', '+TWIST[c.tw].n.toLowerCase():''}</span><em>${kcr(c.pay)} each</em></button>`).join('')}${btn('coreroll','Look for other contracts','thin')}</div>`}
+  else if(host){if(!s.board){gm='merc';G=s;newBoard()}pick=`<div class="big">${btn('mdlist','Battle modes<small>Boss raid, fortress, The Risen, team matches</small>','alt')}</div><h3>Or choose a contract</h3><div class="list">${s.board.map((c,i)=>`<button data-a="costart:${i}" class="job"><b>${KM[c.k].n}</b><span>${GRADE[c.D-1]}, ${BIO[c.b].n}${TWIST[c.tw]?', '+TWIST[c.tw].n.toLowerCase():''}</span><em>${kcr(c.pay)} each</em></button>`).join('')}${btn('coreroll','Look for other contracts','thin')}</div>`}
   else pick='<p class="note">Waiting for Player 1 to start.</p>';
   return`<header><h2>${kids?'Little kids together':'Play together'}</h2></header><p class="note">${host?'Others choose Play together, then Join with a code.':'You are in.'}</p><p class="codebig">${codeSay(co.code)}</p><ul class="seats">${seatFull().map(seatRow).join('')}</ul>${kids?'':signRow()}${kids?'':`<p class="note">Hired wingmen and squads come too, up to ${CREW} of each for the team.</p>`}${pick}<div class="row2">${kids?'':btn('scr:lab','Mech lab')+btn('scr:base','Home base')+btn('scr:options','Options')}${btn('coleave',host?'End the game':'Leave')}</div>`};
-SCR.copause=()=>`<h2>${co.mode==='kids'?'Little kids together':'Paused for you'}</h2><p>The others are still playing.${co.room?` Code ${codeSay(co.code)}.`:''}</p><div class="big">${btn('coresume','Back to the game','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('coleave',co.id===0?'End the game':'Leave')}</div>`;
+SCR.copause=()=>`<h2>${co.mode==='kids'?'Little kids together':'Paused for you'}</h2><p>The others are still playing.${co.room?` Code ${codeSay(co.code)}.`:''}</p><div class="big">${btn('coresume','Back to the game','hot')}</div>${co.id&&lastRoom()?`<p class="note">Stuck or not moving? Reconnect puts you straight back in.</p><div class="row2">${btn('coreconnect','Reconnect')}</div>`:''}<div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('coleave',co.id===0?'End the game':'Leave')}</div>`;
 Object.assign(ACT,{
-  cohost(mode){if(coWhy())return go('coop');gm='merc';G=SV.merc;co.typed='';coOpen('/new',mode==='kids'?'kids':'merc')},
+  cohost(mode){if(coWhy())return go('coop');gm='merc';G=SV.merc;co.typed='';roomKeep(null);coOpen('/new',mode==='kids'?'kids':'merc')},
   cokey(c){if(co.typed.length<6)co.typed+=c;co.msg='';go('cojoin');if(co.typed.length===6&&mode!=='touch')sheet.querySelector('[data-a=cogo]')?.focus()},
   codel(){co.typed=co.typed.slice(0,-1);co.msg='';go('cojoin')},
-  cogo(){if(co.typed.length!==6||co.busy||coWhy())return;gm='merc';G=SV.merc;coOpen('/join/'+co.typed,'merc')},
+  cogo(){if(co.typed.length!==6||co.busy||coWhy())return;gm='merc';G=SV.merc;co.key=newKey();coOpen('/join/'+co.typed,'merc')},
+  corejoin(){const o=lastRoom();if(!o||co.busy||co.room||coWhy())return go('coop');gm='merc';G=SV.merc;co.key=o.key;co.typed=o.code;scr='coop';coOpen('/join/'+o.code,'merc')},
+  coreconnect(){coQuit('');toHangar('coop');ACT.corejoin()},
   costart:coStart,
   coreroll(){gm='merc';G=SV.merc;newBoard();persist();go('lobby')},
-  coleave(){mdPick=false;coQuit('')},
+  coleave(){mdPick=false;roomKeep(null);coQuit('')},
   coresume(){coMenu(false)}});
 addEventListener('keydown',e=>{if(scr!=='cojoin'||state!=='menu'||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toUpperCase();
   if(k.length===1&&'ABCDEFGHJKMNPQRSTUVWXYZ23456789'.includes(k)){e.preventDefault();ACT.cokey(k)}else if(e.key==='Backspace'){e.preventDefault();ACT.codel()}else if(e.key==='Enter'&&co.typed.length===6&&!sheet.contains(document.activeElement))ACT.cogo()});
 // a changed mech, or looking at the lobby again, is told to the host
 let coTold='';
-function coTell(){if(!co.room||co.id===0||co.on)return;const c=JSON.stringify(myCfg()),lobby=['lobby','lab','gear','sell','base','paint','confirm','options','controls','callsign'].includes(scr);
+function coTell(){if(!co.room||co.id===0||co.on)return;const c=JSON.stringify(myCfg()),lobby=['lobby','lab','gear','sell','base','paint','confirm','options','controls','callsign','comfort','backup'].includes(scr);
   if(c!==coTold){coTold=c;coSend({k:'cfg',c:JSON.parse(c)})}coSend({k:'at',lobby})}
 {const go0=go;go=function(n,...a){const was=scr;go0(n,...a);if(n==='lobby')for(const c of sheet.querySelectorAll('canvas.pmark'))markShape(c.getContext('2d'),22,22,+c.dataset.id,16);if(co.room&&!co.on&&state==='menu'&&co.id!==0&&(was!==n||n==='lab'||n==='gear'))coTell();if(co.room&&!co.on&&co.id===0&&n==='lobby'&&co.seats[0]){const c=myCfg();if(JSON.stringify(c)!==JSON.stringify(co.seats[0].cfg)){co.seats[0].cfg=c;coSend({k:'ro',mode:co.mode,seats:roster()})}}}}
 
@@ -4143,7 +4243,7 @@ function mdBuy(a){const[k,i]=a.split(':'),g=mdGoods().find(g=>g[0]===a);if(!g||s
 function mdGuestBuy(e,a){if(M.md?.k!=='risen'||!(M.md.s.brk>0))return;if(a==='rep'){for(const p of PARTS)e.hp[p]=e.mx[p];soot(e)}else if(/^gate:[012]$/.test(a))M.md.s.open[+a[5]]=1}
 
 /* ---------- starting, ending, paying ---------- */
-function mdContract(k){return{k:'m_'+k,b:k==='fort'||k==='siege'?'frost':k==='risen'?'cinder':pick(['rust','salt','frost']),D:mdD,s:1+(random()*9000|0),c:CLIENT[0],pay:0}}
+function mdContract(k){return{k:'m_'+k,b:k==='auger'?'rust':k==='fort'||k==='siege'?'frost':k==='risen'?'cinder':pick(['rust','salt','frost']),D:mdD,s:1+(random()*9000|0),c:CLIENT[0],pay:0}}
 // on your own: the same steps as playing together, without the others
 function mdSolo(c){gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
  const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
@@ -4152,12 +4252,14 @@ function mdSolo(c){gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need
   makePlayer(...w.start,0);lock=0;zoom=false;hurt=0;const r=coRoster_(),crew=crewModes(K.mode);co.w=crew?r.wings.length:0;co.q=crew?r.squads.length:0;K.begin();K.after();if(crew)coCrewUp();state='play';$('load').hidden=true;layout();say(K.n,3);radio('Marsh',K.brief)};
  if(window.__sync)run();else setTimeout(run,60)}
 function mdSettle(){const md=M.md,s=md.s,[ok,text]=M.res,k=md.k,team=k==='points'||k==='core'||k==='tdm',dn=s.done|0,long=M.t>120;
- const base=k==='fort'?30*dn+(ok?200:0):k==='siege'?60*min(3,dn)+(ok?220:0):k==='risen'?min(360,18*dn):ok?220:long?60:0,pay=round(base*[.7,1,1.4,1.9][M.D-1]),acc=M.shot?round(100*M.hit/M.shot):0;
+ const base=k==='fort'?30*dn+(ok?200:0):k==='siege'?60*min(3,dn)+(ok?220:0):k==='risen'?min(360,18*dn):k==='auger'?(ok?600:80*dn):ok?220:long?60:0,pay=round(base*[.7,1,1.4,1.9][M.D-1]),acc=M.shot?round(100*M.hit/M.shot):0;
  const lines=pay?[[k==='risen'?`Waves survived: ${dn}`:ok?'Victory':'For the fight',pay]]:[];G.cr=round(G.cr+pay);G.kills+=M.kills;
  const sum=team?` Final score ${(s.score?.[0])|0} to ${(s.score?.[1])|0}.`:k==='risen'?` You lasted ${dn} wave${dn===1?'':'s'}.`:'';
  RES={ok,md:k,co:co.on?1:0,story:null,title:k==='risen'?'Overrun':ok?'Victory':'Defeat',text:(ok?`${M.kills} mechs down in ${mdClock(M.t)}. Your accuracy: ${acc}%.`:text)+sum,lines,salv:[],left:0,found:[]};
  // a won match is worth something: one find, better the harder it was
  if(ok||k==='risen'&&dn>=5)(M.loot??=[]).push(rollItem(rollTier(luckNow()*1.5,M.D>2?1:0)));
+ // a raid won drops a legendary for everyone who was there (very rare on Easy)
+ if(ok&&M.K.raid)(M.loot??=[]).push(rollItem(M.D>1?3:2));
  RES.found=collectLoot(ok);
  persist();if(co.on)coStop();co.menu=false;toHangar('result')}
 
@@ -4236,7 +4338,7 @@ function markShape(x,X,Y,id,r,num=true){x.beginPath();
 const wellness=e=>clamp(min(e.hp.ct/e.mx.ct,e.hp.hd/e.mx.hd),0,1);
 function healthBar(x,X,Y,w,h,k,c){x.fillStyle='#08131ae0';x.fillRect(X-w/2-1,Y-1,w+2,h+2);x.fillStyle=k>.45?c:HOT;x.fillRect(X-w/2,Y,w*k,h)}
 // a name on a dark plate with the player's mark, centred at X with its foot at Y
-function nameTag(x,X,Y,id,name,k,extra){const fs=Hh<430||WW<500?14:17,r=fs*.55;x.font=`800 ${fs}px "Saira Condensed",sans-serif`;
+function nameTag(x,X,Y,id,name,k,extra){const fs=textPx(Hh<430||WW<500?14:17),r=fs*.55;x.font=`800 ${fs}px "Saira Condensed",sans-serif`;
   const tw=x.measureText(name).width,ew=extra?x.measureText(' '+extra).width*.8:0,w=r*2+10+tw+ew,h=fs+5,l=clamp(X-w/2,4,WW-w-4),t=Y-h-(k==null?0:7);
   x.shadowBlur=0;x.fillStyle='#08131ac8';x.fillRect(l-3,t,w+6,h);x.fillStyle=COL[id];x.fillRect(l-3,t+h-2,w+6,2);
   markShape(x,l+r+1,t+h/2,id,r);x.font=`800 ${fs}px "Saira Condensed",sans-serif`;x.textAlign='left';x.fillStyle=COL[id];x.fillText(name,l+r*2+7,t+fs);
@@ -4254,7 +4356,458 @@ function drawTags(x,ty){if(!co.on)return;const y=P.h+P.tw,tan_=tan(cam.fov*PI/36
   // and which one is you
   nameTag(x,WW/2,ty+56,co.id,seatName(co.id),null,'(you)')}
 // squads wear their player's mark above their heads
-function squadTag(x,s,sq){const o=sqOwner(sq);if(o==null)return;x.shadowBlur=0;markShape(x,s.x,s.y-(sq.k!='rifle'?28:12),o,6);x.textAlign='center';x.font='700 15px "Saira Condensed",sans-serif';x.shadowBlur=4}
+function squadTag(x,s,sq){const o=sqOwner(sq);if(o==null)return;x.shadowBlur=0;markShape(x,s.x,s.y-(sq.k!='rifle'?28:12),o,6);x.textAlign='center';x.font=`700 ${textPx(15)}px "Saira Condensed",sans-serif`;x.shadowBlur=4}
+/* ===== comfort: separate volumes, larger text, less shake, and marks that do not rely on colour ===== */
+// a shape for each damage type, on weapon buttons and on every shield. None of them is a player's shape (circle, square, triangle, hexagon)
+const GLYPH={energy:'↯',kinetic:'✚',missile:'»'};
+const comfortOn=()=>{app.classList.toggle('bigtext',!!opt.big);app.classList.toggle('marks',!!opt.marks)};
+function volApply(){if(sfxBus)sfxBus.gain.value=opt.vs/10}
+const SHAKES={full:'Full',less:'Less',off:'Off'};
+SCR.comfort=()=>{const st=(k,n,d)=>`<div class="step"><div><b>${n}</b><span>${d}</span></div>${btn(`vol:${k}:-1`,'−')}<output>${opt[k]||'Off'}</output>${btn(`vol:${k}:1`,'+')}</div>`,o=(a,t,v)=>btn(a,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';
+ return`<h2>Comfort</h2>${st('vv','Voices','The radio and the little kids\' guide')}${st('vm','Music','')}${st('vs','Effects','Guns, engines, menus')}${opt.snd?'':'<p class="warn">Sound is off in Options, so nothing plays.</p>'}${o('voicetest','Try the voice','')}<p class="note" id="voiceMsg" role="status"></p>${o('comfy:big','Larger text',b(opt.big))}${o('comfy:shake','Screen shake',SHAKES[opt.shake]||'Full')}${o('comfy:marks','Colorblind-friendly markers',b(opt.marks))}<p class="note">Markers give each damage type a shape as well as a color: ${Object.keys(GLYPH).map(k=>`<b class="ty" style="--c:${TY[k].c}">${GLYPH[k]} ${TY[k].n.toLowerCase()}</b>`).join(', ')}. Enemies become diamonds on the radar.</p><div class="row2">${btn('scr:options','Back','hot')}</div>`};
+Object.assign(ACT,{
+ vol(k,d){opt[k]=clamp((opt[k]|0)+ +d,0,10);saveOpt();volApply();if(k==='vs')snd.cash();go('comfort')},
+ comfy(k){if(k==='shake')opt.shake={full:'less',less:'off',off:'full'}[opt.shake]||'full';else opt[k]=!opt[k];saveOpt();comfortOn();if(state!=='menu'&&P.m)weps();layout();go('comfort')}});
+comfortOn();
+/* ===== the pilot's career: ranks, medals, lifetime numbers, paint to unlock and co-op awards =====
+   One career for every mode, kept with the garage, so it follows the saves. Past progress is credited the first time.
+   Other parts of the game report to it with slagEvent(name,data): 'rescue', 'raidwin' {key,players} and 'weekly' {week}. */
+const RANKS=[[0,'Yard Hand'],[60,'Walker'],[180,'Rigger'],[400,'Lancer'],[750,'Foreman'],[1300,'Ironside'],[2200,'Marshal'],[3500,'Slag Legend']];
+const STATS={kills:['Machines brought down',1],wins:['Missions won',10],missions:['Missions flown',0],story:['Story missions finished',30],contracts:['Contracts done',0],posts:['Outposts held, at most',20],aces:['Aces beaten',15],giants:['Giants felled',25],modes:['Battle modes won',10],coop:['Missions flown together',5],awards:['Team awards',5],rescue:['Friends rescued',5],raid:['Raids won',40],weekly:['Weekly challenges',30]};
+const MEDALS={dent:['First Dent','kills',1],scrap:['Scrap Collector','kills',100],junk:['Walking Junkyard','kills',500],work:['Steady Work','wins',10],hand:['Old Hand','wins',50],tallow:['Tallow Saved','story',6],land:['Landlord','posts',10],ace:['Ace Breaker','aces',3],giant:['Giant Feller','giants',1],arena:['Arena Dog','modes',5],side:['Shoulder to Shoulder','coop',5],star:['Standout','awards',10],rescue:['Nobody Left Behind','rescue',5],raid:['Raid Breaker','raid',1],weekly:['Weekly Regular','weekly',3]};
+const medalHow=id=>{const[,s,n]=MEDALS[id];return`${STATS[s][0]}: ${n}`};
+// what can be earned for the paint shop. medal: that medal. rank: that rank or higher
+const UNLOCK={pat:{checker:{medal:'ace'},flames:{medal:'scrap'}},em:{chevrons:{medal:'work'},ring:{medal:'tallow'},wings:{medal:'side'},anvil:{rank:4}},col:{'#14161a':{rank:2},'#d4a72c':{rank:5}}};
+Object.assign(PATS,{checker:'Checker',flames:'Flames'});Object.assign(EMB,{chevrons:'Chevrons',ring:'Ring',wings:'Wings',anvil:'Anvil'});PAL.push('#14161a','#d4a72c');
+
+/* ---------- the numbers ---------- */
+const doneCount=t=>Object.keys(SV.world.w?.done||{}).filter(k=>k.startsWith(t)).length;
+function careerNow(){let c=GAR.career;if(c&&c.stats&&c.medals)return c;
+  const l=Object.values(SV),sum=f=>l.reduce((a,s)=>a+(+s[f]||0),0);
+  c=GAR.career={stats:Object.fromEntries(Object.keys(STATS).map(k=>[k,0])),medals:{},week:''};
+  c.stats.kills=sum('kills');c.stats.wins=(+SV.merc.jobs||0)+(+SV.story.prog||0);c.stats.missions=c.stats.wins;
+  careerHigh(c);careerMedals(c);return c}
+// numbers a save already shows. They only ever go up, so starting a mode over takes nothing away
+function careerHigh(c){const hi=(k,v)=>c.stats[k]=max(+c.stats[k]||0,v);hi('story',min(6,+SV.story.prog||0));hi('contracts',+SV.merc.jobs||0);hi('posts',doneCount('post'));hi('aces',doneCount('lair'))}
+function careerMedals(c){const got=[];for(const[id,[,s,n]]of Object.entries(MEDALS))if(!c.medals[id]&&c.stats[s]>=n){c.medals[id]=Date.now();got.push(id)}return got}
+let careerNew=[]; // medals earned and not yet shown on a result screen
+function careerSync(){const c=careerNow();careerHigh(c);const got=careerMedals(c);if(got.length){careerNew.push(...got);if(state==='play')for(const id of got)toast(`Medal: ${MEDALS[id][0]}`)}return c}
+function careerAdd(k,n=1){const c=careerNow();c.stats[k]=(+c.stats[k]||0)+n}
+const careerPoints=(c=careerNow())=>Object.entries(STATS).reduce((a,[k,[,w]])=>a+(+c.stats[k]||0)*w,0);
+const careerRank=(p=careerPoints())=>RANKS.reduce((a,[n],i)=>p>=n?i:a,0);
+const unlocked=(kind,key)=>{const u=UNLOCK[kind][key];return!u||(u.medal?!!careerNow().medals[u.medal]:careerRank()>=u.rank)};
+const unlockHow=u=>u.medal?`Earn the ${MEDALS[u.medal][0]} medal (${medalHow(u.medal).toLowerCase()})`:`Reach the rank of ${RANKS[u.rank][1]}`;
+window.slagEvent=(name,data)=>{const c=careerNow();
+  if(name==='rescue'){careerAdd('rescue');if(M)M.myRescues=(M.myRescues||0)+1}
+  else if(name==='raidwin')careerAdd('raid');
+  else if(name==='weekly'){const w=String(data?.week??'').slice(0,20);if(!w||c.week===w)return;c.week=w;careerAdd('weekly')}
+  else return;
+  careerSync();persist()};
+
+/* ---------- counting as it happens ---------- */
+{const p0=persist;persist=function(k){careerSync();p0(k)}}
+const careerFoe=e=>{if(e.team!==1||!M)return;if(e.K?.ace)careerAdd('aces');if(e.type==='titan')careerAdd('giants')};
+{const k0=kill;kill=function(e,how,by){const was=e.dead;if(!was&&e!==P){careerFoe(e);if(e.team===1&&M?.K?.open&&!co.on&&(e.type==='mech'||e.K?.veh))careerAdd('kills')}return k0(e,how,by)}}
+{const d0=coDie;coDie=function(e){if(!e.dead)careerFoe(e);return d0(e)}}
+
+/* ---------- awards when playing together. Player 1's device sees all the damage, so it keeps the tally ---------- */
+const AWARDS={hitter:['Heavy Hitter','did the most damage','dmg',1],closer:['Closer','landed the most finishing shots','kills',1],wall:['Iron Wall','soaked up the most fire','taken',1],clean:['Clean Machine','took the least damage','taken',-1],saver:['Lifesaver','made the most rescues','saves',1]};
+const hpSum=e=>Object.values(e.hp||{}).reduce((a,v)=>a+max(0,v),0),seatId=o=>o===P?co.id:o?.net??null;
+{const h0=harm;harm=function(e,p,d,by,ty){if(!co.on||co.guest||co.ghost||by?.ghost||!M||!e||e.dead)return h0(e,p,d,by,ty);
+  const was=hpSum(e),r=h0(e,p,d,by,ty),lost=max(0,was-hpSum(e)),T=M.tally??=[0,1,2,3].map(()=>({dmg:0,kills:0,taken:0})),a=seatId(by),v=seatId(e);
+  if(e.team===1&&a!=null&&T[a]){T[a].dmg+=lost;if(e.dead)T[a].kills++}if(v!=null&&T[v])T[v].taken+=lost;return r}}
+function careerAwards(){const ids=co.seats.filter(s=>s&&s.human).map(s=>s.id);if(ids.length<2)return[];const T=M.tally||[],out=[];
+  for(const[key,[,,f,dir]]of Object.entries(AWARDS)){const val=i=>f==='saves'?+M.saves?.[i]||0:T[i]?.[f]||0,l=ids.map(i=>[i,val(i)]).sort((a,b)=>(b[1]-a[1])*dir);
+    if(l[0][1]===l[1][1]||dir>0&&!l[0][1])continue;out.push([key,l[0][0]])}
+  return out}
+const okAwards=a=>(Array.isArray(a)?a:[]).slice(0,8).filter(v=>Array.isArray(v)&&Object.hasOwn(AWARDS,v[0])&&[0,1,2,3].includes(v[1]));
+
+/* ---------- the end of a mission ---------- */
+{const s0=settle;settle=function(){const m=M,team=co.on;if(!m||m.K.open&&!m.md||!m.res)return s0();
+  const ok=m.res[0],mine=co.id,before=careerRank(careerPoints(careerSync())),aw=team?(co.guest?m.aw||[]:careerAwards()):[],names=Object.fromEntries(aw.map(([,i])=>[i,seatName(i)]));
+  s0();
+  careerAdd('missions');if(ok)careerAdd('wins');careerAdd('kills',m.kills||0);if(team)careerAdd('coop');if(m.md&&ok)careerAdd('modes');careerAdd('awards',aw.filter(a=>a[1]===mine).length);
+  careerSync();persist();
+  if(RES){RES.career={medals:careerNew.splice(0),rank:careerRank()>before?careerRank():null,awards:aw.map(([k,i])=>({k,name:names[i],me:i===mine,id:i}))};if(scr==='result')go('result')}}}
+const careerHTML=r=>{const c=r?.career;if(!c)return'';let h='';
+  if(c.awards.length)h+=`<h3>Team awards</h3><div class="awards">${c.awards.map(a=>`<div class="award ${a.me?'me':''}"><canvas class="pmark" width="44" height="44" data-id="${a.id}"></canvas><b>${AWARDS[a.k][0]}</b><span>${words(a.name,12)}${a.me?' (you)':''} ${AWARDS[a.k][1]}</span></div>`).join('')}</div>`;
+  if(c.rank!=null)h+=`<p class="rankup">Promoted to <b>${RANKS[c.rank][1]}</b></p>`;
+  if(c.medals.length)h+=c.medals.map(id=>`<p class="rankup">Medal: <b>${MEDALS[id][0]}</b></p>`).join('');
+  return h};
+{const r0=SCR.result;SCR.result=()=>{const h=r0(),i=h.lastIndexOf('<div class="big">');return h.slice(0,i)+careerHTML(RES)+h.slice(i)}}
+
+/* ---------- the career screen ---------- */
+SCR.career=()=>{const c=careerSync(),p=careerPoints(c),r=careerRank(p),next=RANKS[r+1];
+  return`<header><h2>Pilot career</h2><strong>${RANKS[r][1]}</strong></header>${bar(next?(p-RANKS[r][0])/(next[0]-RANKS[r][0]):1)}<p class="note">${next?`${next[0]-p} points to ${next[1]}. Every mode counts.`:'The highest rank there is.'}</p>
+  <h3>Medals: ${Object.keys(MEDALS).filter(i=>c.medals[i]).length} of ${Object.keys(MEDALS).length}</h3><div class="medals">${Object.entries(MEDALS).map(([id,[n,s,g]])=>`<div class="${c.medals[id]?'got':''}"><b>${c.medals[id]?'★':'☆'} ${n}</b><span>${c.medals[id]?medalHow(id):`${min(g,c.stats[s]||0)} of ${g}: ${STATS[s][0].toLowerCase()}`}</span></div>`).join('')}</div>
+  <h3>Lifetime</h3><table>${Object.entries(STATS).map(([k,[n]])=>`<tr><td>${n}</td><td>${(+c.stats[k]||0).toLocaleString('en-US')}</td></tr>`).join('')}</table>
+  <h3>Paint to unlock</h3><table>${Object.entries(UNLOCK).flatMap(([kind,o])=>Object.entries(o).map(([key,u])=>`<tr><td>${kind==='col'?`<i class="dot" style="--c:${key}"></i>${key==='#d4a72c'?'Gold paint':'Black paint'}`:kind==='em'?EMB[key]+' emblem':PATS[key]+' pattern'}</td><td>${unlocked(kind,key)?'Yours':unlockHow(u)}</td></tr>`)).join('')}</table>
+  <div class="row2 stick">${btn('scr:'+careerFrom,'Back','hot')}</div>`};
+let careerFrom='title';
+ACT.career=()=>{careerFrom=scr==='base'?'base':'title';go('career')};
+
+/* ---------- locked paint in the paint shop ---------- */
+{const p0=SCR.paint;SCR.paint=()=>{let h=p0();for(const[kind,o]of Object.entries(UNLOCK))for(const[key,u]of Object.entries(o)){if(unlocked(kind,key))continue;
+    if(kind==='col')h=h.split(`aria-label="Color ${key}" class="`).join(`aria-label="Locked color" class="poor lock `);
+    else h=h.replace(new RegExp(`(data-a="pc:${kind}:${key}" class="[^"]*)("[^>]*>)`),'$1 poor$2🔒 ')}
+  return h}}
+{const pc0=ACT.pc;ACT.pc=(k,v)=>{const kind=k==='p'||k==='a'?'col':k;if(UNLOCK[kind]?.[v]&&!unlocked(kind,v)){return paintSay(`Locked. ${unlockHow(UNLOCK[kind][v])}.`)}pc0(k,v)}}
+function paintSay(t){go('paint');const h=sheet.querySelector('h2');if(h)h.insertAdjacentHTML('afterend',`<p class="warn" role="status">${t}</p>`);$('sheet').scrollTop=0}
+// erasing everything starts the career again, from the saves as they are once all of them are wiped
+{const w0=ACT.wipe;ACT.wipe=k=>{const all=k==='all'&&WI===k;w0(k);if(all){GAR.career=null;careerNew=[];for(const j in SV)persist(j);toHangar('title')}}}
+// the players' marks beside their awards
+{const go0=go;go=function(n,...a){go0(n,...a);if(n==='result')for(const c of sheet.querySelectorAll('.award canvas.pmark'))markShape(c.getContext('2d'),22,22,+c.dataset.id,16)}}
+careerNow();
+/* ===== quick calls and marks =====
+   Only while playing together. Calls are a fixed list, never typed words, so there is nothing a child can be sent but these.
+   A call travels as a number, a seat and a place. The host passes it on, and both ends drop calls that come too fast. */
+const CALLS=[{t:'Look here',c:'#fff4e4',mark:1},{t:'Attack this',c:'#ff5a3a',mark:1},{t:'Go here',c:'#ffd27a',mark:1},{t:'Help me',c:'#ff5a3a',me:1},{t:'Follow me',c:'#7ff5e4',me:1},{t:'Wait',c:'#ffd27a'},{t:'Nice one',c:'#8fe39a'}];
+const MENU_CALLS=[1,2,3,4,5,6]; // "Look here" is what a tap on empty ground says
+const CALL_GAP=1.5,CALL_WINDOW=15,CALL_MAX=5,MARK_SECS=9;
+const CL={open:false,i:0,marks:[],log:[],seen:[[],[],[],[]],latch:[],t:0};
+// at most one call every second and a half, and five in a quarter of a minute
+function callOk(log,now,gap=CALL_GAP){while(log.length&&now-log[0]>CALL_WINDOW)log.shift();if(log.length>=CALL_MAX||log.length&&now-log[log.length-1]<gap)return false;log.push(now);return true}
+const callsOn=()=>co.on&&co.mode==='merc'&&!!M&&!M.loading&&state==='play'&&!co.menu;
+const okRef=r=>Number.isInteger(r)&&r>0?r:/^p[0-3]$/.test(r)?r:null;
+const okSpot=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)?p.map(v=>clamp(v,-9000,9000)):null;
+
+/* ---------- where you are pointing ---------- */
+// the ground under a point of the screen (X and Y from -1 to 1), stepping out along the line of sight
+function groundAt(X,Y){const d=V(X,Y,.5).unproject(cam).sub(cam.position).normalize(),p=cam.position.clone();
+ for(let t=4;t<700;t+=4){p.copy(cam.position).addScaledVector(d,t);if(p.y<=H(p.x,p.z))return coXYZ(p)}
+ p.copy(cam.position).addScaledVector(d,250);p.y=H(p.x,p.z);return coXYZ(p)}
+function foeAt(X,Y,near){let b=null,bd=near;for(const f of foes()){const q=apt(f).project(cam),d=hypot(q.x-X,q.y-Y);if(q.z<1&&d<bd){bd=d;b=f}}return b}
+
+/* ---------- making and hearing a call ---------- */
+function makeCall(i,at){
+  if(!callsOn()||!CALLS[i])return false;
+  const C=CALLS[i];let p=null,r=null;
+  if(C.me){r='p'+co.id;p=coXYZ(V(P.x,P.y,P.z))}
+  else if(C.mark){const f=at?at.f:target&&!target.dead&&target.ang<.06?target:foeAt(0,0,.12);
+    if(f&&i!==2){r=f.nid;p=coXYZ(f);if(at&&i===0)i=1}else p=at?.p||groundAt(0,0)}
+  if(!callOk(CL.log,performance.now()/1000)){toast('Calls are resting. Try again in a moment.');return false}
+  if(co.guest)coSend({k:'call',c:i,p,r});else coSend({k:'call',f:co.id,c:i,p,r});
+  hearCall(co.id,i,p,r);return true}
+function hearCall(from,i,p,r){
+  const C=CALLS[i];if(!C)return;
+  if(C.mark||C.me)CL.marks[from]={c:i,p,r,left:MARK_SECS};
+  toast(`${from===co.id?'You':seatName(from)}: ${C.t}`);
+  if(from!==co.id){snd.beep(i===3?620:920,.09,.2);if(i===3)setTimeout(()=>snd.beep(620,.12,.2),170)}else snd.click()}
+// where a mark is now: it follows whoever or whatever it was put on
+function markAt(m){const o=m.r==null?null:deref(m.r);
+  if(o&&(o===P||!o.dead))return{x:o.x,y:o.y,z:o.z,h:12*(o.m?.g.scale.x||1)+2};
+  if(o&&o.dead&&typeof m.r==='number')return null;
+  return m.p?{x:m.p[0],y:m.p[1],z:m.p[2],h:3}:null}
+{const msg0=coMsg;coMsg=function(from,m){
+  if(m.k==='call'){const i=m.c;if(!Number.isInteger(i)||!CALLS[i]||!co.on)return;
+    if(co.id===0){const s=co.seats[from];if(from<1||from>3||!s?.human||!callOk(CL.seen[from],performance.now()/1000,CALL_GAP*.6))return;
+      const p=okSpot(m.p),r=okRef(m.r);coSend({k:'call',f:from,c:i,p,r});hearCall(from,i,p,r)} // the sender skips their own copy
+    else if(from===0){const f=m.f;if(Number.isInteger(f)&&f>=0&&f<4&&f!==co.id)hearCall(f,i,okSpot(m.p),okRef(m.r))}
+    return}
+  msg0(from,m)}}
+
+/* ---------- the call button and its choices ---------- */
+const callBtn=$('callBtn'),callBar=$('callBar');
+function callShow(on){CL.open=on&&callsOn();CL.i=0;CL.t=10;callBar.hidden=!CL.open;if(CL.open)callMarkSel();if(CL.open)snd.click()}
+function callMarkSel(){[...callBar.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('sel',i===CL.i&&mode!=='touch'))}
+callBar.innerHTML=`<p>Pick a call, or tap an enemy or the ground to mark it</p>`+MENU_CALLS.map((c,i)=>`<button data-c="${c}" style="--c:${CALLS[c].c}"><i>${i+1}</i>${CALLS[c].t}</button>`).join('');
+callBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();callShow(!CL.open)};
+callBar.onpointerdown=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;e.preventDefault();makeCall(+b.dataset.c);callShow(false)};
+// while the choices are open, a tap on the view marks that place and does nothing else
+$('app').addEventListener('pointerdown',e=>{if(!CL.open||!['view','gl','hud'].includes(e.target.id))return;e.stopPropagation();e.preventDefault();
+  const r=view.getBoundingClientRect(),X=(e.clientX-r.left)/r.width*2-1,Y=1-(e.clientY-r.top)/r.height*2,f=foeAt(X,Y,.25);
+  makeCall(f?1:0,{f,p:f?null:groundAt(X,Y)});callShow(false)},true);
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!callsOn())return;const k=e.code;
+  if(k==='KeyN'){e.preventDefault();e.stopImmediatePropagation();callShow(!CL.open);return}
+  if(!CL.open)return;
+  const n=/^(Digit|Numpad)([1-6])$/.exec(k);
+  if(n){e.preventDefault();e.stopImmediatePropagation();makeCall(MENU_CALLS[n[2]-1]);callShow(false)}
+  else if(k==='Escape'){e.preventDefault();e.stopImmediatePropagation();callShow(false)}},true);
+/* a controller: the map button opens the calls (there is no map in a shared mission), the d-pad picks, A sends and B closes.
+   Returns the buttons the game may still see */
+function callPad(b){const m=opt.map,now=i=>b(i),hit=i=>b(i)&&!gpWas[i]&&!CL.latch[i];
+  for(const i in CL.latch)if(CL.latch[i]&&!now(+i))CL.latch[i]=0;
+  if(callsOn()&&!M.K.open){
+    if(!CL.open){if(hit(m.map)){callShow(true);CL.latch[m.map]=1}}
+    else{const step=hit(15)?1:hit(14)?-1:hit(13)?3:hit(12)?-3:0;if(step){CL.i=(CL.i+step+6)%6;CL.t=10;callMarkSel();snd.click()}
+      if(hit(0)){makeCall(MENU_CALLS[CL.i]);callShow(false);CL.latch[0]=1}else if(hit(1)||hit(m.map)){callShow(false);CL.latch[1]=CL.latch[m.map]=1}
+      for(const i of[0,1,12,13,14,15])if(now(i))CL.latch[i]=1}}
+  return i=>!CL.latch[i]&&!(CL.open&&[0,1,12,13,14,15].includes(i))&&b(i)}
+
+/* ---------- every frame ---------- */
+function callStep(dt){
+  callBtn.hidden=!callsOn();
+  if(CL.open&&(!callsOn()||(CL.t-=dt)<=0))callShow(false);
+  for(let i=0;i<4;i++){const m=CL.marks[i];if(m&&((m.left-=dt)<=0||!co.on||!markAt(m)))CL.marks[i]=null}}
+{const up0=coUpdate;coUpdate=function(dt){up0(dt);callStep(dt)}}
+{const stop0=coStop;coStop=function(){stop0();CL.marks=[];CL.log=[];CL.seen=[[],[],[],[]];CL.open=false;callBar.hidden=callBtn.hidden=true}}
+
+/* ---------- drawn on the screen and the radar ---------- */
+// a flag over a place, or an arrow at the side it is on
+function pinMark(x,X,Y,z,text,c,seat,prog,slot){
+  const s=proj(V(X,Y,z)),d=hypot(X-P.x,z-P.z),fs=textPx(Hh<430||WW<500?14:17);x.shadowBlur=4;x.font=`800 ${fs}px "Saira Condensed",sans-serif`;
+  const t=`${text} · ${nm(d)} m`,w=x.measureText(t).width/2+6;
+  if(s.f&&s.x>20&&s.x<WW-20&&s.y<Hh-20){const y=max(110,s.y);x.strokeStyle=x.fillStyle=c;x.lineWidth=3;x.beginPath();x.moveTo(s.x,y);x.lineTo(s.x,y-18);x.stroke();markShape(x,s.x,y-28,seat,10);
+    if(prog>0){x.strokeStyle='#8fe39a';x.lineWidth=5;x.beginPath();x.arc(s.x,y-28,17,-PI/2,-PI/2+prog*2*PI);x.stroke()}
+    x.textAlign='center';x.fillStyle=c;x.fillText(t,clamp(s.x,w,WW-w),y-46)}
+  else{const a=wrap(atan2(-(X-P.x),-(z-P.z))-(P.h+P.tw)),left=a>0,y=Hh*.5-70-slot*24;x.textAlign=left?'left':'right';x.fillStyle=c;x.fillText(left?'◀ '+t:t+' ▶',left?10:WW-10,y);x.textAlign='center'}}
+{const tags0=drawTags;drawTags=function(x,ty){tags0(x,ty);if(!co.on||state==='menu')return;let n=0;
+  CL.marks.forEach((m,i)=>{const a=m&&markAt(m);if(!a||i===co.id&&CALLS[m.c].me)return;pinMark(x,a.x,a.y+a.h,a.z,`${i===co.id?'You':seatName(i)}: ${CALLS[m.c].t}`,CALLS[m.c].c,i,0,n++)});}}
+{const con0=drawCon;drawCon=function(){con0();if(!co.on)return;const c=$('radar'),x=c.getContext('2d'),r=c.width/2,k=r/420,y=P.h+P.tw;
+  const at=(X,Z)=>{const a=X-P.x,d=Z-P.z;let u=(a*cos(y)-d*sin(y))*k,v=(a*sin(y)+d*cos(y))*k;const l=hypot(u,v);if(l>r*.86){u*=r*.86/l;v*=r*.86/l}return[r+u,r+v]};
+  for(const m of CL.marks){const a=m&&markAt(m);if(!a)continue;const[u,v]=at(a.x,a.z);x.strokeStyle=CALLS[m.c].c;x.lineWidth=2*dpr;x.beginPath();x.arc(u,v,(6+2*sin(time*8))*dpr,0,7);x.stroke()}}}
+/* ===== getting a downed friend back up =====
+   Only while playing together.
+   Stand by their wreck and hold the button for three seconds. The host keeps score; waiting for a new mech still works as before.
+   Not in Team deathmatch: the wait there is five seconds and going down has already counted for the other side. */
+const UPHOLD=3,REACH=18;
+const rescueBtn=$('rescueBtn');
+const TM={downs:[],near:null,hold:false,want:false,rs:-1,grace:[]};
+const canRescue=()=>co.on&&co.mode==='merc'&&!!M&&!M.loading&&M.md?.k!=='tdm';
+function downedNow(){const l=[],keep=id=>TM.downs.find(d=>d.seat===id)?.prog||0;
+  if(P.down>0)l.push({seat:0,x:P.x,z:P.z,left:P.down,prog:keep(0)});
+  for(const s of co.seats)if(s&&s.id&&s.human&&s.down>0&&s.ent)l.push({seat:s.id,x:s.ent.x,z:s.ent.z,left:s.down,prog:keep(s.id)});
+  return l}
+// a new mech where the old one fell, unless that is inside something
+const upSpot=(x,z)=>at_(x,z).some(b=>abs(b.x-x)<b.w+3&&abs(b.z-z)<b.d+3)?open_(x,z,10):[x,z];
+function riseHere(d){const[x,z]=upSpot(d.x,d.z),keep=M.base,at=P.h;makePlayer(x,z,at);for(const p of PARTS)P.hp[p]=P.mx[p]*(M.md?M.md.rs:min(.5,keep[p]));if(M.md)mdRefit();soot(P);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);
+  P.down=0;snd.jet();say('Back in the fight',2);TM.grace.push({e:P,t:2.5});P.god=1}
+function revive(d,by){
+  if(d.seat===0){if(!(P.down>0))return;riseHere(d)}
+  else{const s=co.seats[d.seat];if(!s||!s.ent||!(s.down>0))return;s.down=0;gone(s.ent);ents=ents.filter(e=>!e.rm);co.sent.delete('p'+s.id);const[x,z]=upSpot(d.x,d.z);coMake(s,x,z,M.md?M.md.rs:.5);s.ent.god=1;TM.grace.push({e:s.ent,t:2.5})}
+  coSend({k:'up',by,who:d.seat});gotUp(by,d.seat)}
+// on every device: count it, say it, and tell the pilot career if it was this player's doing
+function gotUp(by,who){if(!M)return;M.saves??=[0,0,0,0];if(by>=0&&by<4)M.saves[by]++;
+  const n=i=>i===co.id?'you':seatName(i);toast(by===co.id?`You got ${n(who)} back up`:`${seatName(by)} got ${n(who)} back up`);snd.cash();
+  if(by===co.id)window.slagEvent?.('rescue')}
+function rescueStep(dt){
+  for(const g of TM.grace)if((g.t-=dt)<=0)delete g.e.god;TM.grace=TM.grace.filter(g=>g.t>0);
+  const on=canRescue()&&state==='play';
+  if(!on){TM.downs=[];TM.near=null;TM.rs=-1;rescueBtn.hidden=true;return}
+  M.saves??=[0,0,0,0];
+  if(!co.guest)TM.downs=downedNow();
+  const me=!(P.down>0)&&!co.menu;
+  TM.near=me&&!P.air?TM.downs.filter(d=>d.seat!==co.id&&hypot(P.x-d.x,P.z-d.z)<REACH).sort((a,b)=>hypot(P.x-a.x,P.z-a.z)-hypot(P.x-b.x,P.z-b.z))[0]||null:null;
+  TM.rs=TM.near&&(TM.hold||TM.want)?TM.near.seat:-1;if(!TM.near)TM.hold=false;
+  if(!co.guest){
+    for(const d of TM.downs){let by=-1;
+      if(TM.rs===d.seat&&d.seat!==0)by=0;
+      for(const s of co.seats)if(s&&s.id&&s.id!==d.seat&&s.human&&s.rs===d.seat&&s.ent&&!s.ent.dead&&!s.ent.air&&hypot(s.ent.x-d.x,s.ent.z-d.z)<REACH+6)by=s.id;
+      d.prog=by<0?max(0,d.prog-dt):d.prog+dt/UPHOLD;
+      if(d.prog>=1)revive(d,by)}
+    TM.downs=TM.downs.filter(d=>d.prog<1)}
+  const mine=TM.downs.find(d=>d.seat===co.id);if(mine?.prog>0)say(`A teammate is getting you up: ${round(100*mine.prog)}%`,.2);
+  const d=TM.near;rescueBtn.hidden=!d;
+  if(d){const t=`Hold to get ${seatName(d.seat)} up${mode==='keys'?' (H)':mode==='pad'?` (hold ${bn(BN[opt.map.cam])})`:''}`;if(rescueBtn.textContent!==t)rescueBtn.textContent=t;rescueBtn.style.setProperty('--p',d.prog)}}
+rescueBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();TM.hold=true;try{rescueBtn.setPointerCapture(e.pointerId)}catch(x){}};
+rescueBtn.onpointerup=rescueBtn.onpointercancel=rescueBtn.onlostpointercapture=()=>TM.hold=false;rescueBtn.oncontextmenu=e=>e.preventDefault();
+// the repair button, H or the controller's repair hold also works beside a wreck, and then patches nothing
+{const fr0=fieldRepair;fieldRepair=function(dt,want){TM.want=want;if(TM.near){P.fix=0;return}fr0(dt,want)}}
+
+/* ---------- what travels with the host's picture ---------- */
+{const snap0=coSnap;coSnap=function(){const o=snap0();o.tm=[TM.downs.map(d=>[d.seat,r1(d.x),r1(d.z),r1(d.left),r3(d.prog)]),M.saves||[0,0,0,0]];return o}}
+{const app0=coApply;coApply=function(m){app0(m);const[l,sv]=Array.isArray(m.tm)?m.tm:[];
+  TM.downs=(Array.isArray(l)?l:[]).slice(0,4).map(a=>({seat:a[0]|0,x:num(a[1]),z:num(a[2]),left:num(a[3]),prog:num(a[4])}));
+  if(Array.isArray(sv))M.saves=[0,1,2,3].map(i=>clamp(num(sv[i])|0,0,999))}}
+{const fg0=coFromGuest;coFromGuest=function(s,m){s.rs=Number.isInteger(m.rs)&&m.rs>=0&&m.rs<4?m.rs:-1;fg0(s,m)}}
+
+{const msg0=coMsg;coMsg=function(from,m){if(m.k==='up'){if(from===0&&co.id!==0&&co.on&&M)gotUp(m.by|0,m.who|0);return}msg0(from,m)}}
+{const up0=coUpdate;coUpdate=function(dt){up0(dt);rescueStep(dt)}}
+{const stop0=coStop;coStop=function(){stop0();TM.downs=[];TM.near=null;TM.hold=TM.want=false;TM.rs=-1;TM.grace=[];rescueBtn.hidden=true;for(const s of co.seats)if(s)s.rs=-1}}
+{const tags0=drawTags;drawTags=function(x,ty){tags0(x,ty);if(!co.on||state==='menu')return;let n=4;
+  for(const d of TM.downs)if(d.seat!==co.id)pinMark(x,d.x,H(d.x,d.z)+6,d.z,`✚ ${seatName(d.seat)} down, ${Math.ceil(max(0,d.left))} s`,COL[d.seat],d.seat,d.prog,n++)}}
+{const con0=drawCon;drawCon=function(){con0();if(!co.on)return;const c=$('radar'),x=c.getContext('2d'),r=c.width/2,k=r/420,y=P.h+P.tw;
+  for(const d of TM.downs){if(d.seat===co.id)continue;const a=d.x-P.x,b=d.z-P.z;let u=(a*cos(y)-b*sin(y))*k,v=(a*sin(y)+b*cos(y))*k;const l=hypot(u,v);if(l>r*.86){u*=r*.86/l;v*=r*.86/l}u+=r;v+=r;
+    x.fillStyle=COL[d.seat];x.fillRect(u-5*dpr,v-1.6*dpr,10*dpr,3.2*dpr);x.fillRect(u-1.6*dpr,v-5*dpr,3.2*dpr,10*dpr)}}}
+/* ===== boss raid: the Auger =====
+   A walking drill rig, fought in three stages by one team of up to four (built for two to four; one can try).
+   1 break the four coolant drums at its hips, 2 knock out the two gun pods on its back, 3 the core is open: kill it.
+   It is a battle mode, so joining, coming back, rescues and paying work as they do there. The host moves and fires everything;
+   M.md.s.stage is the only thing the others need to be told beyond the usual picture. */
+MODES.auger={n:'Raid: The Auger',d:'A giant drill rig, in three stages. Bring friends. A win drops legendary gear.'};
+Object.assign(FO,{
+ auger:{n:'The Auger',veh:1,boss:1,hp:1800,v:4.2,r:200,w:[],val:300,ah:17,rad:15},
+ augdrum:{n:'Coolant drum',veh:1,hp:140,v:0,r:1,w:[],val:15,ah:3,rad:4.2},
+ augpod:{n:'Gun pod',veh:1,hp:240,v:0,r:1,w:[],val:20,ah:3,rad:4.6}});
+// where the drums and pods sit on the body: across, up, along (forward is minus)
+const AUG_DRUMS=[[-16,6,-10],[16,6,-10],[-16,6,11],[16,6,11]],AUG_PODS=[[-8,24,-2],[8,24,-2]];
+const SLAM_R=34;
+
+/* ---------- models: a few merged meshes each, so old iPads can draw it ---------- */
+VB.auger=()=>{const g=new THREE.Group(),K=kit(.09,1),nd=(p,x,y,z)=>{const n=new THREE.Group();n.position.set(x,y,z);p.add(n);return n},
+  pa=steel(0xb8862c),dk=steel(0x22262a,{metalness:.8}),sl=steel(0x8a9398,{metalness:.95}),rust=steel(0x6e3f2a),A=(n,m,G,...r)=>K.add(n,'ct',m,G,...r);
+ const B_=nd(g,0,15,0),drill=nd(B_,0,0,-17),lid=nd(B_,0,6,10),legs=[];
+ A(B_,pa,cb(18,9,26,1.6,.8,.85),0,1,0);A(B_,dk,cb(20,3,28,.8),0,-4,0);A(B_,rust,cb(14,4,14,1,.7),0,7,-4);A(B_,dk,cb(12,6,4,.6),0,1,-14);
+ for(const s of[-1,1]){A(B_,dk,cy(2,2,14,'z'),s*8,7,4);A(B_,sl,cy(.9,1.1,8),s*7,9,11);A(B_,glow(0xffb040,3),cy(.7,.7,.3),s*7,13.2,11);A(B_,glow(0xff5020,4),cb(2.4,.8,.3,.1),s*4.5,3.5,-13.2);for(let i=0;i<5;i++)A(B_,dk,cb(.6,4,2,.2),s*9.3,1,-8+i*4)}
+ // the drill: a long cone with blades, so you can see it turn
+ A(drill,sl,cy(6.4,.3,15,'z',10),0,0,-5);A(drill,dk,cy(7,7,2,'z',10),0,0,2);for(let i=0;i<6;i++){const a=i*PI/3;A(drill,rust,cb(1,2,11,.2),cos(a)*3.6,sin(a)*3.6,-3,0,0,a)}
+ // the core, under a lid that blows off for the last stage
+ A(B_,glow(0x40ffe0,3.6),cy(3.6,3.6,4,'y',20),0,5,10);A(B_,dk,cy(4.6,5,2,'y',20),0,4,10);A(lid,pa,cb(11,5,11,1.4,.65),0,1,0);A(lid,dk,cb(8,.8,8,.3),0,3.8,0);
+ for(const s of[-1,1])for(const z of[-10,1,12]){const h=nd(g,s*10,12,z);A(h,dk,cy(1.8,1.8,3,'x'),0,0,0);A(h,pa,cb(11,2.6,3,.7),s*5.5,2.5,0,0,0,s*.42);A(h,dk,cy(1.5,1.5,3.6,'z'),s*10.5,4.8,0);A(h,rust,cb(2.4,17,2.8,.5,.6),s*13,-3.4,0,0,0,s*.3);A(h,dk,cb(4.4,1.4,4.4,.4,.7),s*15.6,-11.6,0);legs.push({h,s,z})}
+ return{g,B_,drill,lid,legs,M:K.done()}};
+VB.augdrum=()=>{const g=new THREE.Group(),K=kit(undefined,1),dk=steel(0x22262a,{metalness:.8}),pa=steel(0x2e7a86),A=(m,G,...r)=>K.add(g,'ct',m,G,...r);
+ A(pa,cy(3,3,7,'y',14),0,3,0);A(glow(0x60e8ff,4),cy(3.2,3.2,1.4,'y',14),0,3,0);for(const y of[-.6,6.6])A(dk,cy(3.4,3.4,.8,'y',14),0,y,0);return{g,M:K.done()}};
+VB.augpod=()=>{const g=new THREE.Group(),K=kit(undefined,1),dk=steel(0x22262a,{metalness:.8}),pa=steel(0x9a2c22),sl=steel(0x8a9398,{metalness:.95}),A=(m,G,...r)=>K.add(g,'ct',m,G,...r);
+ A(dk,cy(2.6,3.2,2,'y',14),0,0,0);A(pa,cb(6,4,6,1,.75),0,3,0);for(const s of[-1,1]){A(sl,cy(.55,.65,7,'z'),s*1.6,3,-5.5);A(glow(0xffa040,3),cy(.45,.45,.2,'z'),s*1.6,3,-9.1)}A(glow(0xff2010,5),cb(2.4,.6,.2,.1),0,4.6,-3);return{g,M:K.done()}};
+
+/* ---------- the fight ---------- */
+const raidArena=()=>({flats:[[0,0,250],[0,210,70]],town:[...TOWNS.lone(-150,70),...TOWNS.lone(150,40),...TOWNS.camp(160,-120),...TOWNS.camp(-160,-110),[-95,120,16,12,16,'tank'],[100,130,16,12,16,'tank']],start:[0,210]});
+// bigger with more players and more help: close to twice as tough for two, three times for four
+const raidK=()=>(1+.7*(mdN()-1)+.08*co.w+.05*co.q)/coArm();
+const raidParts=ty=>ents.filter(e=>e.type===ty),raidLive=ty=>raidParts(ty).filter(e=>!e.dead);
+const augOff=(b,[x,y,z])=>[b.x+x*cos(b.h)+z*sin(b.h),b.y+y,b.z-x*sin(b.h)+z*cos(b.h)];
+function raidPiece(kind,x,z){const e=spawn(kind,x,z,{k:raidK()});e.raid=1;return e}
+function raidMount(list,offs){const b=M.md.boss;list.forEach((e,i)=>{if(!e||e.dead)return;[e.x,e.y,e.z]=augOff(b,offs[i]);e.h=b.h;place(e)})}
+const raidTargets=()=>players().concat(wings());
+const nearest=(o,l)=>l.reduce((a,t)=>!a||hypot(t.x-o.x,t.z-o.z)<hypot(a.x-o.x,a.z-o.z)?t:a,null);
+const aimAt=(from,t,spread)=>apt(t).add(rv(spread)).sub(from).normalize();
+// a stage won: armor patched, and on every device the racks are filled (see raidStep)
+function raidPatch(){for(const e of[P,...ents.filter(e=>e.net!=null)]){if(e.dead||e===P&&P.down>0)continue;for(const p of PARTS)if(e.hp[p]>0)e.hp[p]=min(e.mx[p],e.hp[p]+e.mx[p]*.3);soot(e)}}
+function raidAdds(n){const room=min(1+mdN(),5-(tier>1?2:0))-mdFoes().length;if(room<=0)return;const b=M.md.boss;
+ drop(Array.from({length:min(n,room)},()=>pick(['scout','scout','line',...(M.D>1?['tank']:[])])),b.x,b.z,110)}
+// the ground slam and the drill charge are both shown first, on the ground, long enough to get out or jump
+function raidSlam(){const b=M.md.boss;warn(V(b.x,0,b.z),SLAM_R,1.7);M.md.slam=1.7;radio('Marsh',pick(['It is going to slam! Get clear or jump!','Jump, now!','Back off, it is winding up.']))}
+function raidHitRound(x,z,R,d){for(const t of raidTargets()){if(t.air||hypot(t.x-x,t.z-z)>R+(t===P?0:t.r||0)*.3)continue;strike(t,M.md.boss,d*df().dmg)}
+ for(let i=0;i<22;i++)puff(V(x+rnd(-R,R),H(x,z)+rnd(1,5),z+rnd(-R,R)),{c:B.dust,a:.55,s:5,e:18,l:rnd(1.2,2.2),v:rv(12,3)});ring(V(x,H(x,z)+1,z),R);snd.boom(V(x,H(x,z),z),1.2)}
+const raidK_={
+ map:raidArena,
+ begin(){Object.assign(M.md.s,{stage:1,done:0})},
+ after(){if(!mdHost())return;const b=M.md.boss=raidPiece('auger',0,-90);b.h=PI;b.god=1;M.md.drums=AUG_DRUMS.map(()=>raidPiece('augdrum',0,-90));M.md.pods=[];raidMount(M.md.drums,AUG_DRUMS);Object.assign(M.md,{gun:4,lob:7,slamT:14,adds:30,charge:9,slam:0,rush:null})},
+ tick(dt){const md=M.md,s=md.s,b=md.boss;mdClean(5);if(!b)return;
+  if(b.dead){if(!md.over){md.over=1;s.done=3;for(const e of mdFoes())harm(e,'ct',9999,P);for(let i=0;i<10;i++)blast(apt(b).add(rv(20)),4.5);ring(V(b.x,b.y+2,b.z),130);radio('Marsh','It is down! The Auger is down!');win()}return}
+  // stages
+  if(s.stage===1&&md.drums.every(e=>e.dead)){s.stage=2;s.done=1;md.pods=AUG_PODS.map(()=>raidPiece('augpod',b.x,b.z));raidMount(md.pods,AUG_PODS);raidPatch();raidAdds(mdN()+1);md.slamT=8;radio('Marsh','The drums are gone. Now it is putting up guns. Take out both pods.')}
+  else if(s.stage===2&&md.pods.every(e=>e.dead)){s.stage=3;s.done=2;delete b.god;raidPatch();raidAdds(mdN());md.charge=6;radio('Marsh','The core is open! Hit it with everything you have.')}
+  const l=raidTargets(),t=nearest(b,players())||{x:0,z:0,y:0,h:0,v:0,ah:8,none:1},stage=s.stage;
+  // walking: after whoever is nearest, or in a rush at a marked spot
+  let v=b.K.v*(stage===3?1.35:1),tx=t.x,tz=t.z;
+  if(md.rush){md.rush.t-=dt;if(md.rush.t<=0){tx=md.rush.x;tz=md.rush.z;v=30;if(hypot(tx-b.x,tz-b.z)<12||md.rush.t<-3){raidHitRound(b.x,b.z,22,30);md.rush=null}}else v=0}
+  else if(md.slam>0||hypot(tx-b.x,tz-b.z)<30)v=0;
+  if(md.rush||!t.none){const want=atan2(b.x-tx,b.z-tz),turn=md.rush?2:.45;b.h=wrap(b.h+clamp(wrap(want-b.h),-turn*dt,turn*dt))}
+  b.v+=clamp(v-b.v,-30*dt,16*dt);b.x-=sin(b.h)*b.v*dt;b.z-=cos(b.h)*b.v*dt;const R=hypot(b.x,b.z);if(R>230){b.x*=230/R;b.z*=230/R}b.y+=(H(b.x,b.z)-b.y)*min(1,dt*3);place(b);
+  raidMount(md.drums,AUG_DRUMS);raidMount(md.pods,AUG_PODS);
+  // nothing walks through it
+  for(const e of ents){if(e.raid||e.dead||e.type!=='mech'||e.net!=null)continue;const d=hypot(e.x-b.x,e.z-b.z);if(d<b.r+e.r&&d>.1){e.x=b.x+(e.x-b.x)/d*(b.r+e.r);e.z=b.z+(e.z-b.z)/d*(b.r+e.r)}}
+  if(!(P.down>0)){const d=hypot(P.x-b.x,P.z-b.z);if(d<b.r+5&&d>.1&&P.y<b.y+22){P.x=b.x+(P.x-b.x)/d*(b.r+5);P.z=b.z+(P.z-b.z)/d*(b.r+5)}}
+  if(!l.length)return;
+  // the gun at the drill's side, in bursts, at anyone
+  if((md.gun-=dt)<=0){md.burst??=0;if(!md.burst){md.aim=pick(l);md.burst=10}md.gun=--md.burst?.14:max(2,4.2-mdN()*.4)/(stage===3?1.3:1);const a=md.aim;if(a&&!a.dead){const from=V(...augOff(b,[md.burst%2?-6:6,6,-15]));snd.shot('rotary',b);shell(from,aimAt(from,a,7),b,W.rotary,W.rotary.dmg*.8*df().dmg)}}
+  // mortar shots, one at every player, each marked on the ground
+  if((md.lob-=dt)<=0){md.lob=stage===1?11:9;for(const p of players()){const to=V(p.x+rnd(-6,6),0,p.z+rnd(-6,6));to.y=H(to.x,to.z);const T_=lob(V(...augOff(b,[0,20,8])),to,b,W.siege,26*df().dmg);warn(to,W.siege.splash,T_)}}
+  // the pods fire missiles for as long as they stand
+  if(stage===2)for(const q of md.pods){if(q.dead||(q.cd=(q.cd??rnd(2,5))-dt)>0)continue;q.cd=rnd(6,8);const a=pick(l);for(let k=0;k<5;k++)missile(V(q.x,q.y+5,q.z),fwd(b.h+rnd(-.5,.5),rnd(.5,.9)),q,a,W.seeker,k*.09,W.seeker.dmg*.8*df().dmg);if(a===P)say('Incoming missiles',1.5)}
+  if(md.slam>0){md.slam-=dt;if(md.slam<=0)raidHitRound(b.x,b.z,SLAM_R,34)}
+  else if((md.slamT-=dt)<=0&&!md.rush&&players().some(p=>hypot(p.x-b.x,p.z-b.z)<SLAM_R+25)){md.slamT=stage===3?10:15;raidSlam()}
+  if(stage===3&&!md.rush&&md.slam<=0&&(md.charge-=dt)<=0){md.charge=13;const a=pick(players());if(a){md.rush={x:a.x,z:a.z,t:1.5};warn(V(a.x,0,a.z),22,1.5);radio('Marsh','It is charging the marked spot. Move!')}}
+  if(stage>1&&(md.adds-=dt)<=0){md.adds=34;raidAdds(mdN())}
+  M.mark=null;const left=stage===1?`Break the coolant drums: ${4-md.drums.filter(e=>!e.dead).length} of 4`:stage===2?`Knock out the gun pods: ${2-md.pods.filter(e=>!e.dead).length} of 2`:'Destroy the core';M.obj=`Stage ${stage} of 3. ${left}`}};
+KM.m_auger={n:MODES.auger.n,d:MODES.auger.d,mode:'auger',raid:true,base:0,map:raidArena,brief:'That is the Auger. Its armor will not take a scratch. Break the coolant drums at its legs first.',
+ begin(){mdStart('auger');raidK_.begin()},after(){raidK_.after();mdAfter();M.md.home=[0,200];P.h=0},tick:dt=>raidK_.tick(dt)};
+// the rig's own pieces are moved by the fight above, not by the usual enemy pilots
+{const step0=stepEnt;stepEnt=function(e,dt){if(e.raid&&!e.dead){if(e.sh)stepShield(e,dt);return}step0(e,dt)}}
+// friendly guns leave armor alone while there is something that can be hurt
+{const choose0=choose;choose=function(e){if(e.team===0&&M?.K?.raid){const b=nearest(e,foes().filter(f=>!f.god));if(b)return b}return choose0(e)}}
+// counted on every device, for the pilot career
+{const fin0=finish;finish=function(ok,text){const was=state;fin0(ok,text);if(was==='play'&&ok&&M?.K?.raid)window.slagEvent?.('raidwin',{key:M.md.k,players:co.on?co.n:1})}}
+
+/* ---------- on every device, every frame: legs, drill, the lid, and the supply drop between stages ---------- */
+function raidStep(dt){const md=M?.md;if(!M?.K?.raid||M.loading||state!=='play')return;const s=md.s;app.classList.add('raid');
+ if(md.seen!==s.stage){if(md.seen){P.flush=min(3+P.st.flush,P.flush+1);for(const k of SL)P.ammo[k]=round((W[P.load[k]]?.ammo||0)*P.st.ammo);snd.cash();toast('Supply drop: racks filled, armor patched')}md.seen=s.stage}
+ for(const e of ents){if(e.type==='augdrum'||e.type==='augpod'){if(e.dead)e.m.g.visible=false;continue}if(e.type!=='auger')continue;const m=e.m;
+  m.lid.visible=s.stage<3&&!e.dead;if(e.dead){m.B_.position.y=max(8,m.B_.position.y-dt*5);m.B_.rotation.z=min(.2,m.B_.rotation.z+dt*.06);continue}
+  const moved=hypot(e.x-(e.lx??e.x),e.z-(e.lz??e.z)),o=e.walk||0;e.lx=e.x;e.lz=e.z;e.walk=o+moved*.28;
+  m.drill.rotation.z+=dt*(md.slam>0?14:s.stage===3?9:4);
+  m.legs.forEach((l,i)=>{const a=e.walk+(i%2?PI:0),k=min(1,moved/dt/3);l.h.rotation.y=cos(a)*.22*k;l.h.rotation.z=l.s*max(0,sin(a))*.16*k});
+  m.B_.position.y=15+abs(sin(e.walk))*.5;
+  if((o/PI|0)!==(e.walk/PI|0)){const q=hypot(e.x-P.x,e.z-P.z);snd.boom(e,.4);if(!calm&&q<150)shake=min(1.4,shake+30/max(40,q))}}}
+{const clear0=clearWorld;clearWorld=function(){app.classList.remove('raid');clear0()}}
+{const md0=mdStep;mdStep=function(dt){md0(dt);raidStep(dt)}}
+// its name and how much of this stage is left, across the top
+{const tags0=drawTags;drawTags=function(x,ty){tags0(x,ty);if(!M?.K?.raid)return;const st=M.md.s.stage,ty_=['augdrum','augpod','auger'][st-1],l=raidParts(ty_);if(!l.length)return;
+ const have=l.reduce((a,e)=>a+(e.dead?0:max(0,e.hp.ct)),0),all=l.reduce((a,e)=>a+e.mx.ct,0),w=min(340,WW*.42),y=ty+(co.on?84:58);
+ x.shadowBlur=4;x.textAlign='center';x.fillStyle='#ffd27a';x.font='800 16px "Saira Condensed",sans-serif';x.fillText(`THE AUGER · ${['coolant drums','gun pods','core'][st-1]}`,WW/2,y);healthBar(x,WW/2,y+5,w,7,have/all,'#ffb050')}}
+/* ===== the weekly challenge =====
+   One mission a week, worked out from the date, so every device gets the same one with no server: the same ground, the same
+   loaner mech, the same enemies from the same sides, and one twist. Nobody's own gear counts, so a child's score compares
+   fairly with a grown-up's. It is played alone. It costs no repairs; the first win of each week pays. */
+const WEEK_TWISTS=[
+ {k:'thin',n:'Glass armor',d:'Your armor and theirs is half as thick.'},
+ {k:'moon',n:'Low gravity',d:'Your jets hardly ever run dry.'},
+ {k:'furnace',n:'Furnace',d:'Your mech cools slowly. Pick your shots.'},
+ {k:'swarm',n:'Swarm',d:'Twice as many of them, each one lighter.'},
+ {k:'giants',n:'Giants',d:'Fewer of them, but huge and tough.'},
+ {k:'night',n:'Night raid',d:'No sun. Trust the radar.'},
+ {k:'lean',n:'Short rations',d:'Half the ammunition and no repair kits.'},
+ {k:'shields',n:'Shield wall',d:'Every one of them carries a shield. Change weapons.'}];
+const LOANERS=[
+ {ch:'whippet',load:{la:'pulse',ra:'rotary',rt:'seeker',sh:'flak'}},
+ {ch:'slag',load:{la:'laser',ra:'cannon',rt:'seeker',sh:'plate'}},
+ {ch:'foundry',load:{la:'arc',ra:'rail',rt:'swarm',sh:'prism'}},
+ {ch:'slag',load:{la:'pulse',ra:'rotary',rt:'breaker',sh:'plate'}}];
+const WEEK_NAMES=['Cold Iron','Long Odds','Last Orders','Salt Debt','Red Ledger','Night Shift','Hard Bargain','Dry Well','Loose Rivet','Thin Margin','Broken Compass','Paid in Full'];
+// weeks start on Monday, by the date on the device
+const weekNo=(d=new Date())=>window.slagWeek??floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,5))/6048e5);
+const weekDate=w=>new Date(Date.UTC(2026,0,5)+w*6048e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+// everything about a week, from its number alone
+function weekPlan(w){
+ const R=rng((w+1000)*48611+7),of=l=>l[floor(R()*l.length)];for(let i=0;i<8;i++)R();
+ const tw=WEEK_TWISTS[((w%8)+8)%8],loan=of(LOANERS),b=of(['rust','salt','frost','cinder']),name=of(WEEK_NAMES),seed=1+floor(R()*9000);
+ const spots=[[-120,60],[125,40],[-90,-120],[100,-110],[0,-60]].map(([x,z])=>[x+round((R()-.5)*50),z+round((R()-.5)*50),R()<.5?'lone':'camp']);
+ const pools=[['scout','scout','line'],['scout','line','line','rain'],['line','tank','scout','rain'],['line','heavy','rain','tank','heli'],['line','heavy','rain']],sizes=[3,4,4,4,2];
+ const waves=pools.map((pool,n)=>{let size=sizes[n];if(tw.k==='swarm')size*=2;if(tw.k==='giants')size=max(1,size-2);const side=R()*PI*2;
+   const l=Array.from({length:size},(_,i)=>({k:of(pool),a:side+(i-size/2)*.16+(R()-.5)*.1,d:200+R()*60,sh:of(['flak','plate','prism'])}));
+   if(n===4)l.unshift({k:'ace',a:side,d:240,sh:of(['flak','plate','prism'])});return l});
+ return{w,tw,loan,b,name,seed,spots,waves}}
+const loanerMech=W_=>({ch:W_.ch,load:{...W_.load},pt:{},hp:Object.fromEntries(PARTS.map(p=>[p,1])),arm:3,sink:6,jet:1,bin:2,kills:0,nm:'Loaner',paint:{p:'#c9a227',a:'#22262a',pat:'plain',num:String(weekNo()%100),em:'none'}});
+
+/* ---------- the save: this week's best ---------- */
+const weekSave=()=>{const g=SV.merc,w=weekNo();if(g.weekly?.w!==w)g.weekly={w,best:0,secs:0,tries:0,won:0};return g.weekly};
+{const norm0=norm;norm=function(s,k){s.weekly??={w:-1,best:0,secs:0,tries:0,won:0};return norm0(s,k)}}
+for(const k in SV)SV[k]&&(SV[k].weekly??={w:-1,best:0,secs:0,tries:0,won:0});
+
+/* ---------- the mission ---------- */
+const weekArena=P_=>({flats:[[0,0,240],[0,200,60]],town:P_.spots.flatMap(([x,z,t])=>TOWNS[t](x,z)),start:[0,200]});
+function weekWave(n){const q=M.week;for(const f of q.waves[n]){const x=sin(f.a)*f.d,z=cos(f.a)*f.d,R=hypot(x,z),k=R>RIM-60?(RIM-60)/R:1,big=q.tw.k==='giants';
+  const e=spawn(f.k,x*k,z*k,{sh:0,w:FO[f.k].veh?undefined:FO[f.k].w,k:(f.k==='ace'?.7:.85)*(q.tw.k==='thin'?.5:q.tw.k==='swarm'?.55:big?1.9:1)});
+  if(e.type==='mech'&&(q.tw.k==='shields'||f.k==='ace')){if(e.sh?.m)scene.remove(e.sh.m);giveShield(e,f.sh,(f.k==='ace'?75:38)*sqrt(e.K.k))}
+  if(big){e.m.g.scale.multiplyScalar(1.35);e.r*=1.35;e.ah*=1.35}}}
+KM.m_weekly={n:'Weekly challenge',d:'',mode:'weekly',base:0,map:()=>weekArena(M.week),brief:'One run, one mech, same for everybody. Make it count.',
+ begin(){mdStart('weekly');Object.assign(M.md.s,{wave:0,next:4})},
+ after(){mdAfter();const t=M.week.tw.k;
+  if(t==='thin')for(const p of PARTS)P.hp[p]=P.mx[p]=P.mx[p]*.5;
+  if(t==='moon')P.st={...P.st,fuel:P.st.fuel*4},P.fuel=P.st.fuel;
+  if(t==='furnace')P.st={...P.st,cool:P.st.cool*.55};
+  if(t==='lean'){for(const s of SL)P.ammo[s]=round(P.ammo[s]/2);P.kits=0}},
+ tick(dt){const s=M.md.s,n=M.week.waves.length;if(P.down>0)return lose('Your loaner went down.');mdClean(6);
+  const up=foes().filter(e=>e.type!=='turret').length;M.mark=null;
+  if(!up){if(s.wave>=n){s.done=n;return win()}if((s.next-=dt)<=0){weekWave(s.wave);s.wave++;s.next=5;radio('Marsh',s.wave===n?'Last wave, and they brought their best.':pick(['Here they come.','Next lot, incoming.','More on the radar.']))}}
+  M.obj=`${M.week.tw.n}. Wave ${max(1,s.wave)} of ${n}${up?`, ${up} left`:''}. ${mdClock(M.t)}`}};
+function weekStart(){const q=weekPlan(weekNo()),loan=loanerMech(q.loan),c={k:'m_weekly',b:q.b,D:2,s:q.seed,c:CLIENT[0],pay:0},K=KM.m_weekly;gm='merc';G=SV.merc;
+ const w_=weekSave();w_.tries++;persist();
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D:2,loading:true};
+ const run=()=>{M={week:q};const w=K.map();w.b=c.b;w.seed=c.s;w.el=q.tw.k==='night'?-.14:w.el;loadWorld(w);M={c,K,D:2,w,week:q,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,i0:0,obj:'',base:{...loan.hp},mech:loan,ord:0};
+  co.w=co.q=0;makePlayer(...w.start,0,loan);lock=0;zoom=false;hurt=0;K.begin();K.after();state='play';$('load').hidden=true;layout();say(`${q.name}: ${q.tw.n}`,3);radio('Marsh',K.brief)};
+ if(window.__sync)run();else setTimeout(run,60)}
+// score: a hundred for every kill, and after a win: speed, armor left and aim
+function weekScore(ok,kills,secs,armor,acc){return kills*100+(ok?2000+max(0,600-round(secs))*5+round(armor*1000)+acc*5:0)}
+{const settle0=mdSettle;mdSettle=function(){if(M.md.k!=='weekly')return settle0();
+ const[ok,text]=M.res,q=M.week,w_=weekSave(),acc=M.shot?min(100,round(100*M.hit/M.shot)):0,armor=PARTS.reduce((a,p)=>a+max(0,P.hp[p]),0)/PARTS.reduce((a,p)=>a+P.mx[p],0);
+ const score=weekScore(ok,M.kills,M.t,ok?armor:0,acc),better=score>w_.best,first=ok&&!w_.won,lines=[];
+ if(better){w_.best=score;w_.secs=ok?round(M.t):0}
+ G.kills+=M.kills;
+ if(first){w_.won=1;lines.push(['Weekly prize',400]);G.cr+=400;(M.loot??=[]).push(rollItem(2));window.slagEvent?.('weekly',{week:q.w})}
+ const found=collectLoot(ok);
+ RES={ok,md:'weekly',week:q.w,co:0,story:null,title:ok?'Challenge cleared':'Challenge lost',text:`Score ${score.toLocaleString('en-US')}${better?', your best this week':`. Your best this week is ${w_.best.toLocaleString('en-US')}`}. ${ok?`Cleared in ${mdClock(M.t)} with ${round(armor*100)}% armor left.`:text+' Try as often as you like.'}`,lines,salv:[],left:0,found};
+ persist();toHangar('result')}}
+
+/* ---------- the screen ---------- */
+SCR.weekly=()=>{const q=weekPlan(weekNo()),w_=weekSave(),L=q.loan.load;return`<header><h2>Weekly challenge</h2><strong>Week of ${weekDate(q.w)}</strong></header><p class="note">The same mission for everyone this week. It changes on Monday.</p><div class="mech"><div><b>${q.name}: ${q.tw.n}</b><span>${q.tw.d}</span><span>Five waves on ${BIO[q.b].n}, then their ace.</span></div><div><b>Loaner ${CH[q.loan.ch].n}</b><span>${[W[L.la].n,W[L.ra].n,W[L.rt].n,SH[L.sh].n].join(', ')}</span><span>Your own garage stays at home. No repair bill.</span></div></div>
+<p>${w_.tries?`Your best this week: <b>${w_.best.toLocaleString('en-US')}</b>${w_.won?` in ${mdClock(w_.secs)}`:', not cleared yet'}.`:'You have not tried it yet.'} ${w_.won?'Prize collected.':`First win this week pays ${kcr(400)} and a very rare find.`}</p><div class="big">${btn('weekgo',w_.tries?'Try again':'Start','hot')}</div><div class="row2">${btn('scr:title','Main menu')}</div>`};
+ACT.weekgo=()=>{if(!co.room)weekStart()};
+// offered first among the battle modes; a team that is playing together does its own thing
+{const list=SCR.modes;SCR.modes=()=>{const h=list();if(co.room)return h;const q=weekPlan(weekNo()),w_=weekSave();
+ return h.replace('<div class="list">',`<div class="list"><button data-a="scr:weekly" class="job"><b>Weekly challenge</b><span>${q.name}: ${q.tw.n}. ${w_.tries?`Your best: ${w_.best.toLocaleString('en-US')}`:'New this week. Same for everyone.'}</span></button>`)}}
+{const res0=SCR.result;SCR.result=()=>{const h=res0.call(SCR);return RES.md==='weekly'?h.replace(/<p class="note">Nothing usable[^<]*<\/p>/,'').replace(btn('scr:modes','Battle modes','hot'),btn('scr:weekly','Weekly challenge','hot')):h}}
 /* ===== cockpit, HUD, camera and the main loop ===== */
 let WW=1,Hh=1,dpr=1,q=1,show=null,dollR=0;const hud=$('hud'),hx=hud.getContext('2d');
 $('menuBtn').onclick=()=>pause();$('dockBtn').onclick=()=>dock();$('mapBtn').onclick=()=>openMap();$('camBtn').onclick=()=>camSwap();
@@ -4286,7 +4839,7 @@ const INK='#fff4e4',HOT='#ff5a3a',CY='#7ff5e4';
 const proj=p=>{const d=p.clone().sub(cam.position).dot(cam.getWorldDirection(V())),v=p.project(cam);return{x:(v.x+1)/2*WW,y:(1-v.y)/2*Hh,f:d>0}};
 const DOLL={hd:[.42,0,.16,.14],ct:[.38,.16,.24,.34],lt:[.2,.14,.16,.3],rt:[.64,.14,.16,.3],la:[.03,.18,.14,.42],ra:[.83,.18,.14,.42],ll:[.26,.54,.18,.44],rl:[.56,.54,.18,.44]};
 function doll(x,X,Y,s,hp,mx){for(const p of PARTS){const d=DOLL[p],k=hp[p]/mx[p];x.fillStyle=!(k>0)?'#10262a88':k>.66?'#a6e0d8':k>.33?'#ffc070':HOT;x.fillRect(X+d[0]*s,Y+d[1]*s,d[2]*s,d[3]*s);if(!(k>0)){x.strokeStyle=HOT;x.lineWidth=1;x.strokeRect(X+d[0]*s,Y+d[1]*s,d[2]*s,d[3]*s)}}}
-function drawHud(){const x=hx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,WW,Hh);if(state=='menu'||state=='photo'||cineOn())return;const cx=WW/2,cy=Hh/2;x.lineWidth=2;x.strokeStyle=x.fillStyle=INK;x.font='700 15px "Saira Condensed",sans-serif';x.textAlign='center';x.shadowColor='#0a1a1d';x.shadowBlur=4;
+function drawHud(){const x=hx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,WW,Hh);if(state=='menu'||state=='photo'||cineOn())return;const cx=WW/2,cy=Hh/2;x.lineWidth=2;x.strokeStyle=x.fillStyle=INK;x.font=`700 ${textPx(15)}px "Saira Condensed",sans-serif`;x.textAlign='center';x.shadowColor='#0a1a1d';x.shadowBlur=4;
  const y=P.h+P.tw,deg=((-y*180/PI)%360+360)%360,span=70,tw=min(WW*.5,380),ty=max(14,Hh*.035);for(let a=Math.ceil((deg-span/2)/15)*15;a<=deg+span/2;a+=15){const X=cx+(a-deg)/span*tw,v=(a+360)%360;x.fillRect(X-1,ty,2,v%45?5:9);if(v%45==0)x.fillText(['N','NE','E','SE','S','SW','W','NW'][v/45],X,ty+24)}
  const mk=M.mark,tape=(b,c)=>{const d=clamp(wrap(-(b-y))*180/PI/span*tw,-tw/2-10,tw/2+10);x.fillStyle=c;x.beginPath();x.moveTo(cx+d,ty+1);x.lineTo(cx+d-6,ty-9);x.lineTo(cx+d+6,ty-9);x.fill()};if(mk)tape(atan2(-(mk.x-P.x),-(mk.z-P.z)),'#ffd27a');
  // direction of travel: a wedge around the reticle; straight up means you walk where you look
@@ -4301,10 +4854,10 @@ function drawHud(){const x=hx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,WW
  if(P.shT>0){x.save();x.translate(cx,cy);x.rotate(-P.shA);x.globalAlpha=P.shT;x.strokeStyle=TY[P.sh.ty].c;x.lineWidth=10;x.beginPath();x.arc(0,0,R+44,-PI/2-.55,-PI/2+.55);x.stroke();x.restore()}
  x.lineWidth=2;
  if(mk&&!(target&&hypot(target.x-mk.x,target.z-mk.z)<8)){const s=proj(V(mk.x,H(mk.x,mk.z)+13+(mk.y||0),mk.z)),d=hypot(mk.x-P.x,mk.z-P.z);x.fillStyle=x.strokeStyle='#ffd27a';if(s.f&&s.x>30&&s.x<WW-30){const Y=clamp(s.y,ty+(co.on?92:58),Hh-40);x.beginPath();x.moveTo(s.x,Y-10);x.lineTo(s.x+8,Y);x.lineTo(s.x,Y+10);x.lineTo(s.x-8,Y);x.closePath();x.fill();x.fillText(`${mk.n} ${d<1000?nm(d)+' m':(d/1000).toFixed(1)+' km'}`,s.x,Y-17)}else{const a=wrap(atan2(-(mk.x-P.x),-(mk.z-P.z))-y),S_=a>0?-1:1,X=cx+S_*(cx-max(30,WW*.09));x.beginPath();x.moveTo(X+S_*13,cy-44);x.lineTo(X,cy-54);x.lineTo(X,cy-34);x.fill();x.textAlign=S_>0?'right':'left';x.fillText(mk.n,X-S_*8,cy-39);x.textAlign='center'}}
- for(const sq of sqs){const d=hypot(sq.x-P.x,sq.z-P.z);if(!sq.n||d>300||d<14)continue;const s=proj(V(sq.x,sq.y+5.5,sq.z));if(!s.f||s.x<10||s.x>WW-10||s.y<ty+40||s.y>Hh-20)continue;x.fillStyle=sq.team?(teamed()?'#ff5a4a':'#ff8a60'):sqOwner(sq)!=null?COL[sqOwner(sq)]:(teamed()?'#6aa8ff':'#7ff5e4');for(let i=0;i<sq.n;i++)x.fillRect(s.x-sq.n*3+i*6,s.y-3,4,6);if(sq.k!='rifle')x.fillText(TRK[sq.k].n,s.x,s.y-8);squadTag(x,s,sq)}
+ for(const sq of sqs){const d=hypot(sq.x-P.x,sq.z-P.z);if(!sq.n||d>300||d<14)continue;const s=proj(V(sq.x,sq.y+5.5,sq.z));if(!s.f||s.x<10||s.x>WW-10||s.y<ty+40||s.y>Hh-20)continue;x.fillStyle=sq.team?(teamed()?'#ff5a4a':'#ff8a60'):sqOwner(sq)!=null?COL[sqOwner(sq)]:(teamed()?'#6aa8ff':'#7ff5e4');for(let i=0;i<sq.n;i++)if(opt.marks&&sq.team){const X=s.x-sq.n*4+i*8+2;x.beginPath();x.moveTo(X,s.y-5);x.lineTo(X+4,s.y);x.lineTo(X,s.y+5);x.lineTo(X-4,s.y);x.fill()}else x.fillRect(s.x-sq.n*3+i*6,s.y-3,4,6);if(sq.k!='rifle')x.fillText(TRK[sq.k].n,s.x,s.y-8);squadTag(x,s,sq)}
  for(const f of foes()){const T=f===target,d=hypot(f.x-P.x,f.z-P.z);if(d>520&&!T||f.wake&&d>330&&!T)continue;const s=proj(apt(f));
-  if(s.f&&s.x>0&&s.x<WW&&s.y>0&&s.y<Hh){const z=clamp((f.ah||7)*.95*Hh/(2*d*tan(cam.fov*PI/360)),9,Hh*.4),k=z*.38;x.strokeStyle=T?INK:teamed()?'#ff5a4ae0':'#fff4e466';x.lineWidth=teamed()&&!T?3:2;x.beginPath();for(const[a,b]of T?[[-1,-1],[1,-1],[1,1],[-1,1]]:[[0,-1]]){if(!T){x.moveTo(s.x-5,s.y-z-9);x.lineTo(s.x,s.y-z-3);x.lineTo(s.x+5,s.y-z-9)}else{x.moveTo(s.x+a*z,s.y+b*(z-k));x.lineTo(s.x+a*z,s.y+b*z);x.lineTo(s.x+a*(z-k),s.y+b*z)}}x.stroke();
-   if(T){x.fillStyle=INK;let Y=min(Hh-14,s.y+z+17);const ex=f.sh?26:0;let X=s.x;if(abs(X-cx)<74&&Y+ex>cy-30&&Y<cy+36){const u=s.y-z-12-ex;if(u>ty+44)Y=u;else{X=s.x+z+60;Y=s.y;if(X+56>WW-(dollR?90:20))X=s.x-z-60}}x.fillText(`${f.n}  ${nm(d)} m`,X,Y);if(f.type!=='mech'){const k=f.hp.ct/f.mx.ct;x.fillStyle='#10262acc';x.fillRect(X-32,Y+5,64,5);x.fillStyle=k>.5?'#a6e0d8':HOT;x.fillRect(X-32,Y+5,64*k,5)}if(f.sh){const k=f.sh.hp/f.sh.mx,Y_=Y+(f.type!=='mech'?22:17),t=k>0?`Blocks ${{energy:'energy',kinetic:'kinetic',missile:'missiles'}[f.sh.ty]}`:'Shield down',W_=x.measureText(t).width;shIcon(x,X-W_/2-4,Y_,19,f.sh.ty,k);x.fillStyle=k>0?TY[f.sh.ty].c:'#9aa8aa';x.fillText(t,X+11,Y_+5)}
+  if(s.f&&s.x>0&&s.x<WW&&s.y>0&&s.y<Hh){const z=clamp((f.ah||7)*.95*Hh/(2*d*tan(cam.fov*PI/360)),9,Hh*.4),k=z*.38;x.strokeStyle=T?INK:teamed()?'#ff5a4ae0':'#fff4e466';x.lineWidth=teamed()&&!T?3:2;x.beginPath();for(const[a,b]of T?[[-1,-1],[1,-1],[1,1],[-1,1]]:[[0,-1]]){if(!T){x.moveTo(s.x-5,s.y-z-9);x.lineTo(s.x,s.y-z-3);x.lineTo(s.x+5,s.y-z-9)}else{x.moveTo(s.x+a*z,s.y+b*(z-k));x.lineTo(s.x+a*z,s.y+b*z);x.lineTo(s.x+a*(z-k),s.y+b*z)}}x.stroke();if(opt.marks&&!T&&f.sh?.hp>0){x.fillStyle=TY[f.sh.ty].c;x.fillText(GLYPH[f.sh.ty],s.x,s.y-z-13)}
+   if(T){x.fillStyle=INK;let Y=min(Hh-14,s.y+z+17);const ex=f.sh?26:0;let X=s.x;if(abs(X-cx)<74&&Y+ex>cy-30&&Y<cy+36){const u=s.y-z-12-ex;if(u>ty+44)Y=u;else{X=s.x+z+60;Y=s.y;if(X+56>WW-(dollR?90:20))X=s.x-z-60}}x.fillText(`${f.n}  ${nm(d)} m`,X,Y);if(f.type!=='mech'){const k=f.hp.ct/f.mx.ct;x.fillStyle='#10262acc';x.fillRect(X-32,Y+5,64,5);x.fillStyle=k>.5?'#a6e0d8':HOT;x.fillRect(X-32,Y+5,64*k,5)}if(f.sh){const k=f.sh.hp/f.sh.mx,Y_=Y+(f.type!=='mech'?22:17),t=k>0?`${opt.marks?GLYPH[f.sh.ty]+' ':''}Blocks ${{energy:'energy',kinetic:'kinetic',missile:'missiles'}[f.sh.ty]}`:'Shield down',W_=x.measureText(t).width;shIcon(x,X-W_/2-4,Y_,19,f.sh.ty,k);x.fillStyle=k>0?TY[f.sh.ty].c:'#9aa8aa';x.fillText(t,X+11,Y_+5)}
     if(f.v){const w=W[P.load.ra],t=d/(w?.v||330),Q=proj(V(f.x-sin(f.h)*f.v*t,f.y+f.ah,f.z-cos(f.h)*f.v*t));x.strokeStyle='#ffc9a3';x.beginPath();x.arc(Q.x,Q.y,5,0,7);x.stroke()}}}
   else if(T){const a=wrap(atan2(-(f.x-P.x),-(f.z-P.z))-y),S_=a>0?-1:1,X=cx+S_*(cx-max(26,WW*.08));x.fillStyle=HOT;x.beginPath();x.moveTo(X+S_*16,cy);x.lineTo(X,cy-14);x.lineTo(X,cy+14);x.fill()}}
  drawTags(x,ty);
@@ -4315,8 +4868,8 @@ function drawCon(){
   x.translate(r,r);x.fillStyle='#ffc9a328';x.beginPath();x.moveTo(0,0);x.arc(0,0,r,-PI/2-.6,-PI/2+.6);x.fill();const y=P.h+P.tw,at=(X,Z)=>{const a=X-P.x,d=Z-P.z;return[(a*cos(y)-d*sin(y))*k,(a*sin(y)+d*cos(y))*k]};
   for(const b of blocks){const[X,Z]=at(b.x,b.z);if(hypot(X,Z)<r){x.fillStyle='#5d898d';const w=max(2*dpr,b.w*k*1.6);x.fillRect(X-w/2,Z-w/2,w,w)}}
   x.save();x.rotate(-P.tw+(P.v<-.3?PI:0));x.strokeStyle=x.fillStyle=P.v<-.3?'#ffb050':CY;x.lineWidth=2.5*dpr;x.beginPath();x.moveTo(0,0);x.lineTo(0,-r*.42);x.stroke();x.beginPath();x.moveTo(0,-r*.58);x.lineTo(5*dpr,-r*.4);x.lineTo(-5*dpr,-r*.4);x.fill();x.restore();
-  for(const f of ents)if(!f.dead&&!f.hide&&!(f.wake&&hypot(f.x-P.x,f.z-P.z)>300)){let[X,Z]=at(f.x,f.z);const l=hypot(X,Z);if(l>r*.93){X*=r*.93/l;Z*=r*.93/l}const id=co.on?playerId(f):null;if(id!=null){markShape(x,X,Z,id,5.6*dpr);continue}x.fillStyle=f.team?(f===target?HOT:teamed()?'#ff4438':'#ffc070'):co.on&&f.wing?COL[f.own||0]:teamed()?'#4a94ff':'#60d8ff';x.beginPath();f.type==='mech'||f.type==='heli'?x.arc(X,Z,3.6*dpr,0,7):x.rect(X-3*dpr,Z-3*dpr,6*dpr,6*dpr);x.fill()}
-  for(const sq of sqs)for(const m of sq.men)if(!m.dead){const[X,Z]=at(m.x,m.z);if(hypot(X,Z)<r*.93){x.fillStyle=sq.team?(teamed()?'#ff5a4a':'#ff8a60'):sqOwner(sq)!=null?COL[sqOwner(sq)]:(teamed()?'#6aa8ff':'#7ff5e4');x.fillRect(X-1.5*dpr,Z-1.5*dpr,3*dpr,3*dpr)}}
+  for(const f of ents)if(!f.dead&&!f.hide&&!(f.wake&&hypot(f.x-P.x,f.z-P.z)>300)){let[X,Z]=at(f.x,f.z);const l=hypot(X,Z);if(l>r*.93){X*=r*.93/l;Z*=r*.93/l}const id=co.on?playerId(f):null;if(id!=null){markShape(x,X,Z,id,5.6*dpr);continue}x.fillStyle=f.team?(f===target?HOT:teamed()?'#ff4438':'#ffc070'):co.on&&f.wing?COL[f.own||0]:teamed()?'#4a94ff':'#60d8ff';x.beginPath();if(opt.marks&&f.team){const q=(f.type==='mech'||f.type==='heli'?5:4)*dpr;x.moveTo(X,Z-q);x.lineTo(X+q,Z);x.lineTo(X,Z+q);x.lineTo(X-q,Z)}else f.type==='mech'||f.type==='heli'?x.arc(X,Z,3.6*dpr,0,7):x.rect(X-3*dpr,Z-3*dpr,6*dpr,6*dpr);x.fill()}
+  for(const sq of sqs)for(const m of sq.men)if(!m.dead){const[X,Z]=at(m.x,m.z);if(hypot(X,Z)<r*.93){x.fillStyle=sq.team?(teamed()?'#ff5a4a':'#ff8a60'):sqOwner(sq)!=null?COL[sqOwner(sq)]:(teamed()?'#6aa8ff':'#7ff5e4');if(opt.marks&&sq.team){x.beginPath();x.moveTo(X,Z-3*dpr);x.lineTo(X+3*dpr,Z);x.lineTo(X,Z+3*dpr);x.lineTo(X-3*dpr,Z);x.fill()}else x.fillRect(X-1.5*dpr,Z-1.5*dpr,3*dpr,3*dpr)}}
   x.fillStyle='#5dff9e';for(const s of drops){const[X,Z]=at(s.x,s.z);if(hypot(X,Z)<r*.93){x.fillRect(X-3.5*dpr,Z-1*dpr,7*dpr,2*dpr);x.fillRect(X-1*dpr,Z-3.5*dpr,2*dpr,7*dpr)}}
   if(M?.mark){let[X,Z]=at(M.mark.x,M.mark.z);const l=hypot(X,Z);if(l>r*.9){X*=r*.9/l;Z*=r*.9/l}x.strokeStyle='#ffd27a';x.lineWidth=2*dpr;x.beginPath();x.moveTo(X,Z-5*dpr);x.lineTo(X+5*dpr,Z);x.lineTo(X,Z+5*dpr);x.lineTo(X-5*dpr,Z);x.closePath();x.stroke()}
   x.fillStyle=co.on?COL[co.id]:INK;x.beginPath();x.moveTo(0,-6*dpr);x.lineTo(5*dpr,5*dpr);x.lineTo(-5*dpr,5*dpr);x.closePath();x.fill();x.strokeStyle='#08131a';x.lineWidth=dpr;x.stroke();x.restore()}
@@ -4333,7 +4886,7 @@ function drawCon(){
 function draw(dt){
  if(state==='kid')return kidDraw(dt);
  if(state==='menu'){const half=app.classList.contains('half'),a=calm?.35:.3+sin(time*.14)*.42,sc=show?CH[G.ch].sc:1,d=(half?25:24)*sc,y=H(0,0);cam.position.set(sin(a)*d,y+4.6*sc,cos(a)*d);cam.fov=half?42:46;if(!half&&WW>640)cam.setViewOffset(WW,Hh,-min(WW*.23,300),0,WW,Hh);else cam.clearViewOffset();cam.lookAt(0,y+(half?6.6:6.4)*sc,0);if(inLab())(orbNow()?.cam||labCam)(dt);else for(const p of parked)p.g.visible=true;cock.visible=false;for(const s in arms)arms[s].visible=false;chev.visible=motes.visible=false}
- else{cam.clearViewOffset();const S=P.st,amt=calm?0:abs(P.v)/17,j=calm?0:shake;const dockd=app.classList.contains('docked');chaseK+=((opt.chase&&!zoom?1:0)-chaseK)*min(1,dt*7);const ph=state==='photo',ext=chaseK>.35||dockd||ph||cineOn();app.classList.toggle('cine',cineOn());{const e=eye();e.y-=abs(cos(P.ph))*.6*amt;const o=chaseK>.01?aimO():e;cam.position.copy(e).lerp(o,opt.chase||chaseK<.02?chaseK:0)}
+ else{cam.clearViewOffset();const S=P.st,amt=abs(P.v)/17*shakeK(),j=shake*shakeK();const dockd=app.classList.contains('docked');chaseK+=((opt.chase&&!zoom?1:0)-chaseK)*min(1,dt*7);const ph=state==='photo',ext=chaseK>.35||dockd||ph||cineOn();app.classList.toggle('cine',cineOn());{const e=eye();e.y-=abs(cos(P.ph))*.6*amt;const o=chaseK>.01?aimO():e;cam.position.copy(e).lerp(o,opt.chase||chaseK<.02?chaseK:0)}
   if(P.m){const g=P.m.g;g.visible=ext;if(ext){g.position.set(P.x,P.y,P.z);g.rotation.y=P.h;P.m.T.rotation.y=P.tw;P.m.la.rotation.x=P.m.ra.rotation.x=P.pi;for(const p of PARTS)if(P.hp[p]<=0&&!(P.gone??={})[p]){P.gone[p]=1;hidePart(p)}if(P.air){const f=(l,k)=>{const q=P.m.sg;l.th.rotation.x+=(q*.85-l.th.rotation.x)*k;l.sh.rotation.x+=(-q*1.35-l.sh.rotation.x)*k;l.ft.rotation.x+=(.3+q*.5-l.ft.rotation.x)*k};f(P.m.L,min(1,dt*6));f(P.m.R,min(1,dt*6));g.rotation.x=clamp(-P.v*.006,-.22,.1)}else{g.rotation.x=0;P.m.kick=detailOn()?(P.recoil.ra*.075+P.recoil.la*.035+P.recoil.rt*.05):0;P.m.heat=P.heat;pose(P.m,P.ph,min(1,abs(P.v)/S.v+abs(P.turn)*.5));if(P.m.vents&&P.heat>72&&state==='play'&&random()<.12*FR)puff(P.m.vents.n.getWorldPosition(V()),{c:[.8,.82,.84],a:.35,s:1,e:5,l:.9,v:V(rnd(-1,1),6,rnd(-1,1))})}P.m.T.rotation.y=P.tw}}cam.rotation.set(P.pi+rnd(-1,1)*j*.011,P.h+P.tw+sin(P.ph)*.006*amt,cos(P.ph)*.013*amt+rnd(-1,1)*j*.009,'YXZ');
   const hf=(zoom?30:80)*PI/360;cam.fov=lerp(cam.fov,clamp(2*Math.atan(tan(hf)/cam.aspect)*180/PI,zoom?15:38,zoom?32:68),min(1,dt*12+.02));if(ext&&!dockd&&!ph)cam.fov=min(80,cam.fov+(P.fk||0)*min(1,dt*12));const th=tan(cam.fov*PI/360),hw=th*7,ww=hw*cam.aspect,hc=app.classList.contains('half');
   if(dockd){const a=time*.12;let r=27;do cam.position.set(P.x+sin(a)*r,P.y+9,P.z+cos(a)*r);while((r-=3)>12&&trace(V(P.x,P.y+9,P.z),V(sin(a),0,cos(a)),r+4)<r+4);cam.lookAt(P.x,P.y+6.5,P.z);cam.fov=46;if(inLab())(orbNow()?.cam||labCam)(dt)}
