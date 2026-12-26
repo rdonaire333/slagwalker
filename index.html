@@ -620,7 +620,9 @@ function filmMat(base,region){return filmed[base.uuid+region]??=(()=>{const rock
 function filmMesh(o,region){if(region!='mix'&&!FILM[region])return o;o.userData.plain=o.material;o.userData.film=region;if(filmOn())o.material=filmMat(o.material,region);return o}
 function filmApply(){const on=filmOn();FU.uLite.value=filmDrop?1:0;world?.traverse(o=>{const p=o.userData.plain;if(p)o.material=on?filmMat(p,o.userData.film):p});clutter.reset();if(lookAs)look(...lookAs,true)}
 /* both sets of shaders are built as the world appears, so turning the look down in a fight does not stall the phone */
-function filmWarm(){const l=[];world?.traverse(o=>{if(o.userData.plain)l.push([o,o.material])});if(!l.length||!filmOn())return;for(const[o]of l)o.material=o.userData.plain;ren.compile(scene,cam);for(const[o,m]of l)o.material=m}
+let filmWarmed=null;
+function filmWarm(){const l=[];world?.traverse(o=>{if(o.userData.plain)l.push([o,o.material])});if(!l.length||!filmOn()||filmWarmed===world)return;filmWarmed=world;const t=ren.getRenderTarget();ren.setRenderTarget(rtS); // shaders differ by where they draw
+ for(const[o]of l)o.material=o.userData.plain;ren.compile(scene,cam);for(const[o,m]of l)o.material=m;ren.setRenderTarget(t)}
 function filmChange(){filmDrop=0;tierSave();if(opt.film&&filmAllowed())filmLoad();filmApply()}
 /* ===== sky, terrain, rocks and structures; one world is built per mission ===== */
 const BIO={
@@ -787,7 +789,7 @@ const PARTS=['hd','ct','lt','rt','la','ra','ll','rl'],NAME={hd:'cockpit',ct:'cen
 const FULL={hd:38,ct:100,lt:64,rt:64,la:48,ra:48,ll:68,rl:68};
 const burnt=steel(0x17120f,{metalness:.3});
 
-function gun(K,nd,p,id,dk,st,x,y,z,s=1){const c=glow(W[id].c,2.2);id=W[id].b;s*={siege:1.3,scatter:1.12}[id]||1;id={torch:'arc',cutter:'laser',scatter:'cannon',siege:'cannon'}[id]||id;const _=0,a=(m,g,X=0,Y=0,Z=0,rz=0)=>K.add(nd,p,m,g.scale(s,s,s),x+X*s,y+Y*s,z+Z*s,0,0,rz);
+function gun(K,nd,p,id,dk,st,x,y,z,s=1){const c=glow(W[id].c,2.2);id=W[id].b;s*={siege:1.3,scatter:1.12}[id]||1;id={torch:'arc',cutter:'laser',scatter:'cannon',siege:'cannon'}[id]||id;const a=(m,g,X=0,Y=0,Z=0,rz=0)=>K.add(nd,p,m,g.scale(s,s,s),x+X*s,y+Y*s,z+Z*s,0,0,rz);
  if(id=='laser'){a(dk,cy(.42,.5,1.6,'z'),0,0,-.8);a(st,cy(.3,.34,2.2,'z'),0,0,-2.2);a(dk,cy(.4,.4,.4,'z'),0,0,-3.2);a(c,cy(.22,.22,.08,'z'),0,0,-3.42)}
  if(id=='pulse'){a(dk,cb(1.3,1,1.8,.2),0,0,-.8);for(const i of[-1,1]){a(st,cy(.2,.24,2,'z'),i*.32,0,-2.4);a(c,cy(.15,.15,.08,'z'),i*.32,0,-3.42)}for(let i=0;i<3;i++)a(dk,cb(1.2,.7,.16),0,0,-2-i*.4)}
  if(id=='arc'){a(dk,cy(.7,.8,1.6,'z'),0,0,-.7);for(const i of[-1,1])a(st,cb(.24,1.1,3,.08),i*.45,0,-2.8);a(c,cb(.3,.3,2.4,.05),0,0,-2.6);for(let i=0;i<3;i++)a(dk,cy(.72,.72,.22,'z'),0,0,-1.8-i*.8)}
@@ -1938,7 +1940,7 @@ const INS={ // [root note, seconds, build]
  crs:[60,3.4,b=>{lay.nz(b,{f0:5600,dec:.95,v:1,band:2});lay.nz(b,{f0:3400,dec:.4,v:.5,band:1,q:.3})}],
  swl:[60,2.7,b=>{const D=2.7;let l=0,m=0;for(let i=0;i<b.length;i++){const t=i/SR/D,f=2*sin(PI*lerp(700,5200,t*t)/SR),h=random()*2-1-l-.6*m;m+=f*h;l+=f*m;b[i]+=m*t**3}}],
  mtl:[60,1.6,b=>{lay.mt(b,{f:311,dec:.5,v:.8});lay.nz(b,{f0:4000,dec:.02,v:.4,band:1})}]};
-const renderIns=k=>{const[r,d,f]=INS[k],b=lay.mk(d);f(b);let M=0;for(const x of b)M=max(M,abs(x));for(let i=0;i<b.length;i++)b[i]*=.8/M;return MR[k]=b};
+const renderIns=k=>{const[,d,f]=INS[k],b=lay.mk(d);f(b);let M=0;for(const x of b)M=max(M,abs(x));for(let i=0;i<b.length;i++)b[i]*=.8/M;return MR[k]=b};
 {const q=['pad','bell','str','cel','plk','tai','bas','hat','spc','snr','grl','brs','cho','tom','shk','crs','swl','mtl'];const nx=()=>{const k=q.shift();if(!k)return;if(!MR[k])renderIns(k);setTimeout(nx,18)};setTimeout(nx,40)}
 function mnote(k,n,t,len,v,to=mus,pan=0){if(!ac||!opt.snd)return;const d=MR[k]||renderIns(k);if(!MB[k]){MB[k]=ac.createBuffer(1,d.length,SR);MB[k].copyToChannel(d,0)}const s=ac.createBufferSource();s.buffer=MB[k];s.playbackRate.value=2**((n-INS[k][0])/12);const g=ac.createGain();t=max(t,ac.currentTime);g.gain.setValueAtTime(v,t);const e=t+len;g.gain.setValueAtTime(v,e);g.gain.exponentialRampToValueAtTime(.0004,e+.35);s.connect(g);let o=g;if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=pan;g.connect(p);o=p}o.connect(to);s.start(t);s.stop(e+.4);s.onended=()=>o.disconnect()}
 /* the Slagwalker theme, eight bars of [sixteenth, note, length] */
@@ -1975,7 +1977,7 @@ function music(dt,combat,play){if(!ready())return;const n=ac.currentTime,sp=play
  const hot=w=='combat'||w=='boss',wasHot=sg=='combat'||sg=='boss';calmT=hot?0:calmT+dt;if(w!==sg&&(!wasHot||hot||calmT>5||!play)){const cut=hot||!play||sg=='title'||!sg;if(cut||n>sT-.4){sg=w;sBar=0;if(cut)sT=n+.06}}
  if(!sT||sT<n-.5)sT=n+.06;const S_=SONG[sg];if(!S_)return;while(sT<n+.35){const s=60/S_.bpm/4;S_.bar(sBar,sT,s,CHD[S_.pr[sBar%8]],sI);sBar++;sT+=s*16}}
 /* ===== entities, damage, weapons, enemy pilots, the player ===== */
-let P={x:0,z:0,y:0,h:0,v:0,tw:0,pi:0,ph:0,hp:{},mx:{},cd:{},ammo:{},heat:0,off:0,recoil:{}},ents=[],shots=[],debris=[],target=null,state='menu',time=0,shake=0,hurt=0,lock=0,zoom=false,note='',noteT=0,stats={},M=null;
+let P={x:0,z:0,y:0,h:0,v:0,tw:0,pi:0,ph:0,hp:{},mx:{},cd:{},ammo:{},heat:0,off:0,recoil:{}},ents=[],shots=[],debris=[],target=null,state='menu',time=0,shake=0,hurt=0,lock=0,zoom=false,note='',noteT=0,M=null;
 const say=(t,s=2.5)=>{note=t;noteT=s};
 const fwd=(y,p=0)=>V(-sin(y)*cos(p),sin(p),-cos(y)*cos(p));
 const foe=e=>e.team===1&&!e.dead&&!e.hide,foes=()=>ents.filter(foe),mechs=()=>ents.filter(e=>foe(e)&&e.type!=='turret'&&e.type!=='prop');
@@ -2152,7 +2154,7 @@ function stepPlayer(dt,pad){
  if(!P.air)P.v+=clamp((down?0:P.thr*S.v*limp*(P.y<WL-2?.7:1)*(P.haul?.7:1))-P.v,-S.v*(abs(P.v)>S.v*1.1?.9:.42)*dt,S.v*.27*dt);P.turn+=clamp(-st*S.turn*(1-abs(P.v)/S.v*.3)*(P.air?1.5:limp)-P.turn,-2*dt,2*dt);const dh=P.turn*dt;P.h=wrap(P.h+dh);if(auto){P.tw-=dh;P.twT-=dh}
  flight(dt,down,pad);
  fieldRepair(dt,!!(held.fix||key.KeyH||pad.fix));
- for(const f of ents)if(!f.dead&&!f.hide&&!f.zom){const dx=P.x-f.x,dz=P.z-f.z,d=hypot(dx,dz),r=f.r+4;if(P.air&&P.y>f.y+(f.ah||7)*1.5)continue;if(d<r&&d>.01){P.x+=dx/d*(r-d);P.z+=dz/d*(r-d);P.v*=.92}}
+ for(const f of ents)if(!f.dead&&!f.hide&&!f.zom){const dx=P.x-f.x,dz=P.z-f.z,d=hypot(dx,dz),r=f.r+4;if(P.air&&P.y>f.y+(f.ah||7)*1.5||f.type==='heli'&&f.y-P.y>EY*P.st.sc+2)continue; /* a helicopter overhead is out of reach */if(d<r&&d>.01){P.x+=dx/d*(r-d);P.z+=dz/d*(r-d);P.v*=.92}}
  if(bump(P,4*S.sc))P.v*=.92;
  const o=P.ph;if(!P.air)P.ph+=(abs(P.v)*.34/S.sc+abs(P.turn)*1.5)*dt;if((o/PI|0)!==(P.ph/PI|0)){snd.step();if(!calm)shake=min(1.2,shake+.17*S.sc*(detailOn()?S.sc*S.sc:1));if(detailOn())stomp(P,S.sc);rumble(.22,70);const s=(P.ph/PI|0)%2?1:-1;for(let i=0;i<4;i++)puff(V(P.x+cos(P.h)*2*s+rnd(-2,2),P.y+.6,P.z-sin(P.h)*2*s+rnd(-2,2)).addScaledVector(fwd(P.h),7),{c:B.dust,a:.35,s:1.6,e:7,l:1.2,v:rv(4,2)})}
  if(down)aimX=aimY=0;let ax=aimX,ay=aimY*(opt.inv?-1:1);aimX=aimY=0;
@@ -2349,7 +2351,6 @@ function trShot(p,w,d,by){const[R,k]=TRW[w.b]||[2,1];return trBlast(p,R,d*k,by)}
 function trStrike(t,w,d,by){const[R,k]=TRW[w.b]||[2,1];if(R){trBlast(t.pt,R,d*k,by)}trHurt(t.s,t.m,d*k,by);return true}
 /* a punch sweeps the ground in front */
 function trSweep(){let n=0;const reach=20*P.st.sc,y=P.h+P.tw;for(const s of trSquads(1))for(const m of s.men)if(!m.dead&&hypot(m.x-P.x,m.z-P.z)<reach&&abs(wrap(atan2(-(m.x-P.x),-(m.z-P.z))-y))<1.3&&abs(m.y-P.y)<8){trKill(s,m,P);sparks(V(m.x,m.y+2,m.z),6,14);n++}return n}
-const trNear=()=>sqs.some(s=>s.team&&s.n&&hypot(s.x-P.x,s.z-P.z)<24);
 
 /* ---------- thinking, walking, shooting ---------- */
 function trTarget(s){let b=null,bd=1e9;for(const o of trSquads(1-s.team)){const d=hypot(o.x-s.x,o.z-s.z)*.75;if(d<bd){bd=d;b=o}}
@@ -2915,7 +2916,7 @@ convoy:{n:'Convoy',d:'Keep the haulers alive through an ambush route.',base:75,
  map:()=>({flats:[[0,440,60]],road:[[0,470],[-70,300],[60,130],[-30,-60],[110,-250],[60,-470]],town:[...TOWNS.lone(120,170),...TOWNS.camp(-130,-90)],start:[22,440]}),
  begin(){M.road=M.w.road;M.h=[0,1,2].map(i=>add({type:'hauler',team:0,n:'Hauler '+(i+1),m:buildHauler(),x:0,z:470,y:0,h:0,v:0,s:46-i*24,hp:{ct:170/df().dmg**.5},mx:{ct:170/df().dmg**.5},ah:4,r:5.5,w:[],K:{val:0}}));M.amb_=[.14,.36,.58,.8];M.len=0;for(let i=1;i<M.road.length;i++)M.len+=hypot(M.road[i][0]-M.road[i-1][0],M.road[i][1]-M.road[i-1][1])},
  tick(dt){const a=M.h.filter(h=>!h.dead),hot=left()>0;if(!a.length)return lose('Every hauler was lost.');let lead=0;
-  for(const h of a){const v=hot?2.2:8;h.v+=clamp(v-h.v,-5*dt,3*dt);h.s+=h.v*dt;lead=max(lead,h.s);let s=h.s;for(let i=1;i<M.road.length;i++){const p=M.road[i-1],q=M.road[i],l=hypot(q[0]-p[0],q[1]-p[1]);if(s<=l||i==M.road.length-1){const t=min(1,s/l);h.x=lerp(p[0],q[0],t);h.z=lerp(p[1],q[1],t);h.h+=wrap(atan2(p[0]-q[0],p[1]-q[1])-h.h)*min(1,dt*1.5);break}s-=l}h.y=H(h.x,h.z);place(h);const e=1.5,py=H(h.x-sin(h.h)*6,h.z-cos(h.h)*6)-H(h.x+sin(h.h)*6,h.z+cos(h.h)*6);h.m.g.rotation.order='YXZ';h.m.g.rotation.x=atan2(py,12);if(random()<h.v*dt*.6)puff(V(h.x,h.y+.6,h.z),{c:B.dust,a:.4,s:2,e:8,l:1.4})}
+  for(const h of a){const v=hot?2.2:8;h.v+=clamp(v-h.v,-5*dt,3*dt);h.s+=h.v*dt;lead=max(lead,h.s);let s=h.s;for(let i=1;i<M.road.length;i++){const p=M.road[i-1],q=M.road[i],l=hypot(q[0]-p[0],q[1]-p[1]);if(s<=l||i==M.road.length-1){const t=min(1,s/l);h.x=lerp(p[0],q[0],t);h.z=lerp(p[1],q[1],t);h.h+=wrap(atan2(p[0]-q[0],p[1]-q[1])-h.h)*min(1,dt*1.5);break}s-=l}h.y=H(h.x,h.z);place(h);const py=H(h.x-sin(h.h)*6,h.z-cos(h.h)*6)-H(h.x+sin(h.h)*6,h.z+cos(h.h)*6);h.m.g.rotation.order='YXZ';h.m.g.rotation.x=atan2(py,12);if(random()<h.v*dt*.6)puff(V(h.x,h.y+.6,h.z),{c:B.dust,a:.4,s:2,e:8,l:1.4})}
   const f=lead/M.len,l=a[0];M.obj=`${a.length} of 3 haulers, ${min(100,round(f*100))}% of route`+(hot?`: ${left()} hostile`:'');M.mark=hot?null:{x:l.x,z:l.z,n:'Convoy'};
   if(M.amb_.length&&f>M.amb_[0]){M.amb_.shift();drop(squad(BUD()+(3-M.amb_.length)*.45),l.x,l.z,210,l.h*-1,{pref:'hauler'});radio('Hauler One',pick(['Contact front! We are sitting ducks here!','They found us. Get in front of us!','Raiders on the ridge!']))}
   if(f>=.985){M.bonus.push(['Haulers delivered: '+a.length,a.length*8]);win()}}},
@@ -2959,7 +2960,7 @@ const CEN={rust:[0,350],salt:[-2050,300],frost:[150,-2050],cinder:[2000,-150]};
 const bioW=(x,z,o)=>{for(const k in CEN){const d=hypot(x-CEN[k][0],z-CEN[k][1])-(k=='rust'?250:0);o[k]=exp(-d/170)}let t=0;for(const k in o)t+=o[k];for(const k in o)o[k]/=t;return o};
 const PT={town:{n:'Town',c:'#60d8ff',r:75},post:{n:'Raider outpost',c:'#ff6a4a',r:80},relay:{n:'Relay tower',c:'#7ff5e4',r:26},cache:{n:'Salvage',c:'#ffd27a',r:0},wreck:{n:'Wreck',c:'#ffd27a',r:60},lair:{n:'Ace lair',c:'#ff4be0',r:85},fort:{n:'Consortium citadel',c:'#ff3030',r:170}};
 const NMS={town:['Tallow','Brine Landing','Coldwater','Ember Gate','Saltmarsh','High Perch'],post:['Rustjaw','Iron Shelf','Dead Pump','Black Kettle','The Notch','Widow Creek','Cinderblock','Frostbite Camp','Long Shadow','Pale Quarry'],relay:['Relay Aster','Relay Birch','Relay Cobalt','Relay Dune','Relay Echo','Relay Flint'],wreck:['The Patient Whale','Harrow Dawn','Old Meridian','Lucky Penny'],lair:['Red Widow','Old Copper','Lantern Jack'],fort:['The Citadel']};
-let PO=[],mapImg=null,OWL=null,tileG=null,rockG=null,water=null;
+let PO=[],mapImg=null,tileG=null,rockG=null,water=null;
 const spot=id=>PO.find(p=>p.id===id);
 function placeSpots(hf){const R=rng(OSEED),l=[{id:'town0',type:'town',x:0,z:300,n:'Tallow'}],far=(x,z,d)=>l.every(p=>hypot(p.x-x,p.z-z)>d);
  const put=(type,n,gap,near)=>{for(let i=0;i<n;i++){for(let t=0;t<400;t++){const c=near?.[i%near.length],a=R()*7,r=c?R()*650:350+sqrt(R())*2250,x=(c?c[0]:0)+cos(a)*r,z=(c?c[1]:0)+sin(a)*r;if(hypot(x,z)>2600||!far(x,z,gap-t*.6))continue;const k=type+(type=='town'?i+1:i);l.push({id:k,type,x:round(x),z:round(z),n:NMS[type]?.[type=='town'?i+1:i]||'Salvage'});break}}};
@@ -2976,7 +2977,7 @@ function owLand(){if(owL)return owL;const S=OS,q=OSEED,A=fbm(8,q+1,4),D=fbm(20,q
  return owL={hf,D}}
 function buildOpen(){
  clearLand();N=ON;S=OS;C=S/N;hs=new Float32Array((N+1)**2);RIM=OR;WL=OW;farK=1.75;storm=0;
- const q=OSEED,{hf,D}=owLand(),w={};
+ const {hf,D}=owLand(),w={};
  PO=placeSpots(hf);
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)hs[j*(N+1)+i]=hf(i*C-S/2,j*C-S/2);
  // level the ground under each place
@@ -3047,7 +3048,7 @@ KM.world={n:'Open world',d:'Explore Harrow.',base:0,open:1,
    if(p.type=='town'){if(d<T_.r)w.last=p.id;continue}if(p.type=='cache'||p.type=='wreck'){if(p.type=='cache')p.g.visible=p.g.visible&&!w.done[p.id];if(!w.done[p.id]&&d<(p.type=='cache'?13:34)&&abs(Q.y-p.y)<26){w.done[p.id]=1;M.dirty=1;ring(V(p.x,p.y+2,p.z),24,0xffc860);snd.found();earn(18+p.D*14+(p.type=='wreck'?50:0));if(p.type=='wreck'||random()<.45){const o=GO.filter(i=>!G.inv.includes(i));if(o.length)loot(o[min(o.length-1,random()*3|0)])}if(p.type=='wreck'||random()<.3)loot(rollItem(rollTier(1+(p.D-1)*.25,1)));save_()}continue}
    if(p.type=='relay'&&!w.war.lost[p.id]){if(!w.done[p.id]&&d<13&&(Q.y>p.top-4||(d<9))){if(Q.y>p.top-4){w.done[p.id]=1;for(const q of PO)if(hypot(q.x-p.x,q.z-p.z)<1500&&q.type!='cache')w.found[q.id]=1;reveal(p.x,p.z,7);M.dirty=1;ring(V(p.x,p.top,p.z),90,0x7ff5e4);snd.found();earn(40);say(`${p.n} online. Map updated.`,4);save_()}else if(!M.hint){M.hint=1;radio('Marsh','The switch is up top. Use your jets and land on the dish.')}}continue}
    // hostile places: garrisons appear as you approach and pack up when you leave
-   if(w.done[p.id])continue;const L=M.live[p.id];if(!L&&d<470){const m0=M.D,l=[],again=w.war.lost[p.id];M.D=p.D;const n=[];
+   if(w.done[p.id])continue;const L=M.live[p.id];if(!L&&d<470){const m0=M.D,again=w.war.lost[p.id];M.D=p.D;const n=[];
      const tw=p.type=='fort'?[[-90,0],[90,0],[0,-95],[0,95],[-60,60],[60,-60]]:[[22,18],[-20,-22],[24,-26]].slice(0,p.D>1?p.type=='lair'?3:2:1);for(const[a,b]of tw)n.push(turret(p.x+a,p.z+b));
      if(p.type=='lair'){const a=spawn('ace',p.x,p.z,{n:p.n,wake:260,k:.72});n.push(a);M.ace=a}
      if(p.type=='fort'){n.push(spawn('ace',p.x-14,p.z,{n:again?CMDRS[w.war.n%CMDRS.length]:'Warden Cass',wake:230,k:.85}),spawn('heavy',p.x+30,p.z+30,{wake:230}),spawn('heavy',p.x-34,p.z+34,{wake:230}),spawn('rain',p.x,p.z-44,{wake:230}))}else squad(BUD()+(p.type=='lair'?-.6:.5)+(again?.6+warForce()*.3:0)).forEach((k,i)=>n.push(spawn(k,p.x+cos(i*2+1)*22,p.z+sin(i*2+1)*22,{wake:230})));
@@ -3113,8 +3114,8 @@ const QU={
    {b:'Play it for everyone',r:'By morning there are mechs at the gate that have not moved in years.',f:'militia',m:'Town militia will join you at the Citadel.'},
    {b:'Sell the recording',r:'Wren takes her share and does not say goodbye.',cr:260,m:'You earn 260,000 cr.'}]}]}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const flag=f=>!!SV.world.w.f?.[f],qOf=id=>G.w.q[id],qStep=id=>QU[id].st[qOf(id).s];
-function qAccept(id){const Q=QU[id],T_=spot(Q.town),R=rng(Q.t.length*991+7);G.w.q[id]={s:0,g:0,p:Q.st.map(s=>{if(s.home)return[T_.x,T_.z];let a=s.a,d=s.d;for(let i=0;i<60;i++){const x=T_.x+cos(a)*d,z=T_.z+sin(a)*d;if(hypot(x,z)<OR-150&&H(x,z)>OW+1&&!PO.some(p=>PT[p.type].r&&hypot(p.x-x,p.z-z)<PT[p.type].r+(['post','lair','fort'].includes(p.type)?270:80)))return[round(x),round(z)];a+=.35;d*=.99}return[round(T_.x+cos(s.a)*300),round(T_.z+sin(s.a)*300)]})};G.w.trk=id;G.w.wp=null}
+const qOf=id=>G.w.q[id],qStep=id=>QU[id].st[qOf(id).s];
+function qAccept(id){const Q=QU[id],T_=spot(Q.town);G.w.q[id]={s:0,g:0,p:Q.st.map(s=>{if(s.home)return[T_.x,T_.z];let a=s.a,d=s.d;for(let i=0;i<60;i++){const x=T_.x+cos(a)*d,z=T_.z+sin(a)*d;if(hypot(x,z)<OR-150&&H(x,z)>OW+1&&!PO.some(p=>PT[p.type].r&&hypot(p.x-x,p.z-z)<PT[p.type].r+(['post','lair','fort'].includes(p.type)?270:80)))return[round(x),round(z)];a+=.35;d*=.99}return[round(T_.x+cos(s.a)*300),round(T_.z+sin(s.a)*300)]})};G.w.trk=id;G.w.wp=null}
 function qNext(id){const q=qOf(id),s=qStep(id);if(s.l)radio(...s.l);q.s++;q.g=0;M.asked=0;M.qL=null;qClear();snd.found();const n=QU[id].st[q.s];if(n)toast(n.o);save_()}
 function qClear(){for(const b of M.qB||[]){world.remove(b);b.traverse(e=>{e.geometry?.dispose()})}M.qB=null}
 function qBeam(x,z,c){const g=new THREE.Group(),k=kit();k.add(g,'s',steel(0x6a6f72),cb(2.4,2,2.4,.3),0,1,0);k.add(g,'s',glow(c,5),cb(.5,.5,2.5,.05),0,1.3,0);k.done();const b=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,60,10,1,true),addM(c,.9,.5));b.position.y=30;g.add(b);g.position.set(x,H(x,z),z);world.add(g);return g}
@@ -3269,7 +3270,7 @@ const statsOf=s=>{const c=CH[s.ch],f=gearFx(s);const wf=s===SV.world?s.w.f||{}:{
 const repair=s=>{const a=statsOf(s).arm;return Math.ceil(PARTS.reduce((t,p)=>t+(1-s.hp[p])*FULL[p]*a*.13+(s.hp[p]<=0?3:0),0)*(1-(s.base?.shop||0)*.12)*(1-gearFx(s).repair)*(s===SV.world&&s.w.f?.disc?.75:1))};
 const need=s=>['ct','hd','ll','rl'];
 const GRADE=['Easy','Standard','Hard','Brutal'];
-function newBoard(){const ks=Object.keys(KM).filter(k=>!KM[k].open&&!KM[k].mode&&k!='titan').sort(()=>random()-.5);if(random()<.45)ks[pick([2,3])]='titan';const _=0,bs=Object.keys(BIO);G.board=[1,2,3,4].map((D,i)=>{const k=ks[i],b=k=='hot'?'cinder':pick(bs);const tw=rollTwist(k);return{k,b,D,tw,s:1+(random()*900|0),c:pick(CLIENT),pay:round(KM[k].base*DF[D-1].pay*rnd(.9,1.15)*(TWIST[tw]?.pay||1))}})}
+function newBoard(){const ks=Object.keys(KM).filter(k=>!KM[k].open&&!KM[k].mode&&k!='titan').sort(()=>random()-.5);if(random()<.45)ks[pick([2,3])]='titan';const bs=Object.keys(BIO);G.board=[1,2,3,4].map((D,i)=>{const k=ks[i],b=k=='hot'?'cinder':pick(bs);const tw=rollTwist(k);return{k,b,D,tw,s:1+(random()*900|0),c:pick(CLIENT),pay:round(KM[k].base*DF[D-1].pay*rnd(.9,1.15)*(TWIST[tw]?.pay||1))}})}
 
 /* ---------- screens ---------- */
 const sheet=$('panel');let scr='',scrA=[];
@@ -3285,7 +3286,6 @@ const lastPlayed=()=>Object.hasOwn(MODEN,opt.last)?{k:opt.last,n:MODEN[opt.last]
 const played=k=>{if(opt.last!==k){opt.last=k;saveOpt()}};
 const SCR={
 title(){const up=window.slagUpd;return`${xmasOn()?'<p class="xmas">Merry Christmas!</p>':''}<h1>Slagwalker</h1><p>Heavy machines, hot guns and unpaid invoices on the moon Harrow.</p><div class="big">${updBtn()}${rejoinBtn()}${syncBtn()}${btn('mode:world',`Open world<small>${modeSub('world')}</small>`,up?'alt':'hot')}${btn('scr:solo','Quick start<small>Contracts, story, battles and raids</small>','alt')}${btn('kidmenu','🐱 Little kids 🦄<small>A story and free play</small>','kidb')}</div><div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:base','Home base')}${btn('scr:coop','Multiplayer')}${btn('scr:options','Options')}${bkBtn()}</div><p class="note">Your garage, shared by every mode: ${kcr(GAR.cr)}, ${mechCount(GAR)}.</p><p id="pad" class="note" role="status"></p>`},
-solo(){return`<header><h2>Single player</h2><strong>${kcr(GAR.cr)}</strong></header><div class="big">${['world','story','merc','modes'].map(k=>btn(k==='modes'?'scr:modes':'mode:'+k,`${MODEN[k]}<small>${modeSub(k)}</small>`,k===(lastPlayed()?.k||'world')?'hot':'alt')).join('')}</div><div class="row2">${btn('scr:title','Back')}</div>`},
 hangar(){const s=G,r=repair(s),hurt=r>0;let l;
  if(gm=='story')l=STORY.slice(0,min(6,s.prog+1)).map((m,i)=>`<button data-a="brief:${i}" class="job ${i==s.prog?'hot':''}"><b>${i+1}. ${m.t}</b><span>${KM[m.k].n}, ${BIO[m.b].n}</span><em>${i<s.prog?'Replay':'Next'}</em></button>`).reverse().join('');
  else{if(!s.board)newBoard();l=s.board.map((c,i)=>`<button data-a="brief:${i}" class="job"><b>${KM[c.k].n}</b><span>${GRADE[c.D-1]}, ${BIO[c.b].n}${TWIST[c.tw]?', '+TWIST[c.tw].n.toLowerCase():''}</span><em>${kcr(c.pay)}</em></button>`).join('')+btn('reroll','Look for other contracts','thin')}
@@ -3333,7 +3333,7 @@ const liv=(m=G)=>({...m.paint,load:m.load,hand:m.hand,bd:m.ch,eye:0x50ffe0,kills
 function hidePart(p){for(const o of P.m?.M[p]||[]){if(p[1]=='a')o.visible=false;else if(!o.material.isMeshBasicMaterial)burn(o)}}
 /* ---------- open world entry, docking and travel ---------- */
 function enterWorld(at){clearWorld();if(show){scene.remove(show.g);show=null;shown=''}$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu');
- const run=()=>{const w=G.w;if(world?.tag!=='open'){buildOpen()}for(const p of need())G.hp[p]=max(.3,G.hp[p]);M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:''};const p=at||w;if(at){w.x=at.x+(at.type=='relay'?0:0);w.z=at.z+(at.type=='fort'?60:0)}
+ const run=()=>{const w=G.w;if(world?.tag!=='open'){buildOpen()}for(const p of need())G.hp[p]=max(.3,G.hp[p]);M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:''};if(at){w.x=at.x+(at.type=='relay'?0:0);w.z=at.z+(at.type=='fort'?60:0)}
   makePlayer(w.x,w.z,w.h||0);if(at?.type=='relay'){P.y=at.top;P.air=true;P.vy=0}if(w.am&&!at)for(const s of SL)if(w.am[s]>=0)P.ammo[s]=min(P.ammo[s],w.am[s]);lock=0;zoom=false;hurt=0;KM.world.begin();callWings();trBegin();state='play';$('load').hidden=true;layout();say(at?at.n:B.n,3);save_()};if(window.__sync)run();else setTimeout(run,60)}
 function dock(){if(state!=='play'||!M?.dock)return;save_();state='pause';M.inDock=1;syncSoon();for(const k in held)held[k]=0;try{document.exitPointerLock?.()}catch(e){}G.w.am=null;G.w.fr=P.kits=kitMax(G);crewRest();app.classList.add('menu','docked');snd.cash();go('dock');layout()}
 function undock(){if(tons(G)>CH[G.ch].cap)return go('lab');const{x,z,h}=P;M.inDock=0;makePlayer(x,z,h);for(const e of ents)if(e.wing)gone(e);ents=ents.filter(e=>!e.rm);callWings();trBegin();state='play';app.classList.remove('menu','docked');M.asked=1;document.activeElement?.blur();layout();save_()}
@@ -3358,7 +3358,7 @@ const saveCode=()=>'SLAG1.'+btoa(JSON.stringify(SV));
 function loadCode(t){t=t.replace(/\s+/g,'');if(!t.startsWith('SLAG1.'))return false;try{return takeSaves(JSON.parse(atob(t.slice(6))))}catch(e){return false}}
 function takeSaves(o,src=o){try{const good=(x,k)=>okSave(x[k])&&Array.isArray(x[k].inv)&&Array.isArray(x[k].own)&&Number.isFinite(x[k].cr),ks=Object.keys(SV).filter(k=>o[k]);if(!ks.length||!ks.every(k=>good(o,k)))return false;
  const mine=ks.map(k=>fullSave(k,o[k])),g=garageOf(Object.keys(SV).filter(k=>src[k]&&good(src,k)).map(k=>fullSave(k,src[k])));Object.assign(GAR,g);ks.forEach((k,i)=>keepOwn(k,mine[i]));ks.forEach(k=>persist(k));return true}catch(e){return false}}
-var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?'SLAG1.'+btoa(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},codeLoad(){const c=$('code'),ok=c.value.trim()&&loadCode(c.value);$('codeMsg').textContent=ok?'Saves loaded.':'Paste a full save code into the box first.';if(ok)music_sting()},last(){const l=lastPlayed();if(l)l.k==='modes'?go('modes'):ACT.mode(l.k)},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){played(k);gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy:deployAsk,cont:resumeSaved,savequit:saveQuit,drop:dropAsk,
+var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?'SLAG1.'+btoa(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},last(){const l=lastPlayed();if(l)l.k==='modes'?go('modes'):ACT.mode(l.k)},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){played(k);gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy:deployAsk,cont:resumeSaved,savequit:saveQuit,drop:dropAsk,
  repair(){const r=repair(G);if(!G.cr)return;const k=min(1,G.cr/r);for(const p of PARTS)G.hp[p]+=(1-G.hp[p])*k;G.cr=max(0,G.cr-r);snd.cash();persist();if(scr==='lab'||scr==='gear')return go(scr,...scrA);go(M?'dock':'hangar')},
  take(i){const x=RES.salv[i];if(x.got||!RES.left)return;RES.left--;if(G.inv.includes(x.id)){const c=round(item(x.id).cost*.4);G.cr+=c;x.got='Sold'}else{G.inv.push(x.id);x.got='Kept'}snd.cash();persist();go('result')},
  leave(n){const t=cameFrom[n];go(...(M&&t?.[0]!='base'?['dock']:t?.[0]?t:['title']))},
@@ -3619,6 +3619,10 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:8,date:'December 26',title:'Three small fixes',lines:[
+ 'Playing together: new enemies now show up in the right place straight away.',
+ 'Helicopters and drones flying high above you no longer push your mech around.',
+ 'With the cinematic look, fights should stutter less when the game turns the look down to keep up.']},
 {n:7,date:'December 25',title:'Smoother play, checked for you',lines:[
  'A game installed from your own Mac now sends that Mac a note of how smoothly it ran, so slow spots can be fixed. You do not have to do anything, and other copies send nothing.']},
 {n:6,date:'December 25',title:'A tidier garage',lines:[
@@ -4000,7 +4004,6 @@ function hbBuild(){hbDrop();const lite=!!Qp().lite,root=new THREE.Group(),still=
  // at a dock the menu hangar is not there, so bring one
  if(state!=='menu'){const sh=hangarShell();root.add(sh)}
  root.position.y=state==='menu'?H(0,0):420;scene.add(root);HB=root}
-const calmMo=()=>calm||matchMedia('(prefers-reduced-motion:reduce)').matches;
 function hbLive(dt){hbT+=dt;if(hbDish)hbDish.rotation.y+=dt*1.1;
  for(const m of hbMovers){const L=m.g.userData.legs;
   if(m.weld){m.next-=dt;m.g.children[0].position.y=-.35+sin(hbT*9)*.03;if(m.next<0){m.next=rnd(.05,.16)+(random()<.08?rnd(1,2.5):0);if(!Qp().nb)sparks(V(m.weld.x,m.weld.y+HB.position.y,m.weld.z),2,5,[5,3.4,1.2])}continue}
@@ -4218,7 +4221,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='2912ee7024'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='5fc79f73be'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4273,7 +4276,7 @@ for(const n of['touchend','pointerup','click','keydown'])addEventListener(n,e=>{
 let tapTold=false;
 function needTap(u){if(primed||tapTold)return;let began=false;u.addEventListener?.('start',()=>began=true);setTimeout(()=>{if(!began&&!primed&&!tapTold&&state==='play'){tapTold=true;toast('Tap the screen once to hear the radio')}},2500)}
 /* Options: speak one line right now and say what happened */
-function voiceTest(){const n=$('voiceMsg'),line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();if(!opt.vv||!opt.snd)return say_(opt.snd?'The voice volume is off.':'Sound is off in Options.');say_('Trying the radio');
+function voiceTest(){const line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();if(!opt.vv||!opt.snd)return say_(opt.snd?'The voice volume is off.':'Sound is off in Options.');say_('Trying the radio');
  if(ac&&CLIPS[CV.Marsh+'|'+sentences(line)[0]]){hush();Promise.resolve(ac.resume()).then(()=>say_(clipSay('Marsh',line)?'The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.':'Sound is still locked. Tap this button with your finger, not the controller.'));return}
  if(ttsC){ttsC.speak(line,{voice:VC.marsh[0],rate:VC.marsh[1],language:'en'}).then(()=>say_('The radio works.'),()=>say_('The voice could not play here.'));return}
  const y=window.speechSynthesis;if(!y)return say_('This browser has no voice to speak with.');
@@ -4719,14 +4722,13 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='fe1a8bfb'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='86e7799b'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
 const pName=i=>(i===co.id?cleanTag(opt.tag):co.seats[i]?.cfg?.tag)||'Player '+(i+1),isHost=()=>co.room&&co.id===0,running=()=>co.on&&!co.guest;
 const onLocal=()=>/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const relayUrl=()=>{let t='';try{if(onLocal())t=localStorage.getItem('slagrelay')||''}catch(e){}return t||RELAY};
-const canCo=()=>!window.claude&&'WebSocket' in window&&!!relayUrl();
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,coXYZ=p=>[r1(p.x),r1(p.y),r1(p.z)],V3=a=>V(a[0],a[1],a[2]);
 const num=v=>Number.isFinite(v)?v:0;
 // words from another device are only ever words: nothing that the page could read as markup
@@ -4992,7 +4994,7 @@ function coWreck(p,dmg){if(co.ghost||!p)return;if(builtAt(p))emit(['wr',coXYZ(p)
 /* ---------- the host's picture of the battle ---------- */
 const STATE_=e=>[e.nid,r1(e.x),r1(e.y),r1(e.z),r3(e.h),r3(e.tw||0),r3(e.pi||0),r1(e.v||0),r3(e.m.g.rotation.x),(e.dead?1:0)|(e.hide?2:0)|(e.w?.some(w=>w.ch>0)?4:0)|(e.ram?8:0)|(e.wake?16:0),
   Object.values(e.hp).map(r1),e.sh?r1(e.sh.hp):0,e.sh?e.sh.k:0,e.sight?.visible?coXYZ(e.w.find(w=>w.lk)?.lk||e):0];
-const DESC=e=>({lk:e.look||null,i:e.nid,ty:e.type,kind:e.kind||(FO[e.type]?.veh?e.type:null),n:e.n,team:e.team,wing:e.wing||null,own:e.own||0,slot:e.slot||0,mx:e.mx,w:e.w?.map(w=>w.id),sh:e.sh?[e.sh.k,r1(e.sh.mx)]:null,dome:e.dome?.k||null,x:r1(e.x),z:r1(e.z),wanted:!!e.wanted,p:e.paint,z:e.zom?1:0,hd:e.hand,big:e.type==='prop'&&e.r>8?1:0});
+const DESC=e=>({lk:e.look||null,i:e.nid,ty:e.type,kind:e.kind||(FO[e.type]?.veh?e.type:null),n:e.n,team:e.team,wing:e.wing||null,own:e.own||0,slot:e.slot||0,mx:e.mx,w:e.w?.map(w=>w.id),sh:e.sh?[e.sh.k,r1(e.sh.mx)]:null,dome:e.dome?.k||null,x:r1(e.x),z:r1(e.z),wanted:!!e.wanted,p:e.paint,zm:e.zom?1:0,hd:e.hand,big:e.type==='prop'&&e.r>8?1:0});
 function coSnap(){
   const list=ents.filter(e=>e.net==null&&!e.bot&&e.nid!=null),news=[];
   for(const e of list)if(!co.sent.has(e.nid)){co.sent.add(e.nid);news.push(DESC(e))}
@@ -5015,7 +5017,7 @@ function coProxy(d){
     else if(d.ty==='prop')e=prop(buildReactor(d.team?0xff6a30:0x50e0ff,d.big?18:undefined),{x,z,team:d.team?1:0,n:words(d.n,30),hp:1,r:d.big?8.5:7,ah:d.big?8:6});
     else if(d.ty==='hauler')e=add({type:'hauler',team:0,n:words(d.n,30),m:buildHauler(),x,z,y:H(x,z),h:0,v:0,hp:{ct:1},mx:{ct:1},ah:4,r:5.5,w:[],K:{val:0}});
     else if(d.wing){if(Object.hasOwn(WM,d.wing)){e=spawnWing(d.wing,clamp(d.slot|0,0,2));e.x=x;e.z=z;e.y=H(x,z);e.own=d.own|0}}
-    else if(Object.hasOwn(FO,d.kind)){e=spawn(d.kind,x,z,{n:words(d.n,30),w:(d.w||[]).filter(k=>Object.hasOwn(W,k)),sh:0,hand:okHand(d.hd),p:num(d.p)||undefined,side:d.team?1:0,look:lkCode(d.lk)});if(!d.team){e.team=0;e.ally=1}if(d.z){e.zom=1;e.r=4;for(const o of Object.values(e.m.M).flat())charr(o,false)}}
+    else if(Object.hasOwn(FO,d.kind)){e=spawn(d.kind,x,z,{n:words(d.n,30),w:(d.w||[]).filter(k=>Object.hasOwn(W,k)),sh:0,hand:okHand(d.hd),p:num(d.p)||undefined,side:d.team?1:0,look:lkCode(d.lk)});if(!d.team){e.team=0;e.ally=1}if(d.zm){e.zom=1;e.r=4;for(const o of Object.values(e.m.M).flat())charr(o,false)}}
     if(!e)return;e.nid=d.i|0;e.n=words(d.n,30);
     for(const p in e.mx){const v=num(d.mx?.[p]);if(v>0)e.mx[p]=e.hp[p]=v}
     if(e.sh){if(e.sh.m)scene.remove(e.sh.m);e.sh=null}if(d.sh&&Object.hasOwn(SH,d.sh[0]))giveShield(e,d.sh[0],num(d.sh[1]));
@@ -5159,8 +5161,8 @@ function coKidStep(dt){if(!co.on||!KD)return;const now=performance.now();
   else coSend({k:'ks',pl:[[co.id,...me],...co.seats.filter(s=>s&&s.id&&s.human&&s.pose).map(s=>[s.id,...s.pose.slice(0,5).map(r3)])],pets:KD.pets.map(q=>[r1(q.x),r1(q.z),r3(q.h),r1(q.v),q.got?1:0,q.owner??0,r1(q.joy)]),done:r1(KD.done)})}
 function coKidApply(m){if(!KD)return;
   for(const[id,...a]of m.pl||[])if(id!==co.id&&id>=0&&id<4&&co.seats[id])coPal(id).to=a.map(num);
-  let fresh=0;(m.pets||[]).forEach((a,i)=>{const q=KD.pets[i];if(!q)return;const[x,z,h,v,got,owner,joy]=a.map(num);q.to=[x,z,h,v];q.owner=owner;q.joy=max(q.joy,joy);
-    if(got&&!q.got){q.got=true;KD.line.push(q);fresh++;kidCry(q.k);kidBurst(x,H(x,z)+4,z,14,['❤️','⭐','✨',KIND[q.k].e]);kidSay(KD.line.length===KD.pets.length?'all':q.k)}
+  (m.pets||[]).forEach((a,i)=>{const q=KD.pets[i];if(!q)return;const[x,z,h,v,got,owner,joy]=a.map(num);q.to=[x,z,h,v];q.owner=owner;q.joy=max(q.joy,joy);
+    if(got&&!q.got){q.got=true;KD.line.push(q);kidCry(q.k);kidBurst(x,H(x,z)+4,z,14,['❤️','⭐','✨',KIND[q.k].e]);kidSay(KD.line.length===KD.pets.length?'all':q.k)}
     else if(!got&&q.got){q.got=false;KD.line=KD.line.filter(o=>o!==q);if(!KD.line.length&&KD.done)kidSay('again')}});
   KD.done=num(m.done)}
 function coKidPets(dt){const k=min(1,dt*12);for(const q of KD.pets){q.joy=max(0,q.joy-dt);const t=q.to;if(t){q.x+=(t[0]-q.x)*k;q.z+=(t[1]-q.z)*k;q.h=wrap(q.h+wrap(t[2]-q.h)*k);q.v=t[3]}petDraw(q,dt)}}
@@ -5319,7 +5321,7 @@ function risenTick(e,dt){const l=mdPlayers().concat(wings());if(!l.length){e.goa
  else{const R=e.kind=='line'?48:22+(e.nid%3)*5,q=atan2(e.x-t.x,e.z-t.z)+e.orb*(bd>R+14?0:e.kind=='line'?.4:.75);mdGoal(e,t.x+sin(q)*R,t.z+cos(q)*R);if(e.stuck>0&&random()<dt)e.orb=-e.orb}
  // they give way to a mech rather than shoving it about, and those waiting their turn back off
  const gap=e.tok?7.5:15;if(bd<gap&&bd>.1&&abs(t.y-e.y)<6){const n=e.tok?gap:min(gap,bd+14*dt);e.x=t.x+(e.x-t.x)/bd*n;e.z=t.z+(e.z-t.z)/bd*n}
- e.claw-=dt;if(e.down>0||e.stun>0)return;if(e.tok&&bd<e.r+11&&e.claw<=0&&abs(t.y-e.y)<6){e.claw=1.5;const d=(e.kind=='heavy'?17:e.kind=='line'?7:9)*df().dmg*min(1.3,.4+.1*M.md.s.wave),p=pick(['ct','lt','rt','la','ra','ll','rl']);strike(t,e,d,undefined);sparks(apt(t),10,12,[1,4,1]);snd.hit()}}
+ e.claw-=dt;if(e.down>0||e.stun>0)return;if(e.tok&&bd<e.r+11&&e.claw<=0&&abs(t.y-e.y)<6){e.claw=1.5;const d=(e.kind=='heavy'?17:e.kind=='line'?7:9)*df().dmg*min(1.3,.4+.1*M.md.s.wave);strike(t,e,d,undefined);sparks(apt(t),10,12,[1,4,1]);snd.hit()}}
 const risenK={
  map:()=>({flats:[[0,0,200],[195,0,152],[-195,0,152],[0,-195,152]],hills:HILLS,town:BLOCKS,start:[0,8],el:-.11}),
  begin(){Object.assign(M.md.s,{wave:0,brk:10,todo:0,out:0,earned:60,open:[0,0,0],lv:[0,1,2,3].map(()=>RESPAWNS),done:0})},
@@ -5394,7 +5396,7 @@ const coreK={map:arena,
   const[ours,theirs]=s.cores;
   for(const e of bots()){const t=e.side_,mine=s.cores[t],prize=s.cores[1-t],carry=prize.by===ref(e);e.K.v=e.v0*(carry?.7:1);
    if(carry)mdGoal(e,...BASE[t]);else if(e.slot_%4<2)mdGoal(e,prize.x,prize.z);else if(!mine.home)mdGoal(e,mine.x,mine.z);else mdGoal(e,BASE[t][0]+(e.slot_%2?30:-30),BASE[t][1]*.8)}
-  const me=theirs.by==='p'+co.id;M.mark=ours.by!=null?{x:ours.x,z:ours.z,n:'Our core'}:theirs.by!=null?{x:BASE[0][0],z:BASE[0][1],n:'Home'}:{x:theirs.x,z:theirs.z,n:'Their core'};
+  M.mark=ours.by!=null?{x:ours.x,z:ours.z,n:'Our core'}:theirs.by!=null?{x:BASE[0][0],z:BASE[0][1],n:'Home'}:{x:theirs.x,z:theirs.z,n:'Their core'};
   M.obj=`Blue ${s.score[0]}, Red ${s.score[1]} (first to ${CAPS}). ${theirs.by!=null?'We have their core':ours.by!=null?'They have our core':'Both cores free'}. ${mdClock(left)}`;
   if(s.score[0]>=CAPS||s.score[1]>=CAPS||left<=0)teamsEnd('The raiders took more cores.')}};
 
@@ -5450,7 +5452,7 @@ SCR.mshop=()=>`<header><h2>Supplies</h2><strong>${scrap()} scrap</strong></heade
 function mdShop(){if(state!=='play'||!M?.md||!M.dock||co.menu)return;co.menu=true;for(const k in held)held[k]=0;for(const k in key)key[k]=0;mouse.fill(0);P.thr=0;steerT=0;zoom=false;try{document.exitPointerLock?.()}catch(e){}app.classList.add('menu');go('mshop');layout()}
 // swapped weapons last through a repair or a new mech
 function mdRefit(){for(const[slot,id]of Object.entries(M.md.mods)){P.load[slot]=id;P.ammo[slot]=round((W[id].ammo||0)*P.st.ammo)}buildCockpit();weps()}
-function mdRebuild(){const{x,z,h,heat,flush,kits,fuel}=P,ammo={...P.ammo},hp={...P.hp};makePlayer(x,z,h);mdRefit();Object.assign(P,{heat,flush,kits,fuel,ammo});for(const p of PARTS)P.hp[p]=P.mx[p];soot(P)}
+function mdRebuild(){const{x,z,h,heat,flush,kits,fuel}=P,ammo={...P.ammo};makePlayer(x,z,h);mdRefit();Object.assign(P,{heat,flush,kits,fuel,ammo});for(const p of PARTS)P.hp[p]=P.mx[p];soot(P)}
 function mdBuy(a){const[k,i]=a.split(':'),g=mdGoods().find(g=>g[0]===a);if(!g||scrap()<g[3]||!M.dock)return;M.md.spent+=g[3];snd.cash();
  if(k==='rep'){for(const p of PARTS)P.hp[p]=P.mx[p];mdRebuild();if(co.guest){emit(['buy','rep']);M.md.fix=.6}}
  if(k==='ammo'){for(const s of SL)P.ammo[s]=round((W[P.load[s]]?.ammo||0)*P.st.ammo);P.flush=3+P.st.flush;P.kits=kitMax(M.mech);weps()}
@@ -5872,7 +5874,7 @@ VB.augpod=()=>{const g=new THREE.Group(),K=kit(undefined,1),dk=steel(0x22262a,{m
 const raidArena=()=>({flats:[[0,0,250],[0,210,70]],town:[...TOWNS.lone(-150,70),...TOWNS.lone(150,40),...TOWNS.camp(160,-120),...TOWNS.camp(-160,-110),[-95,120,16,12,16,'tank'],[100,130,16,12,16,'tank']],start:[0,210]});
 // bigger with more players and more help: close to twice as tough for two, three times for four
 const raidK=()=>(1+.7*(mdN()-1)+.08*co.w+.05*co.q)/coArm();
-const raidParts=ty=>ents.filter(e=>e.type===ty),raidLive=ty=>raidParts(ty).filter(e=>!e.dead);
+const raidParts=ty=>ents.filter(e=>e.type===ty);
 const augOff=(b,[x,y,z])=>[b.x+x*cos(b.h)+z*sin(b.h),b.y+y,b.z-x*sin(b.h)+z*cos(b.h)];
 function raidPiece(kind,x,z){const e=spawn(kind,x,z,{k:raidK()});e.raid=1;return e}
 function raidMount(list,offs){const b=M.md.boss;list.forEach((e,i)=>{if(!e||e.dead)return;[e.x,e.y,e.z]=augOff(b,offs[i]);e.h=b.h;place(e)})}
@@ -6597,6 +6599,7 @@ function draw(dt){
  const hb=hbOn(),c=state==='menu'?V(0,0,0):hb?V(0,HB.position.y,0):cam.position,f=state==='menu'||hb?V():fwd(P.h+P.tw).multiplyScalar(70);const sx=round((c.x+f.x)/4)*4,sz=round((c.z+f.z)/4)*4;sun.target.position.set(sx,0,sz);const gy=state==='menu'?0:hb?HB.position.y:round(P.y/8)*8;sun.target.position.y=gy;sun.target.updateMatrixWorld();sun.position.set(sx,gy,sz).addScaledVector(LDIR,300);sky.position.copy(cam.position);skyU.time.value=time;lamp.position.z=-3-40*chaseK;lamp.intensity=state==='menu'?0:(lamp.userData.on||0)*230;clutter.show(state!=='menu');hangarMood();
  const u=fOut.uniforms;u.hurt.value=state==='play'?hurt:0;u.dead.value=state!=='menu'&&P.off>0?min(1,P.off):state==='over'&&!M?.res?.[0]?.8:0;u.heat.value=state==='play'&&!calm?smooth(55,100,P.heat):0;u.time.value=time%100;
  if(warmN>0&&state!=='menu'){if(!warmed)warmUp();warm.visible=--warmN>0;scor.o.visible||=warmN>1;if(warmN<2&&!scor.last.length)scor.o.visible=false}
+ if(state!=='menu'&&filmWarmed!==world)filmWarm();
  whoStep();renderAll();if(state!=='menu'){drawHud();drawCon()}
  const m=noteT>0&&(state==='play'||state==='over')?note:'';if($('msg').textContent!==m)$('msg').textContent=m}
 function update(dt){if(slowT>0&&state!=='pause'){slowT-=dt;dt*=.28}FR=min(1,dt*60);time+=dt;const pad=pollPad(dt);
