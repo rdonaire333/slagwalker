@@ -3587,7 +3587,7 @@ function midCard(){const m=G.mid;if(!m)return'';const bad=scrA[0]=='bad';
 const s_midWarn=()=>G.mid?`<p class="warn">You have a saved mission, ${G.mid.t}. Starting this one abandons it.</p>`:'';
 /* stands in for the save sync in the public copy: progress stays on the player's own device */
 var SYC='';
-const syncBtn=()=>'',syncRow=()=>'';
+const syncBtn=()=>'',syncRow=()=>'',fpNote=()=>'';
 function syncSoon(){}
 /* ===== the build rating: one number for a mech, as attack + defense + mobility =====
    Rules only, nothing is drawn here (7d_gear.js shows it). It reads a mech such as G or a copy being tried on, and never changes it.
@@ -3619,6 +3619,8 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:7,date:'December 25',title:'Smoother play, checked for you',lines:[
+ 'A game installed from your own Mac now sends that Mac a note of how smoothly it ran, so slow spots can be fixed. You do not have to do anything, and other copies send nothing.']},
 {n:6,date:'December 25',title:'A tidier garage',lines:[
  'Remove mechs you do not want: Home base, Mech bays, then Remove mechs. One press keeps one of each kind and clears the spares.',
  'Your weapons, items and chassis all stay, and the game asks before anything goes.',
@@ -4216,7 +4218,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='f183517c01'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='2912ee7024'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4234,7 +4236,7 @@ const pfRole=R=>Object.entries(R.role||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`
 const pfBy=(R=PF)=>Object.entries(R.by).sort((a,b)=>b[1][1]-a[1][1]).map(([k,[n,ms,l]])=>{const[o,f,s]=k.split(' ');return[QP[o]?.n||o,f,s,ms<60000?round(ms/1000)+' s':(ms/60000).toFixed(1)+' min',round(n*1000/ms),(100*l/n).toFixed(1)]});
 const pfBody=R=>`${R.n} frames, ${round(R.ms/60000)} min, average ${pfAvg(R)} fps, slowest 1% ${pfLow(R)} fps\nLate ${pfPct(R.over,R)}, very late ${pfPct(R.bad,R)}\nPlayed: ${pfRole(R)}\nTime by setting:\n`+pfBy(R).map(r=>`${r[0]}, aiming for ${r[1]}, sharpness ${r[2]}%: ${r[3]}, average ${r[4]} fps, late ${r[5]}%`).join('\n')+`\nSlowest moments:\n`+R.w.map(w=>`${w.g} ms (game ${w.up}, draw ${w.dr}) ${w.k} ${w.b} at ${w.x},${w.z}, ${w.m} s in, units ${w.e}, shots ${w.s}, particles ${w.p}, storm ${w.st}, night ${w.n}, air ${w.air}, behind ${w.ch}, ${w.o} aiming for ${w.f}, sharpness ${w.q}%`).join('\n');
 const pfText=()=>`Slagwalker frame report\nVersion ${VER}\nAutomatic level ${tier} (started at ${tierBase})\nScreen ${round(innerWidth)}x${round(innerHeight)} at ${devicePixelRatio}, refresh ${hzS()} Hz as seen by the game, ${mode}\nNow: graphics ${Qp().n}, aiming for ${goal()} fps, sharpness ${round(q*100)}%\n${pfBody(PF)}`+(pfPrev?`\n\nThe version before: ${pfPrev.ver}\n${pfBody(pfPrev)}`:'');
-SCR.perf=()=>`<h2>Frame rate report</h2><p>This device keeps count while you play. Copy the report and send it to whoever shared the game with you if it runs badly.</p><p class="note">Version ${VER}. Screen refresh ${hzS()} Hz, sharpness ${round(q*100)}%. A new version starts a new report. ${pfPrev?'The last one is kept, and Copy report includes it.':'The last one is kept too.'}</p><div class="prog">${[['Average',pfAvg()],['Slowest 1%',pfLow()],['Late',pfPct(PF.over)],['Very late',pfPct(PF.bad)],['Minutes',round(PF.ms/60000)]].map(([n,v])=>`<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>${PF.w.length?`<h3>Slowest moments</h3><table>${PF.w.slice(0,6).map(w=>`<tr><td>${BIO[w.b]?.n||''}, ${w.e} units${w.st>.3?', storm':''}${w.air?', flying':''}</td><td>${w.g} ms</td></tr>`).join('')}</table>`:'<p class="note">Nothing slow recorded yet. Play for a few minutes, then come back.</p>'}<textarea id="code" rows="4" readonly aria-label="Frame rate report"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('pfcopy','Copy report','hot')}${btn('pfclear','Clear and start again')}</div><div class="row2">${btn('scr:options','Back')}</div>`;
+SCR.perf=()=>`<h2>Frame rate report</h2><p>This device keeps count while you play. Copy the report and send it to whoever shared the game with you if it runs badly.</p><p class="note">Version ${VER}. Screen refresh ${hzS()} Hz, sharpness ${round(q*100)}%. A new version starts a new report. ${pfPrev?'The last one is kept, and Copy report includes it.':'The last one is kept too.'}</p>${fpNote()}<div class="prog">${[['Average',pfAvg()],['Slowest 1%',pfLow()],['Late',pfPct(PF.over)],['Very late',pfPct(PF.bad)],['Minutes',round(PF.ms/60000)]].map(([n,v])=>`<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>${PF.w.length?`<h3>Slowest moments</h3><table>${PF.w.slice(0,6).map(w=>`<tr><td>${BIO[w.b]?.n||''}, ${w.e} units${w.st>.3?', storm':''}${w.air?', flying':''}</td><td>${w.g} ms</td></tr>`).join('')}</table>`:'<p class="note">Nothing slow recorded yet. Play for a few minutes, then come back.</p>'}<textarea id="code" rows="4" readonly aria-label="Frame rate report"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('pfcopy','Copy report','hot')}${btn('pfclear','Clear and start again')}</div><div class="row2">${btn('scr:options','Back')}</div>`;
 
 const BN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-up','D-down','D-left','D-right'];
 const MAPD={la:7,ra:5,rt:6,jet:0,cool:1,target:2,centre:3,zoom:4,map:8,stop:14,melee:15,order:12,cam:13,dashl:10,dashr:11};
@@ -4717,7 +4719,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='94b164b6'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='fe1a8bfb'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
