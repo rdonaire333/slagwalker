@@ -254,7 +254,7 @@ const shakeK=()=>calm?0:({full:1,less:.35,off:0})[opt.shake]??1,textPx=n=>Math.r
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),col=c=>new THREE.Color(c);
 const SEL=.383,SAZ=-.8327,SUN=V(-.66,.36,.6).normalize(),LDIR=SUN.clone(),MOON=V(.42,.5,-.76).normalize(); // sun, the light that casts shadows, and the night light
 
-const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:true,tapv:null,mapv:null,cdist:'medium',xmas:null,film:true,filmV:1,detail:true,tag:'',last:'',vv:10,vm:10,vs:10,big:false,shake:'full',marks:false}; // tag: your call sign when playing together. xmas: null follows the calendar
+const opt={lay:'auto',assist:true,inv:false,snd:true,music:true,path:true,follow:false,chase:false,q:'auto',fps:false,voice:true,cine:true,map:null,sx:1,dz:.14,south:false,pads:'auto',tap:true,tapv:null,mapv:null,cdist:'medium',xmas:null,film:true,filmV:1,sharp:true,punch:true,detail:true,tag:'',last:'',vv:10,vm:10,vs:10,big:false,shake:'full',marks:false}; // tag: your call sign when playing together. xmas: null follows the calendar
 const xmasOn=(d=new Date())=>opt.xmas??(d.getMonth()==11||d.getMonth()==0&&d.getDate()<=6);
 try{const o=JSON.parse(localStorage.getItem('slag')||'{}');for(const k in opt)if(k in o)opt[k]=o[k];if(!('filmV' in o))opt.film=true}catch(e){}
 // tap to fire is on for everyone now. Settings saved before that hold "off" whether or not it was chosen, so turn it on once
@@ -366,6 +366,9 @@ function cy(r,R,h,ax='y',n=14){const g=new THREE.CylinderGeometry(r,R,h,n).toNon
 function weld(list,uvk=.17,vc){let n=0;for(const g of list)n+=g.attributes.position.count;const p=new Float32Array(n*3),q=new Float32Array(n*3),t=new Float32Array(n*2);const vk=vc&&new Float32Array(n*3),va=vc&&new Float32Array(n*2),ve=new Float32Array(n);let o=0;for(const[i,g]of list.entries()){if(vc){const[c,mt,gl]=vc[i];for(let j=o;j<o+g.attributes.position.count;j++){vk[j*3]=c.r;vk[j*3+1]=c.g;vk[j*3+2]=c.b;va[j*2]=mt;va[j*2+1]=gl}}p.set(g.attributes.position.array,o*3);q.set(g.attributes.normal.array,o*3);if(g.attributes.aE)ve.set(g.attributes.aE.array,o);o+=g.attributes.position.count;g.dispose()}
  for(let i=0;i<n;i++){const a=abs(q[i*3]),b=abs(q[i*3+1]),c=abs(q[i*3+2]),x=p[i*3],y=p[i*3+1],z=p[i*3+2];if(a>=b&&a>=c){t[i*2]=z*uvk;t[i*2+1]=y*uvk}else if(b>=c){t[i*2]=x*uvk;t[i*2+1]=z*uvk}else{t[i*2]=x*uvk;t[i*2+1]=y*uvk}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));g.setAttribute('uv',new THREE.BufferAttribute(t,2));g.setAttribute('aE',new THREE.BufferAttribute(ve,1));if(vc){g.setAttribute('color',new THREE.BufferAttribute(vk,3));g.setAttribute('aM',new THREE.BufferAttribute(va,2))}g.computeBoundingSphere();return g}
+// a machine's shapes are given back when it goes. A shape also used elsewhere is simply sent to the graphics chip again;
+// materials stay, so nothing is rebuilt mid-battle
+const freeOwn=o=>o?.traverse(q=>q.geometry?.dispose());
 const _m=new THREE.Matrix4(),_e=new THREE.Euler();
 function kit(uvk,rim=0){const B=new Map(),M={};return{M,add(node,part,m,g,x=0,y=0,z=0,rx=0,ry=0,rz=0){if(g.index)g=g.toNonIndexed();g.applyMatrix4(_m.makeRotationFromEuler(_e.set(rx,ry,rz)).setPosition(x,y,z));const vc=m.userData.vc,k=node.uuid+part+(vc?'':m.uuid);if(!B.has(k))B.set(k,{node,part,m:vc?vcMat(rim):m,l:[],c:vc?[]:undefined});const b=B.get(k);b.l.push(g);if(vc)b.c.push(vc)},
  done(cast=true){for(const{node,part,m,l,c}of B.values()){const e=new THREE.Mesh(weld(l,uvk,c),m);e.castShadow=cast&&!(c&&c.every(v=>v[2]));e.receiveShadow=cast;e.userData.p=part;node.add(e);(M[part]??=[]).push(e)}return M}}}
@@ -377,13 +380,20 @@ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),qs=new THREE.Scene(),qc=
 const T=()=>({value:null}),fBright=FS('uniform sampler2D t;void main(){vec3 c=min(texture2D(t,v).rgb,vec3(12.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.95,2.,l),1.);}',{t:T()}),
 fBlur=FS('uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}',{t:T(),d:{value:new THREE.Vector2()}}),
 fRay=FS('uniform sampler2D t;uniform vec2 s;uniform float k;void main(){vec2 d=(s-v)*.92/28.,p=v;vec3 c=vec3(0.);float w=1.;for(int i=0;i<28;i++){p+=d;c+=min(texture2D(t,p).rgb,vec3(5.))*w;w*=.94;}gl_FragColor=vec4(c*k/15.,1.);}',{t:T(),s:{value:new THREE.Vector2()},k:{value:0}}),
-fOut=FS(`uniform sampler2D t,b,c,r;uniform float hurt,dead,heat,time,expo;uniform vec3 tint;uniform float sat,film,haze,hzn;
+fOut=FS(`uniform sampler2D t,b,c,r;uniform float hurt,dead,heat,time,expo;uniform vec3 tint;uniform float sat,film,haze,hzn,crisp,punch;uniform vec2 px;
 void main(){vec2 p=v;p+=heat*.0022*vec2(sin(v.y*90.+time*7.),cos(v.x*70.+time*6.))*smoothstep(1.,.1,v.y);
 if(haze>0.){float band=haze*exp(-abs(v.y-hzn)*26.);p+=band*vec2(sin(v.y*310.+time*5.3+sin(v.x*23.)*2.)*.0011,sin(v.x*67.-time*4.1+v.y*190.)*.0017);}
-vec3 x=texture2D(t,p).rgb+texture2D(b,p).rgb*.55+texture2D(c,p).rgb*.7+texture2D(r,p).rgb;x*=expo*tint;vec2 q=v-.5;float vg=1.-dot(q,q)*.75;x*=vg;
-x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.3,.59,.11));x=mix(x,mix(vec3(l),x,sat),1.);x=mix(x,mix(vec3(l),x,.82)*vec3(.965,1.,1.035)*.965+vec3(.008,.011,.014),film);
+vec3 m=texture2D(t,p).rgb;
+// sharper edges: push each pixel away from its neighbours, never past the darkest or brightest of them, so no halos
+if(crisp>0.){vec3 n=texture2D(t,p+vec2(0.,px.y)).rgb,s=texture2D(t,p-vec2(0.,px.y)).rgb,e=texture2D(t,p+vec2(px.x,0.)).rgb,w=texture2D(t,p-vec2(px.x,0.)).rgb;
+m=clamp(m+(4.*m-n-s-e-w)*crisp,min(m,min(min(n,s),min(e,w))),max(m,max(max(n,s),max(e,w))));}
+vec3 x=m+texture2D(b,p).rgb*.55+texture2D(c,p).rgb*.7+texture2D(r,p).rgb;x*=expo*tint;vec2 q=v-.5;float vg=1.-dot(q,q)*.75;x*=vg;
+x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.3,.59,.11));x=mix(x,mix(vec3(l),x,sat),1.);x=mix(x,mix(vec3(l),x,.82)*vec3(.965,1.,1.035)*.965+vec3(.008,.011,.014),film*(1.-.55*punch));
 x=mix(x,vec3(.85,.12,.05),hurt*smoothstep(.12,.6,dot(q,q)*1.6+.1));x*=1.-dead*.72;
-x=pow(x,vec3(1./2.2));x+=(fract(sin(dot(v*time,vec2(12.9,78.2)))*43758.5)-.5)*.018;gl_FragColor=vec4(x,1.);}`,{t:T(),b:T(),c:T(),r:T(),hurt:{value:0},dead:{value:0},heat:{value:0},time:{value:0},expo:{value:1},tint:{value:V(1,1,1)},sat:{value:1.12},film:{value:0},haze:{value:0},hzn:{value:.5}});
+x=pow(x,vec3(1./2.2));x=mix(x,x*x*(3.-2.*x),.3*punch); // punchier light: deeper darks, brighter lights
+x+=(fract(sin(dot(v*time,vec2(12.9,78.2)))*43758.5)-.5)*.018;gl_FragColor=vec4(x,1.);}`,{t:T(),b:T(),c:T(),r:T(),hurt:{value:0},dead:{value:0},heat:{value:0},time:{value:0},expo:{value:1},tint:{value:V(1,1,1)},sat:{value:1.12},film:{value:0},haze:{value:0},hzn:{value:.5},crisp:{value:0},punch:{value:0},px:{value:new THREE.Vector2()}});
+// sharpening, and a finished picture of at least 3/4 size. Not on the lighter levels, where every pixel drawn counts
+const crispOn=()=>opt.sharp&&!Qp().lite&&!Qp().nb&&!(opt.q=='auto'&&tier),outQ=()=>crispOn()?max(q,.75):q;
 function pass(m,to){quad.material=m;ren.setRenderTarget(to);ren.render(qs,qc)}
 function sizePost(w,h){rtS.setSize(w,h);const a=max(2,w>>2),b=max(2,h>>2);rtA.setSize(a,b);rtB.setSize(a,b);rtE.setSize(a,b);rtC.setSize(a>>1,b>>1);rtD.setSize(a>>1,b>>1)}
 function blur(a,b,k){fBlur.uniforms.t.value=a.texture;fBlur.uniforms.d.value.set(k/a.width,0);pass(fBlur,b);fBlur.uniforms.t.value=b.texture;fBlur.uniforms.d.value.set(0,k/a.height);pass(fBlur,a)}
@@ -395,6 +405,8 @@ function renderAll(){ren.setRenderTarget(rtS);ren.render(scene,cam);
  blur(rtA,rtB,1);fBlur.uniforms.t.value=rtA.texture;fBlur.uniforms.d.value.set(0,0);pass(fBlur,rtC);blur(rtC,rtD,1.6);if(!Qp().lite)blur(rtC,rtD,3);
  compose()}
 function compose(){if(fOut.uniforms.haze.value){const f=cam.getWorldDirection(new THREE.Vector3());fOut.uniforms.hzn.value=.5-f.y/max(.2,hypot(f.x,f.z))/(2*Math.tan(cam.fov*PI/360));} // where the horizon is on screen
+ fOut.uniforms.punch.value=opt.punch&&!Qp().lite?1:0;
+ fOut.uniforms.crisp.value=crispOn()?(q<1?.6:.3):0;fOut.uniforms.px.value.set(1/rtS.width,1/rtS.height);
  Object.assign(fOut.uniforms.t,{value:rtS.texture});fOut.uniforms.b.value=rtA.texture;fOut.uniforms.c.value=rtC.texture;fOut.uniforms.r.value=rtE.texture;pass(fOut,null)}
 
 /* ---------- particles ---------- */
@@ -403,30 +415,49 @@ function psys(add){const g=new THREE.BufferGeometry(),p=new Float32Array(PN*3),c
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{t:{value:TX.smoke},k:{value:500},fc:{value:col(0)},ff:{value:700}},
  vertexShader:'attribute vec4 aC;attribute float aS;attribute vec3 aX;varying vec4 c;varying vec4 x;varying float f;uniform float k,ff;void main(){c=aC;x=vec4(cos(aX.x),sin(aX.x),aX.y,aX.z);vec4 m=modelViewMatrix*vec4(position,1.);f=1.-exp(-pow(-m.z/ff,1.5)*1.9);gl_Position=projectionMatrix*m;gl_PointSize=min(aS*k/max(-m.z,1.),900.);}',
  // x: turn, sprite and age. Old puffs are eaten away from their thin parts and fire cools as it ages
- fragmentShader:`varying vec4 c;varying vec4 x;varying float f;uniform sampler2D t;uniform vec3 fc;void main(){vec2 p=gl_PointCoord-.5;p=mat2(x.x,x.y,-x.y,x.x)*p;if(max(abs(p.x),abs(p.y))>.49)discard;vec4 a=texture2D(t,(p+.5+vec2(mod(x.z,2.),floor(x.z*.5)))*.5);${add?'float h=x.z>2.5?a.a:smoothstep(x.w*.55,x.w*.55+.4,a.a);float mx=max(c.r,max(c.g,c.b))+.001;vec3 q=mix(c.rgb,c.rgb*c.rgb/mx,clamp(x.w*1.3+(1.-a.a)*.5-.25,0.,1.));gl_FragColor=vec4(q*h*(.55+a.r*.6)*c.a*(1.-f),1.);':'float h=smoothstep(x.w*.3,x.w*.3+.5,a.a);vec3 q=c.rgb*(1.3-gl_PointCoord.y*.75)*(.62+a.r*.6);gl_FragColor=vec4(mix(q,fc,f),h*c.a);'}}`});
+ fragmentShader:`varying vec4 c;varying vec4 x;varying float f;uniform sampler2D t;uniform vec3 fc;void main(){vec2 p=gl_PointCoord-.5;p=mat2(x.x,x.y,-x.y,x.x)*p;if(max(abs(p.x),abs(p.y))>.49)discard;vec4 a=texture2D(t,(p+.5+vec2(mod(x.z,2.),floor(x.z*.5)))*.5);${add?'float h=x.z>2.5?a.a:smoothstep(x.w*.55,x.w*.55+.4,a.a);float mx=max(c.r,max(c.g,c.b))+.001;vec3 q=mix(c.rgb,c.rgb*c.rgb/mx,clamp(x.w*1.3+(1.-a.a)*.5-.25,0.,1.));gl_FragColor=vec4(q*h*(.55+a.r*.6)*c.a*(1.-f),1.);':'float h=smoothstep(x.w*.3,x.w*.3+.5,a.a);vec3 q=c.rgb*(1.6-gl_PointCoord.y*1.3)*(.5+a.r*.85);gl_FragColor=vec4(mix(q,fc,f),h*c.a);'}}`});
  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=add?6:5;scene.add(o);return{g,m,p,c,s,x,l:[]}}
 const PS=psys(false),PA=psys(true);
 function puff(p,o){const S=o.add?PA:PS;if(S.l.length>=PN*dens())return;const c=o.c;S.l.push({x:p.x,y:p.y,z:p.z,vx:o.v?.x||0,vy:o.v?.y||0,vz:o.v?.z||0,r:c[0],g:c[1],b:c[2],a:o.a??1,s:o.s,e:o.e??o.s*2,t:0,l:o.l,d:o.d??1.5,gr:o.gr||0,a0:o.k?0:random()*6.28,av:o.k?0:rnd(-.9,.9),k:o.k||(random()*3|0)})}
-function stepPS(S,dt){let n=0;const L=S.l;for(let i=0;i<L.length;i++){const q=L[i];q.t+=dt;if(q.t>=q.l)continue;const k=q.t/q.l,f=1-min(1,q.d*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.gr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;L[n]=q;S.p.set([q.x,q.y,q.z],n*3);S.c.set([q.r,q.g,q.b,q.a*(1-k)*min(1,k*12+.3)],n*4);S.s[n]=lerp(q.s,q.e,sqrt(k));S.x[n*3]=q.a0+q.av*q.t;S.x[n*3+1]=q.k;S.x[n*3+2]=k;n++}L.length=n;S.g.setDrawRange(0,n);for(const k of['position','aC','aS','aX'])S.g.attributes[k].needsUpdate=true}
+function stepPS(S,dt){let n=0;const L=S.l;for(let i=0;i<L.length;i++){const q=L[i];q.t+=dt;if(q.t>=q.l)continue;const k=q.t/q.l,f=1-min(1,q.d*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.gr*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;L[n]=q;S.p.set([q.x,q.y,q.z],n*3);S.c.set([q.r,q.g,q.b,q.a*(1-k)*min(1,k*12+.3)],n*4);S.s[n]=lerp(q.s,q.e,sqrt(k));S.x[n*3]=q.a0+q.av*q.t;S.x[n*3+1]=q.k;S.x[n*3+2]=k;n++}L.length=n;S.g.setDrawRange(0,n);if(n)for(const k of['position','aC','aS','aX']){const a=S.g.attributes[k];a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}} // only the live ones are sent to the graphics chip
 const rv=(k,u=0)=>V(rnd(-1,1)*k,rnd(-.3,1)*k+u,rnd(-1,1)*k);
 function sparks(p,n,k=14,c=[6,2.6,.7]){for(let i=0;i<n;i++)puff(p,{add:1,c,s:.5,e:.15,l:rnd(.25,.7),v:rv(k,4),gr:22,d:.4})}
 /* an explosion: star flash, a rolling fireball, dark smoke that climbs, burning scraps that trail smoke, and a scorch on nearby ground */
-function blast(p,s){const lt=Qp().lite?.6:1,n=(4+s*3.5)*lt;light(p,0xff9040,400*s);puff(p,{add:1,k:3,c:[6,3.6,1.6],s:s*9,e:s*15,l:.12});puff(p,{add:1,c:[4,1.8,.5],s:s*4,e:s*8,l:.2});
- for(let i=0;i<n;i++){const v=rv(s*8,s*4);puff(p,{add:1,c:[2.7,.85,.14],s:s*rnd(1.6,3.2),e:s*rnd(4.5,7),l:rnd(.35,.85),v,d:2.6})}
- for(let i=0;i<n;i++)puff(V(p.x+rnd(-s,s)*1.5,p.y+rnd(0,s),p.z+rnd(-s,s)*1.5),{c:random()<.3?[.2,.14,.1]:[.08,.068,.066],a:.8,s:s*2,e:s*rnd(7,11),l:rnd(1.4,3.2),v:rv(s*4,s*6),d:1.3});
- sparks(p,(6+s*8)*lt,s*14);if(s>=1)for(let i=0;i<min(7,s*2)*lt&&scraps.length<28;i++)scraps.push({p:p.clone(),v:rv(s*9+6,s*7+6),t:rnd(.7,1.6),s:min(1.8,.5+s*.3)});if(s>.4)scorch(p,s*rnd(3.4,4.4))}
+function blast(p,s){const full=!Qp().lite,lt=full?1:.6,n=(4+s*3.5)*lt;light(p,0xff9040,400*s);puff(p,{add:1,k:3,c:[5,3,1.3],s:s*6,e:s*11,l:.1});puff(p,{add:1,c:[3.2,1.4,.4],s:s*3,e:s*7,l:.18});
+ for(let i=0;i<n;i++){const v=rv(s*9,s*5);puff(p,{add:1,c:[2.1,.6,.09],s:s*rnd(1.2,2.6),e:s*rnd(3.4,5.6),l:rnd(.3,.8),v,d:2.6})}
+ // rolling smoke: a dark heart, browner and paler puffs thrown further, each climbing as it slows
+ for(let i=0;i<n*1.5;i++){const t=random();puff(V(p.x+rnd(-s,s)*1.5,p.y+rnd(0,s),p.z+rnd(-s,s)*1.5),{c:t<.2?[.34,.27,.2]:t<.45?[.19,.14,.1]:[.07,.062,.06],a:.9,s:s*1.6,e:s*rnd(5,9.5),l:rnd(1.4,3.4),v:rv(s*6,s*6),d:1.5,gr:-rnd(.5,2)})}
+ sparks(p,(6+s*8)*lt,s*14);if(s>=1)for(let i=0;i<min(7,s*2)*lt&&scraps.length<28;i++)scraps.push({p:p.clone(),v:rv(s*9+6,s*7+6),t:rnd(.7,1.6),s:min(1.8,.5+s*.3)});if(s>.4)scorch(p,s*rnd(3.4,4.4));
+ const gy=H(p.x,p.z);
+ // a ring of dust along the ground
+ if(s>=.6&&p.y-gy<s*4)for(let i=0,m=round((9+s*3)*lt);i<m;i++){const t=i/m*PI*2+rnd(-.2,.2),k=rnd(14,22)*sqrt(s);puff(V(p.x+cos(t)*s*2,gy+.8,p.z+sin(t)*s*2),{c:B.dust,a:.55,s:s*1.5,e:s*rnd(5,8),l:rnd(.7,1.4),v:V(cos(t)*k,rnd(0,2),sin(t)*k),d:2.4})}
+ if(full&&s>=.7)throwChunks(p,s);
+ // after a big one: a few smaller pops, then smoke that stands for a while
+ if(full&&s>=1.4&&plumes.length<5)plumes.push({x:p.x,y:max(gy+.5,p.y-s),z:p.z,s:min(s,3),t:0,next:.3,pops:2})}
+/* flying pieces of metal: real shapes, hot when thrown, cooling as they fall. One draw call */
+const CHN=60,chunkM=(()=>{const g=new THREE.TetrahedronGeometry(1).scale(1,.5,.75),o=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial(),CHN);for(let i=0;i<CHN;i++)o.setColorAt(i,col(0));o.count=0;o.frustumCulled=false;scene.add(o);return o})();
+let chunks=[],plumes=[];const chO=new THREE.Object3D(),chC=col(0);
+function throwChunks(p,s){for(let i=0,m=round(min(18,5+s*5)*dens());i<m;i++){if(chunks.length>=CHN)chunks.shift();chunks.push({p:p.clone(),v:rv(s*8+9,s*7+9),r:V(rnd(0,6),rnd(0,6),rnd(0,6)),w:V(rnd(-9,9),rnd(-9,9),rnd(-9,9)),s:rnd(.25,.75)*min(1.8,.7+s*.3),t:0,l:rnd(1.6,3.2)})}}
+function stepBits(dt){let n=0;chunks=chunks.filter(c=>(c.t+=dt)<c.l);
+ for(const c of chunks){const gy=H(c.p.x,c.p.z)+c.s*.3;if(c.v.lengthSq()){c.v.y-=30*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.w,dt);if(c.p.y<gy){c.p.y=gy;if(c.v.y<-9){c.v.multiplyScalar(.45);c.v.y=-c.v.y*.6;puff(c.p,{c:B.dust,a:.4,s:c.s*2,e:c.s*7,l:.7,v:V(0,3,0)})}else c.v.set(0,0,0)}}
+  chO.position.copy(c.p);chO.rotation.set(c.r.x,c.r.y,c.r.z);chO.scale.setScalar(c.s*min(1,(c.l-c.t)*3));chO.updateMatrix();chunkM.setMatrixAt(n,chO.matrix);const hot=max(0,1-c.t*1.3);chunkM.setColorAt(n,chC.setRGB(.035+hot*hot*5,.03+hot*hot*1.6,.028+hot*hot*.2));n++}
+ chunkM.count=n;chunkM.instanceMatrix.needsUpdate=chunkM.instanceColor.needsUpdate=true;
+ for(const q of plumes){q.t+=dt;if((q.next-=dt)>0)continue;q.next=.16;const s=q.s,at=V(q.x+rnd(-s,s),q.y+rnd(0,s),q.z+rnd(-s,s));
+  if(q.pops&&q.t>.25){q.pops--;const o=V(q.x+rnd(-s,s)*3,q.y+rnd(0,s*2),q.z+rnd(-s,s)*3);puff(o,{add:1,k:3,c:[5,2.8,1],s:s*2.5,e:s*4,l:.12});for(let i=0;i<3;i++)puff(o,{add:1,c:[2.2,.65,.1],s:s,e:s*3.2,l:rnd(.25,.5),v:rv(s*4,s*2)});sparks(o,5,s*10)}
+  puff(at,{c:[.075,.068,.066],a:.6*(1-q.t/4.5),s:s*1.8,e:s*rnd(5,7.5),l:rnd(2,3),v:V(rnd(-1,1),rnd(5,9),rnd(-1,1)),d:.5});if(q.t<1.6)puff(V(q.x+rnd(-s,s),q.y,q.z+rnd(-s,s)),{add:1,c:[1.8,.5,.07],s:s*1.2,e:s*.5,l:.35,v:V(0,4,0)})}
+ plumes=plumes.filter(q=>q.t<4.5)}
 let scraps=[];
 function stepScraps(dt){for(const q of scraps){q.t-=dt;q.v.y-=26*dt;q.p.addScaledVector(q.v,dt);if(q.p.y<H(q.p.x,q.p.z)+.3)q.t=0;if((q.n=(q.n||0)-dt)<0){q.n=.05;puff(q.p,{add:1,c:[7,2.4,.4],s:q.s*1.5,e:q.s*.5,l:.22});puff(q.p,{c:[.1,.085,.08],a:.5,s:q.s,e:q.s*4,l:.9})}}scraps=scraps.filter(q=>q.t>0)}
 /* burnt ground: one mesh holds the latest marks, each a small grid laid over the terrain */
 const SCN=36,SCG=6,scor=(()=>{const V1=SCG+1,g=new THREE.BufferGeometry(),n=SCN*V1*V1,uv=new Float32Array(n*2),ix=[];for(let m=0;m<SCN;m++)for(let j=0;j<V1;j++)for(let i=0;i<V1;i++){const k=m*V1*V1+j*V1+i;uv[k*2]=i/SCG;uv[k*2+1]=j/SCG;if(i<SCG&&j<SCG)ix.push(k,k+V1,k+1,k+1,k+V1,k+V1+1)}g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);
  const o=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:TX.scorch,color:col('#120d0b'),transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));o.frustumCulled=false;o.renderOrder=1;o.visible=false;scene.add(o);return{o,i:0,last:[]}})();
 function scorch(p,r){const y=H(p.x,p.z);if(p.y-y>r*2.2||y<WL+.3)return;if(scor.last.some(q=>hypot(q[0]-p.x,q[1]-p.z)<max(q[2],r)*.45&&q[2]>=r*.8))return;scor.last[scor.i]=[p.x,p.z,r];const a=scor.o.geometry.attributes.position,V1=SCG+1,c=cos(p.x*9),s=sin(p.x*9);for(let j=0;j<V1;j++)for(let i=0;i<V1;i++){const u=(i/SCG*2-1)*r,v=(j/SCG*2-1)*r,x=p.x+u*c-v*s,z=p.z+u*s+v*c;a.setXYZ(scor.i*V1*V1+j*V1+i,x,H(x,z)+.12,z)}a.needsUpdate=true;scor.i=(scor.i+1)%SCN;scor.o.visible=true}
-function clearScorch(){scor.last=[];scor.i=0;scraps=[];scor.o.visible=false;scor.o.geometry.attributes.position.array.fill(0);scor.o.geometry.attributes.position.needsUpdate=true}
+function clearScorch(){scor.last=[];scor.i=0;scraps=[];chunks=[];plumes=[];chunkM.count=0;scor.o.visible=false;scor.o.geometry.attributes.position.array.fill(0);scor.o.geometry.attributes.position.needsUpdate=true}
 let fx=[]; // short-lived meshes: beams, rings
 // their materials are never disposed: disposing the last one that uses a shader throws the shader away, and building it again mid-fight stalls a phone
 function beam(a,b,c,w=.16){const l=max(.1,a.distanceTo(b)),g=new THREE.CylinderGeometry(w,w,l,6,1,true).rotateX(PI/2);const o=new THREE.Mesh(g,addM(c,9));o.position.copy(a).lerp(b,.5);o.lookAt(b);scene.add(o);const h=new THREE.Mesh(g,addM(c,.3,.6));h.scale.set(4,4,1);o.add(h);fx.push({o,t:.2,l:.2,f:k=>{o.scale.set(k,k,1);o.material.opacity=k;h.material.opacity=k*.6}})}
 function ring(p,s,c=0xffa060){const o=new THREE.Mesh(new THREE.RingGeometry(.82,1,40).rotateX(-PI/2),addM(c,2));o.material.side=THREE.DoubleSide;o.position.copy(p);scene.add(o);fx.push({o,t:.6,l:.6,f:k=>{o.scale.setScalar(s*(1.05-k));o.material.opacity=k}})}
-function stepFx(dt){shStep(dt);stepPS(PS,dt);stepPS(PA,dt);if(scraps.length)stepScraps(dt);for(const f of fx){f.t-=dt;f.f(max(0,f.t/f.l));if(f.t<=0){scene.remove(f.o);f.o.traverse(e=>e.geometry?.dispose())}}fx=fx.filter(f=>f.t>0);if(flashT>0){flashT-=dt*7;flashL.intensity*=max(0,1-dt*11);if(flashT<=0)flashL.intensity=0}}
+function stepFx(dt){shStep(dt);stepPS(PS,dt);stepPS(PA,dt);if(scraps.length)stepScraps(dt);stepBits(dt);for(const f of fx){f.t-=dt;f.f(max(0,f.t/f.l));if(f.t<=0){scene.remove(f.o);f.o.traverse(e=>e.geometry?.dispose())}}fx=fx.filter(f=>f.t>0);if(flashT>0){flashT-=dt*7;flashL.intensity*=max(0,1-dt*11);if(flashT<=0)flashL.intensity=0}}
 /* ===== the Cinematic look (Options), in every region: scanned ground and rock, each region's own light, mist and weather, and calmer colour.
    On unless it is turned off, but never on the lighter Automatic levels or the 30 fps settings, so older iPads look and run as before.
    Heights and collision are untouched: only what is drawn changes. Scans are CC0, see assets/scan-license.txt ===== */
@@ -671,19 +702,23 @@ function mixBio(w){let t=0;for(const k in w)t+=w[k];const o={w:{},sunC:[0,0,0],d
 const wallM=[];let nightF=0,farK=1,storm=0;
 /* everything the hour of day changes: sun, moon, sky, fog, exposure, window lights */
 let lookAs=null;
-function look(b,el=SEL,az=SAZ,env){B=b;lookAs=[b,el,az];const f=filmNow=filmShare(b);b=filmBio(b,f);if(f&&el>0)el=b.elev(el); // a low sun makes long shadows, a high one hard light
+function look(b,el=SEL,az=SAZ,env){B=b;lookAs=[b,el,az];const f=filmNow=filmShare(b),pn=opt.punch&&f?1:0,wide=opt.q=='show'?1.25:1; // pn: punchier light (less haze, stronger sun, deeper shade). wide: Showcase sees farther
+ b=filmBio(b,f);if(f&&el>0)el=b.elev(el); // a low sun makes long shadows, a high one hard light
  fOut.uniforms.film.value=f?b.grade:0;fOut.uniforms.haze.value=f?b.haze:0;skyU.film.value=f?b.cloud:0;const n=nightF=1-smooth(-.14,.1,el),dk=(1-n)*(1-smooth(.06,.34,el))*(1-f*.75),low=col('#ff8a4c'),nb=col('#0b1730'),day=c=>c.clone().multiplyScalar(1-n*.94);
  SUN.set(sin(az)*cos(el),sin(el),cos(az)*cos(el));const moon=el<-.03;LDIR.copy(moon?MOON:SUN);
  skyU.hor.value=day(b.hor.clone().lerp(low,dk*.5)).add(nb.clone().multiplyScalar(n*1.5));skyU.mid.value=day(b.mid).add(nb.clone().multiplyScalar(n*.8));skyU.tp.value=day(b.top.clone().multiplyScalar(1-dk*.3)).add(nb.clone().multiplyScalar(n*.3));skyU.sc.value=V(...b.sunC).multiplyScalar(smooth(-.2,.02,el));skyU.cl.value=day(b.cl.clone().lerp(low,dk*.4)).add(nb.clone().multiplyScalar(n*.7));skyU.night.value=max(b.night,n);skyU.aur.value=b.aur*(.35+.65*max(n,b.night));
- const fg=day(b.fog.clone().lerp(low,dk*.25)).add(nb.clone().multiplyScalar(n*1.1));if(storm)fg.lerp(col(0).setRGB(...b.dust).multiplyScalar(1-n*.85),storm*.7);scene.fog.color.copy(fg);skyU.stm.value=storm;skyU.sfc.value.set(fg.r,fg.g,fg.b);RIM_.value.copy(b.sky).lerp(col('#8fc4ff'),.45).multiplyScalar((.75*(1-n)+.3)*(1-storm*.4));scene.fog.near=packSun(el,az)+round(f?b.mist*(1-storm):0)*100000;scene.fog.far=lerp(b.far*farK,190,storm);for(const q of[PS,PA]){q.m.uniforms.fc.value.copy(fg);q.m.uniforms.ff.value=scene.fog.far}
- if(moon){sun.color.set('#9db8ff');sun.intensity=1.25*smooth(-.03,-.14,el)}else{sun.color.copy(b.sun).lerp(low,dk*.55);sun.intensity=b.si*smooth(-.03,.14,el)*(1-storm*.75)}
- hemi.color.copy(b.sky).lerp(col('#6d8cd0'),n);hemi.groundColor.copy(b.gnd).multiplyScalar(1-n*.7);hemi.intensity=b.hi*(1-n*.45);fOut.uniforms.expo.value=b.expo*(1+n*.75);lamp.userData.on=max(n,b.night>.4?.45:0,storm*.8);
+ const fg=day(b.fog.clone().lerp(low,dk*.25)).add(nb.clone().multiplyScalar(n*1.1));if(storm)fg.lerp(col(0).setRGB(...b.dust).multiplyScalar(1-n*.85),storm*.7);scene.fog.color.copy(fg);skyU.stm.value=storm;skyU.sfc.value.set(fg.r,fg.g,fg.b);RIM_.value.copy(b.sky).lerp(col('#8fc4ff'),.45).multiplyScalar((.75*(1-n)+.3)*(1-storm*.4));scene.fog.near=packSun(el,az)+round(f?b.mist*(1-storm)*(pn?.4:1):0)*100000;scene.fog.far=lerp(b.far*farK*(pn?1.3:1)*wide,190,storm);for(const q of[PS,PA]){q.m.uniforms.fc.value.copy(fg);q.m.uniforms.ff.value=scene.fog.far}
+ if(moon){sun.color.set('#9db8ff');sun.intensity=1.25*smooth(-.03,-.14,el)}else{sun.color.copy(b.sun).lerp(low,dk*.55);sun.intensity=b.si*smooth(-.03,.14,el)*(1-storm*.75)*(pn?1.14:1)}
+ hemi.color.copy(b.sky).lerp(col('#6d8cd0'),n);hemi.groundColor.copy(b.gnd).multiplyScalar(1-n*.7);hemi.intensity=b.hi*(1-n*.45)*(pn?.84:1);fOut.uniforms.expo.value=b.expo*(1+n*.75);lamp.userData.on=max(n,b.night>.4?.45:0,storm*.8);
  for(const m of wallM)m.emissiveIntensity=lerp(m.userData.e,3.4,n);
  if(env){envS.add(sky);const p=sky.position.clone();sky.position.set(0,0,0);const o=envRT;envRT=pm.fromScene(envS,.03,1,5000);scene.environment=envRT.texture;o?.dispose();sky.position.copy(p);scene.add(sky)}}
 function clearLand(){if(world){scene.remove(world);world.traverse(e=>{if(e.geometry)e.geometry.dispose()})}world=new THREE.Group();scene.add(world);blocks=[];BH=new Map()}
 const wallOf=(b,i,tint,k)=>cache['w'+b+i]??=(()=>{const m=new THREE.MeshStandardMaterial({color:col(BIO[b].g[2]).lerp(col(tint),k),map:TX['wC'+i],emissiveMap:TX['wE'+i],emissive:0xffffff,emissiveIntensity:1,roughness:.85,metalness:i==2?.35:0,envMapIntensity:.5});m.userData.e=BIO[b].night>.3?2.6:1.1;wallM.push(m);return m})();
 function townPal(b){const w=cache['w'+b]??=(()=>{const m=new THREE.MeshStandardMaterial({color:col(BIO[b].g[2]).lerp(col('#e8ddcc'),.6),map:TX.wC,emissiveMap:TX.wE,emissive:0xffffff,emissiveIntensity:1,roughness:.85,envMapIntensity:.5});m.userData.e=BIO[b].night>.3?2.6:1.1;wallM.push(m);return m})(),w2=wallOf(b,2,'#9fb0b4',.45),w3=wallOf(b,3,'#efe6d8',.72);return{wall:w,wall2:w2,wall3:w3,dk:steel(0x3a4a50),ru:steel(0x9a4a34),pl:steel(0x8d8a84),lamp:glow(0xff5030,5)}}
-function rockGeos(){return[0,1,2].map(k=>{const q=new THREE.IcosahedronGeometry(1,3),a=q.attributes.position,F=[fbm(3,k*9+4,3),fbm(3,k*9+5,3)];for(let i=0;i<a.count;i++){const v=V(a.getX(i),a.getY(i),a.getZ(i)),n=lerp(F[0](v.x*.5+.5,v.y*.5+.5),F[1](v.z*.5+.5,v.y*.5+.5),.5);v.multiplyScalar(.55+round(n*7)/7*.75);a.setXYZ(i,v.x,v.y*(1+k*.45),v.z)}q.computeVertexNormals();return q})}
+// blends each corner's normal with its neighbours', so a rock reads as worn stone and not as cut facets
+function softer(g,k){const p=g.attributes.position,n=g.attributes.normal,sum=new Map(),key=i=>`${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;for(let i=0;i<p.count;i++){const q=key(i),v=sum.get(q)||sum.set(q,V()).get(q);v.x+=n.getX(i);v.y+=n.getY(i);v.z+=n.getZ(i)}
+ const a=V();for(let i=0;i<p.count;i++){const v=sum.get(key(i));a.copy(v).normalize().multiplyScalar(k).add(V(n.getX(i),n.getY(i),n.getZ(i)).multiplyScalar(1-k)).normalize();n.setXYZ(i,a.x,a.y,a.z)}}
+function rockGeos(){return[0,1,2].map(k=>{const q=new THREE.IcosahedronGeometry(1,3),a=q.attributes.position,F=[fbm(3,k*9+4,3),fbm(3,k*9+5,3)];for(let i=0;i<a.count;i++){const v=V(a.getX(i),a.getY(i),a.getZ(i)),n=lerp(F[0](v.x*.5+.5,v.y*.5+.5),F[1](v.z*.5+.5,v.y*.5+.5),.5);v.multiplyScalar(.55+lerp(n,round(n*7)/7,.45)*.75);a.setXYZ(i,v.x,v.y*(1+k*.45),v.z)}q.computeVertexNormals();softer(q,.55);return q})}
 function rockMat(b){TX.rN.repeat.set(3,3);TX.rC.repeat.set(3,3);return cache['r'+b]??=new THREE.MeshStandardMaterial({color:col(BIO[b].rock).multiplyScalar(1.25),map:TX.rC,normalMap:TX.rN,roughness:.95,envMapIntensity:.5,flatShading:true})}
 function loadWorld({b='rust',seed=1,flats=[],road=null,town=[],hills=[],el=SEL,az=SAZ,site=null}){
  clearLand();N=150;S=1600;C=S/N;hs=new Float32Array((N+1)**2);RIM=560;WL=-1e9;farK=1;storm=0;const R=rng(seed*7919+3);
@@ -744,16 +779,34 @@ function drifting(dt,p,k){const cold=B.k==='frost';if(!(drift.visible=state!=='m
 const flakes=(()=>{const N=900,g=new THREE.BufferGeometry(),p=new Float32Array(N*3);for(let i=0;i<N*3;i++)p[i]=random()*60;g.setAttribute('position',new THREE.BufferAttribute(p,3));const o=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{e:T(),t:{value:0},k:{value:500},n:{value:1}},vertexShader:'uniform vec3 e;uniform float t,k;varying float a;void main(){float w=fract(position.x*.731+position.z*.517);vec3 q=position+vec3(.5*t,-(1.6+w*1.4)*t,.2*t);q.xz+=sin(t*(.5+w)+position.zx)*.9;q=mod(q-e,60.)-30.;vec4 m=viewMatrix*vec4(e+q,1.);gl_Position=projectionMatrix*m;a=smoothstep(30.,18.,length(q))*smoothstep(1.5,5.,-m.z);gl_PointSize=clamp((.14+w*.14)*k/max(-m.z,1.),2.,14.);}',fragmentShader:'uniform float n;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.92,.95,1.)*n,a*.85*smoothstep(.5,.15,r));}'}));o.frustumCulled=false;o.renderOrder=4;o.visible=false;scene.add(o);return o})();
 function snow(dt,p,k){if(!(flakes.visible=xmasOn()))return;const u=flakes.material.uniforms;u.e.value=p;u.k.value=k;u.t.value=(u.t.value+dt)%3600;u.n.value=1-nightF*.55;flakes.geometry.setDrawRange(0,900*dens())}
 /* small stones and dry growth near the player, placed by position so they never pop around */
-const clutter=(()=>{const peb=new THREE.DodecahedronGeometry(.5,0),bl=[];for(let i=0;i<9;i++){const a=i*2.4,w=.09,h=.9+(i%3)*.5,x=cos(a)*.25,z=sin(a)*.25,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([x-w*sin(a),0,z+w*cos(a),x+w*sin(a),0,z-w*cos(a),x*3.4,h,z*3.4]),3));g.computeVertexNormals();bl.push(g)}
+/* small things on the ground. The fuller shapes are for every level but the lightest, which keeps the simple ones */
+const tufts=(blades,bent)=>{const p=[],c=[];const put=(v,k)=>{p.push(...v);c.push(k,k,k)};
+ for(let i=0;i<blades;i++){const a=i*2.4,w=bent?.12:.09,h=.9+(i%3)*.5+(bent?(i%5)*.12:0),r=bent?.12+(i%4)*.22:.25,x=cos(a)*r,z=sin(a)*r,dx=w*sin(a),dz=w*cos(a);
+  if(!bent){put([x-dx,0,z+dz],1);put([x+dx,0,z-dz],1);put([x*3.4,h,z*3.4],1);continue}
+  const L=[x-dx,0,z+dz],R_=[x+dx,0,z-dz],l=[x*1.9-dx*.6,h*.66,z*1.9+dz*.6],m=[x*1.9+dx*.6,h*.66,z*1.9-dz*.6],t=[x*3.6,h*.92,z*3.6]; // bends over, dark at the root
+  put(L,.5);put(R_,.5);put(m,1);put(L,.5);put(m,1);put(l,1);put(l,1);put(m,1);put(t,1.35)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(c),3));g.computeVertexNormals();return g};
+// a low dry bush: many small leaves in a dome
+const scrub=()=>{const R=rng(91),p=[];for(let i=0;i<70;i++){const a=R()*7,u=R(),r=sqrt(1-u*u)*(.5+R()*.55),x=cos(a)*r,y=u*(.5+R()*.55),z=sin(a)*r,s=.16+R()*.14;p.push(x-s,y,z,x+s*.4,y+s*.3,z+s,x+s*.3,y+s,z-s*.6)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p),3));g.computeVertexNormals();return g};
+// old wreckage: a torn plate, a strut and a drum
+const scrapPile=()=>weld([cb(1.6,.14,1.1,.04).rotateZ(.5).translate(0,.35,0),cb(.16,.16,2,.03).rotateX(-.45).translate(.5,.5,.2),cy(.34,.34,.8,'x',9).translate(-.6,.2,.5),cb(.7,.4,.5,.08).rotateY(.8).translate(.2,.15,-.6)],.4);
+const clutter=(()=>{const peb=new THREE.DodecahedronGeometry(.5,0),peb2=(()=>{const g=new THREE.IcosahedronGeometry(.5,1),a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=.78+.44*Math.abs(sin(x*31.7+y*57.3+z*19.1)*7.31%1);a.setXYZ(i,x*k,y*k*.8,z*k)}g.computeVertexNormals();return g})(),
+ bl=tufts(9),bl2=tufts(16,true);
  const cr=[];for(let i=0;i<4;i++){const g=new THREE.ConeGeometry(.22,1.4+i*.4,5).toNonIndexed();g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(sin(i*2)*.5,i,cos(i*3)*.5)).setPosition(cos(i*2.2)*.35,.5,sin(i*2.2)*.35));cr.push(g)}
  const mk=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.receiveShadow=true;o.count=0;for(let i=0;i<n;i++)o.setColorAt(i,col(1));scene.add(o);return o};
- const A=mk(peb,new THREE.MeshStandardMaterial({roughness:.95,flatShading:true,envMapIntensity:.5}),900),G=mk(weld(bl),new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,envMapIntensity:.5}),1000),X=mk(weld(cr),new THREE.MeshStandardMaterial({roughness:.15,metalness:.1,flatShading:true,emissive:0x0a3040,envMapIntensity:1.4}),160);A.castShadow=false;let lx=1e9,lz=1e9;const o=new THREE.Object3D(),c=col(0),h=(i,j,k)=>{const v=sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-floor(v)};
- return{reset(){lx=1e9},show(v){A.visible=G.visible=X.visible=v},step(px,pz){if(hypot(px-lx,pz-lz)<14)return;lx=px;lz=pz;let a=0,g=0,x=0;const film=filmNow&&FILM[B.k],q=film?6:7,n=film?(filmDrop?17:20):17,I=round(px/q),J=round(pz/q);
+ const A=mk(peb,new THREE.MeshStandardMaterial({roughness:.95,flatShading:true,envMapIntensity:.5}),2600),G=mk(bl,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide,envMapIntensity:.5}),2600),S_=mk(scrub(),new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide,flatShading:true,envMapIntensity:.4}),420),W_=mk(scrapPile(),new THREE.MeshStandardMaterial({roughness:.7,metalness:.5,flatShading:true,envMapIntensity:.6}),90),X=mk(weld(cr),new THREE.MeshStandardMaterial({roughness:.15,metalness:.1,flatShading:true,emissive:0x0a3040,envMapIntensity:1.4}),160);A.castShadow=false;let lx=1e9,lz=1e9;const o=new THREE.Object3D(),c=col(0),h=(i,j,k)=>{const v=sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-floor(v)};
+ return{reset(){lx=1e9},show(v){A.visible=G.visible=X.visible=S_.visible=W_.visible=v},step(px,pz){if(hypot(px-lx,pz-lz)<14)return;lx=px;lz=pz;let a=0,g=0,x=0,u=0,j_=0;const full=!Qp().lite,show=!!Qp().show,film=filmNow&&FILM[B.k],q=film?6:7,n=show?30:film?(filmDrop?17:20):17,maxA=show?2600:900,maxG=show?2600:film?(filmDrop?420:1000):420;A.geometry=full?peb2:peb;G.geometry=full?bl2:bl;
+  const I=round(px/q),J=round(pz/q);
   for(let i=I-n;i<=I+n;i++)for(let j=J-n;j<=J+n;j++){const r=h(i,j,1),X_=(i+h(i,j,2)-.5)*q,Z=(j+h(i,j,3)-.5)*q,d=hypot(X_-px,Z-pz);if(d>n*q||h(i,j,9)>dens())continue;const y=H(X_,Z);if(y<WL+.3)continue;const f=1-smooth(n*q*.7,n*q,d);o.position.set(X_,y,Z);o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4);
-   if(r<(film?film.stone:.62)&&a<900){o.scale.setScalar((.3+h(i,j,7)**3*2.6)*f);o.updateMatrix();A.setMatrixAt(a,o.matrix);A.setColorAt(a++,(film?c.set(film.rock):c.copy(B.rock)).multiplyScalar(.8+h(i,j,8)*.6))}
-   else if(r<(film?film.stone+film.tuft:.86)&&(film||B.k!=='frost'&&B.k!=='cinder')&&g<(film?(filmDrop?420:1000):420)){o.rotation.set(0,h(i,j,5)*6,0);o.scale.setScalar((.8+h(i,j,7)*1.1)*f);o.updateMatrix();G.setMatrixAt(g,o.matrix);G.setColorAt(g++,c.set(film?film.tufts[h(i,j,11)*film.tufts.length|0]:B.k==='salt'?'#b9b089':B.k==='meadow'?'#6fae3f':'#9a7a45').multiplyScalar(.7+h(i,j,8)*.6))}
+   if(full&&d<n*q){const e=h(i,j,12),dry=B.k==='frost'?0:B.k==='salt'?.012:B.k==='cinder'?.014:.05;
+    if(e<dry&&u<(show?420:220)){o.rotation.set(0,h(i,j,13)*6,0);o.scale.setScalar((1.1+h(i,j,14)*1.6)*f);o.updateMatrix();S_.setMatrixAt(u,o.matrix);S_.setColorAt(u++,c.set(B.k==='cinder'?'#2a2320':B.k==='salt'?'#8d8266':B.k==='meadow'?'#4c7a30':'#5e5a34').multiplyScalar(.7+h(i,j,8)*.7))}
+    else if(e>.991&&j_<(show?90:50)){o.rotation.set(0,h(i,j,13)*6,h(i,j,14)*.3);o.scale.setScalar((.8+h(i,j,15)*1.2)*f);o.updateMatrix();W_.setMatrixAt(j_,o.matrix);W_.setColorAt(j_++,c.set(h(i,j,16)<.5?'#5a3a2c':'#3d4346').multiplyScalar(.8+h(i,j,8)*.5))}
+    o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4)}
+   if(r<(film?film.stone:.62)&&a<maxA){o.scale.setScalar((.3+h(i,j,7)**3*2.6)*f);o.updateMatrix();A.setMatrixAt(a,o.matrix);A.setColorAt(a++,(film?c.set(film.rock):c.copy(B.rock)).multiplyScalar(.8+h(i,j,8)*.6))}
+   else if(r<(film?film.stone+film.tuft:.86)&&(film||B.k!=='frost'&&B.k!=='cinder')&&g<maxG){o.rotation.set(0,h(i,j,5)*6,0);o.scale.setScalar((.8+h(i,j,7)*1.1)*f);o.updateMatrix();G.setMatrixAt(g,o.matrix);G.setColorAt(g++,c.set(film?film.tufts[h(i,j,11)*film.tufts.length|0]:B.k==='salt'?'#b9b089':B.k==='meadow'?'#6fae3f':'#9a7a45').multiplyScalar(.7+h(i,j,8)*.6))}
    else if(r>.95&&(B.k==='frost'||B.k==='salt')&&x<160){o.scale.setScalar((.8+h(i,j,7)*2.4)*f);o.updateMatrix();X.setMatrixAt(x,o.matrix);X.setColorAt(x++,c.set(B.k==='frost'?'#9fe4ff':'#f3e6ff'))}}
-  A.count=a;G.count=g;X.count=x;for(const m of[A,G,X]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}})();
+  A.count=a;G.count=g;X.count=x;S_.count=u;W_.count=j_;for(const m of[A,G,X,S_,W_]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}})();
 /* ===== weapons, chassis, enemy types and every machine model ===== */
 const W={ // sl: mount, t: tons, k: how it fires
  laser:{n:'Beam laser',sl:'la',t:3,heat:13,cd:1.5,dmg:15,k:'beam',c:0x60ffe0,cost:40,d:'Reliable, no ammo.'},
@@ -2096,7 +2149,7 @@ function stepShots(dt){for(const s of shots){co.ghost=!!s.by?.ghost;if(s.wait>0)
 
 /* ---------- enemy pilots ---------- */
 function shoot(e,w,tg,d){const D=e.team?df():{dmg:e.wing||e.bot?.95:e.ally?.55*df().dmg/.6:.55,aim:e.wing||e.bot?-.06:e.ally?df().aim:0},K=W[w.id],fast=K.cd<.5,you=tg===P||tg.net!=null,A=you?adaptHit(e,tg):null,miss=clamp(.16+d/750+(you?abs(tg.v)*.014:-.1)+D.aim-.02*(e.vet||0)+(A?A.aim:0)+(you?(tg.dashT>0?.5:0)+(M.cooling&&tg===P?.22:0)+(tg.air?.1:0):0),.02,.95),to=apt(tg);
- if(fast){w.n++;if(w.n>(w.id=='rotary'?16:6)){w.n=0;w.cd=rnd(2.6,4.2);return}w.cd=K.cd*1.2}else w.cd=K.cd*rnd(1.7,2.7)+(K.k=='missile'?4:0);
+ if(fast){w.n++;if(w.n>((K.b||w.id)=='rotary'?16:6)){w.n=0;w.cd=rnd(2.6,4.2);return}w.cd=K.cd*1.2}else w.cd=K.cd*rnd(1.7,2.7)+(K.k=='missile'?4:0);
  const from=e.type!=='mech'&&e.type!=='titan'?apt(e).addScaledVector(fwd(e.h+e.tw),5):hitPt(e,w.p),dm=K.dmg*.62*D.dmg*(A?A.dmg:1);snd.shot(w.id,e);
  if(K.k=='beam'){const hit=random()>miss,b=hit?to.add(rv(1.6)):to.add(V(rnd(4,12)*sign(random()-.5),rnd(1,8),rnd(-6,6)));beam(from,b,e.team?0xff4a30:0x50ffd0,.13);if(hit)strike(tg,e,dm,K.ty)}
  if(K.arc){const T0=max(1.2,d/K.v),v=tg===P?P.v:tg.v||0,l=V(tg.x-sin(tg.h)*v*T0*.6,0,tg.z-cos(tg.h)*v*T0*.6).add(rv(7));l.y=H(l.x,l.z);lob(from.add(V(0,4,0)),l,e,K,dm*1.1);if(e.team){warn(l,K.splash,T0);shots[shots.length-1].wl=[l.x,l.z,K.splash]}return}
@@ -2859,7 +2912,7 @@ function handFoe(e,dt){const a=ARMS.find(a=>handOn(e,a)?.kind==='w');if(!a)retur
  if(hypot(t.x-e.x,t.z-e.z)-(t===P?5:t.r||5)>q.reach*sc||abs(wrap(atan2(-(t.x-e.x),-(t.z-e.z))-e.h-e.tw))>.8||abs(t.y-e.y)>12)return;
  e.hCd=q.cd*1.7;handAnim(e.m,a);if(co.on)emit(['sw',e.nid,a]);snd.jet(e);snd.boom(e,.5);sparks(apt(t),12,14);strike(t,e,q.dmg*.7*df().dmg)}
 /* ---------- from the cockpit: your own arm with what it holds ---------- */
-{const b0=buildCockpit;buildCockpit=function(){for(const s in arms){cam.remove(arms[s]);delete arms[s]}b0();
+{const b0=buildCockpit;buildCockpit=function(){for(const s in arms){cam.remove(arms[s]);freeOwn(arms[s]);delete arms[s]}b0();
  for(const a of ARMS){const q=handOn(P,a);if(!q||arms[a])continue;const K=kit(),G_=new THREE.Group(),n=new THREE.Group(),pa=G.paint.pat!='plain'?patMat(G.paint.p,G.paint.a,G.paint.pat):steel(G.paint.p),dk=steel(0x2a3136,{metalness:.8}),sl=steel(0x9aa3a6,{metalness:.95});
   K.add(n,'a',pa,cb(1.5,1.3,3.6,.3,.85),0,0,.5);K.add(n,'a',steel(G.paint.a),cb(1.54,.24,3.64,.05,.98),0,-.1,.5);K.add(n,'a',dk,cb(1.2,1.1,1,.2),0,0,-1.7);
   const w=handModel(K,n,'a',P.hand[a],dk,sl);
@@ -2896,6 +2949,29 @@ function enemyHand(kind,o,load,w){
  return{la:pick(kind==='heavy'?['kite','tower']:['buck','kite'])+pick(['e','k','m'])+pick(['','s'])}}
 // what they held can be salvaged, more surely from a machine taken at the legs
 {const k0=kill;kill=function(e,how,by){if(e!==P&&e.team===1&&e.hand&&M&&!e.dead&&(how==='legs'||random()<.25))for(const id of Object.values(e.hand))M.salv.push(id);return k0(e,how,by)}}
+/* ===== weight on the ground: footprints where mechs walk, and a soft shadow under every mech. Two draw calls, with the Detailed mechs setting.
+   Only drawing: nothing here touches how anything moves or is hit ===== */
+const PRN=220,printTex=canvasTex(128,x=>{x.clearRect(0,0,128,128);x.filter='blur(3px)';x.fillStyle='#fff';
+ const box=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.fill()};
+ box(26,60,76,62,20);box(8,8,46,56,16);box(74,8,46,56,16)},false);
+const softTex=canvasTex(64,x=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)},false);
+function groundMesh(tex,n,opacity,order){const o=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}),n);
+ for(let i=0;i<n;i++)o.setColorAt(i,col(0));o.count=0;o.frustumCulled=false;o.renderOrder=order;scene.add(o);return o}
+const prints=groundMesh(printTex,PRN,.78,2),shades=groundMesh(softTex,48,.72,2),gO=new THREE.Object3D(),gUp=V(0,1,0),gN=V(),gC=col(0),gQ=new THREE.Quaternion();
+let printAt=0,printN=0;
+// a flat piece laid on the slope at x,z, turned to heading h
+function layOn(m,i,x,z,h,w,d,lift){gN.set(H(x-1.5,z)-H(x+1.5,z),3,H(x,z-1.5)-H(x,z+1.5)).normalize();gO.position.set(x,H(x,z)+lift,z);gO.quaternion.setFromUnitVectors(gUp,gN).multiply(gQ.setFromAxisAngle(gUp,h));gO.scale.set(w,1,d);gO.updateMatrix();m.setMatrixAt(i,gO.matrix)}
+const onGround=e=>!e.air&&!(e.jy>.5)&&e.y-H(e.x,e.z)<1.2&&e.y>WL+.5;
+function footPrint(e,sc){if(!detailOn()||!onGround(e)||hypot(e.x-P.x,e.z-P.z)>260)return;const s=(e.ph/PI|0)%2?1:-1,x=e.x+cos(e.h)*2*s*sc,z=e.z-sin(e.h)*2*s*sc;
+ layOn(prints,printAt,x,z,e.h,3.3*sc,4.6*sc,.14);prints.setColorAt(printAt,gC.set(B.k==='frost'?'#1b3049':B.k==='salt'?'#4f4334':'#0a0705'));printAt=(printAt+1)%PRN;printN=min(PRN,printN+1);prints.count=printN;prints.instanceMatrix.needsUpdate=prints.instanceColor.needsUpdate=true}
+const stomp0=stomp;stomp=function(e,sc){stomp0(e,sc);footPrint(e,sc)};
+function clearPrints(){printAt=printN=0;prints.count=shades.count=0}
+const clearScorch0=clearScorch;clearScorch=function(){clearScorch0();clearPrints()};
+function stepShades(){let n=0;if(state!=='menu'&&detailOn()){
+  const add=(e,sc)=>{const lift=e.y-H(e.x,e.z);if(n>=48||lift>18||e.y<WL||hypot(e.x-P.x,e.z-P.z)>320)return;const k=1-clamp(lift/18,0,1);layOn(shades,n++,e.x,e.z,e.h,8.5*sc*(.6+k*.4),8.5*sc*(.6+k*.4),.1)};
+  if(P.st)add(P,P.st.sc);for(const e of ents)if(e.type==='mech'&&!e.dead&&!e.hide&&e.K)add(e,e.K.sc)}
+ shades.count=n;if(n)shades.instanceMatrix.needsUpdate=true;prints.visible=state!=='menu'}
+const stepFx0=stepFx;stepFx=function(dt){stepFx0(dt);stepShades()};
 /* ===== mission types. map(): terrain needs; begin(): set the stage; tick(): run it ===== */
 const nm=e=>`${e|0}`;
 function open_(x,z,d,a){for(let i=0;i<24;i++){const A=a===undefined?random()*7:a+rnd(-.5,.5),X=x+sin(A)*d,Z=z-cos(A)*d;if(hypot(X,Z)<RIM-40&&!at_(X,Z).some(b=>abs(b.x-X)<b.w+9&&abs(b.z-Z)<b.d+9))return[X,Z];if(i>10)a=undefined}return[x*.5,z*.5]}
@@ -3018,7 +3094,7 @@ const ceil_=Math.ceil;
 
 /* ---------- running the world ---------- */
 const SEEN=32,sk=(x,z)=>clamp(floor((z/OS+.5)*SEEN),0,SEEN-1)*SEEN+clamp(floor((x/OS+.5)*SEEN),0,SEEN-1);
-const freshW=()=>({x:0,z:352,h:0,tod:.34,found:{town0:1},done:{},seen:'0'.repeat(SEEN*SEEN),wp:null,q:{},f:{},gar:{},fx:{},trk:null,cit:0,fort:0,last:'town0',war:freshWar()});
+const freshW=()=>({x:0,z:352,h:0,tod:.34,found:{town0:1},done:{},seen:'0'.repeat(SEEN*SEEN),wp:null,q:{},f:{},gar:{},fx:{},trk:null,cit:0,fort:0,last:'town0',war:freshWar(),mk:{t:0,at:{}}});
 function reveal(x,z,r){const w=G.w,a=w.seen.split('');let n=0;const q=OS/SEEN;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(hypot(i,j)<=r+.3){const k=sk(x+i*q,z+j*q);if(a[k]!='1'){a[k]='1';n++}}if(n)w.seen=a.join('');return n}
 const explored=()=>{let n=0,t=0;const q=OS/SEEN;for(let j=0;j<SEEN;j++)for(let i=0;i<SEEN;i++){if(hypot((i+.5)*q-OS/2,(j+.5)*q-OS/2)>OR-60)continue;t++;if(G.w.seen[j*SEEN+i]=='1')n++}return min(100,round(100*n/t))};
 const cnt=t=>PO.filter(p=>p.type==t&&G.w.done[p.id]).length,tot=t=>PO.filter(p=>p.type==t).length;
@@ -3068,7 +3144,7 @@ KM.world={n:'Open world',d:'Explore Harrow.',base:0,open:1,
 const clock=t=>{const m=round(t*1440)%1440;return`${String(m/60|0).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`};
 function wild(x,z){for(let i=0;i<30;i++){const X=x+rnd(-1,1)*i*9,Z=z+rnd(-1,1)*i*9;if(hypot(X,Z)<OR-60&&H(X,Z)>OW-3&&!at_(X,Z).some(b=>abs(b.x-X)<b.w+8&&abs(b.z-Z)<b.d+8))return[X,Z]}return[x,z]}
 const clearWorldEnts=()=>{for(const e of ents)gone(e);ents=[];M.live={};target=null};
-function gone(e){e.rm=1;scene.remove(e.m.g);if(e.sh?.m){scene.remove(e.sh.m);e.sh.m=null}}
+function gone(e){e.rm=1;scene.remove(e.m.g);freeOwn(e.m.g);if(e.sh?.m){scene.remove(e.sh.m);e.sh.m=null}}
 function save_(){if(gm!='world'||!M||state==='over')return;const w=G.w;w.x=round(P.x);w.z=round(P.z);w.h=+P.h.toFixed(2);for(const p of PARTS)G.hp[p]=clamp(P.hp[p]/P.mx[p],0,1);w.am={...P.ammo};persist()}
 /* ===== a giant to hunt, side quests with choices, and territory that has to be held ===== */
 KM.titan={n:'Giant hunt',d:'Bring down a Colossus. Shoot the core, the head or the guns.',base:170,
@@ -3207,16 +3283,80 @@ function fxGuard(p,quiet){const l=[],gun=(x,z)=>{const t=turret(x,z,0);t.of='al'
  trDraw();return l}
 function fxStand(id){if(!sqs.some(s=>s.post?.id===id))return;sqs=sqs.filter(s=>s.post?.id!==id);trDraw()}
 
+/* ===== keeping a save whole: mending a damaged one, and saying so when the device will not store it =====
+   Rules first (mend), then the few lines that touch storage. Loaded before 7_career.js, which reads the saves as it starts. */
+if(!Object.hasOwn)Object.hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k); // iPadOS 15.0 to 15.3
+
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* Puts right whatever in a save has the wrong shape, and returns the names of what it had to change. A field that is simply
+   missing is an older save, not a damaged one, and is left for norm() to fill in. */
+function mendSave(s){
+ const hurt=new Set,lost=new Set,has=(o,k)=>o[k]!==undefined;
+ const drop=(o,k,top)=>{delete o[k];hurt.add(top||k);if(o===s)lost.add(k)};
+ const nums=(o,keys,top)=>{for(const k of keys)if(has(o,k)&&!Number.isFinite(o[k]))drop(o,k,top)};
+ const objs=(o,keys,top)=>{for(const k of keys)if(has(o,k)&&o[k]!==null&&!isObj(o[k]))drop(o,k,top)};
+ const strs=(o,keys,top)=>{for(const k of keys)if(has(o,k)&&typeof o[k]!=='string')drop(o,k,top)};
+ const list=(o,k,ok,top)=>{if(!has(o,k))return;if(!Array.isArray(o[k]))return drop(o,k,top);const l=o[k].filter(ok);if(l.length!==o[k].length){o[k]=l;hurt.add(top||k)}};
+ const health=(o,top)=>{for(const p of PARTS){const v=o[p];if(!Number.isFinite(v)){o[p]=1;hurt.add(top)}else if(v<0||v>1){o[p]=clamp(v,0,1);if(v<-.001||v>1.001)hurt.add(top)}}};
+ // the fields of one mech: the one in use (top level), or one in a bay (top='bay')
+ const mech=(m,top)=>{const t=k=>top||k;
+  if(!Object.hasOwn(CH,m.ch)){m.ch='slag';hurt.add(t('ch'))}
+  nums(m,['arm','sink','bin','jet'],top);objs(m,['pt','hand','look','paint'],top);strs(m,['nm','uid'],top);
+  if(!isObj(m.load)){m.load={la:null,ra:null,rt:null};hurt.add(t('load'))}
+  for(const k of SL)if(m.load[k]&&!isW(m.load[k])){m.load[k]=null;hurt.add(t('load'))}
+  if(m.load.sh&&!isSH(m.load.sh)){m.load.sh=null;hurt.add(t('load'))}
+  if(!isObj(m.hp)){m.hp={};hurt.add(t('hp'))}health(m.hp,t('hp'));
+  if(top&&!m.paint)m.paint={p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'}; // a parked mech is drawn from this alone
+  if(m.paint)for(const k of['p','a'])if(!/^#[0-9a-f]{6}$/i.test(m.paint[k])){m.paint[k]=k=='p'?'#c9bfa8':'#d0502a';hurt.add(t('paint'))}};
+ nums(s,['at','cr','prog','jobs','kills','gt','gv','wd','refund']);
+ strs(s,['sqp']);
+ list(s,'inv',i=>typeof i==='string');list(s,'own',i=>Object.hasOwn(CH,i));
+ for(const k of['hired','wing'])list(s,k,i=>Object.hasOwn(WM,i));list(s,'sqh',i=>Object.hasOwn(TRH,i));
+ objs(s,['base','worn','wg','xp','aa','down','sets']);
+ for(const k of['career','skill'])if(has(s,k)&&s[k]!==null&&!isObj(s[k]))drop(s,k);
+ for(const k in s.worn||{})if(!isObj(s.worn[k]))drop(s.worn,k,'worn');else health(s.worn[k],'worn');
+ mech(s);
+ list(s,'bay',isObj);for(const m of s.bay||[])mech(m,'bay');
+ // one saved mission, or none
+ const q=s.mid;if(q!==undefined&&q!==null&&!(isObj(q)&&typeof q.s==='string'&&typeof q.t==='string'&&Object.hasOwn(CH,q.ch)&&Number.isFinite(q.sec))){s.mid=null;hurt.add('mid')}
+ // contracts on offer: anything odd and a new board is made
+ if(s.board!==undefined&&s.board!==null&&!(Array.isArray(s.board)&&s.board.every(c=>isObj(c)&&Object.hasOwn(KM,c.k)&&!KM[c.k].open&&Object.hasOwn(BIO,c.b)&&Number.isFinite(c.pay)&&[1,2,3,4].includes(c.D)&&(c.c===undefined||CLIENT.includes(c.c)))))s.board=null;
+ if(has(s,'w')){if(!isObj(s.w)){s.w=freshW();hurt.add('w')}else{const w=s.w;
+   for(const k of['x','z','h','tod','cit','fort','fr'])if(has(w,k)&&!Number.isFinite(w[k]))drop(w,k,'w');
+   objs(w,['found','done','q','f','gar','fx','war','mk'],'w');strs(w,['seen'],'w');
+   const f=freshW();for(const k in f)if(w[k]===undefined||w[k]===null&&isObj(f[k]))w[k]=f[k]}}
+ const out=[...hurt];out.lost=[...lost];return out} // lost: whole fields that had nothing worth keeping
+// every mech has a name of its own that travels with it through bays, swaps, saves and missions
+function mechIds(s){const used=new Set;[s,...(s.bay||[])].forEach((m,i)=>{if(!/^[a-z0-9]{1,12}$/.test(m.uid)||used.has(m.uid)){let n=i;while(used.has('m'+n))n++;m.uid='m'+n}used.add(m.uid)})}
+function mendMarket(w){if(!isObj(w.mk))w.mk={t:0,at:{}};const m=w.mk;if(!(Number.isFinite(m.t)&&m.t>=0))m.t=0;if(!isObj(m.at))m.at={};
+ for(const k in m.at){const q=m.at[k];if(!(isObj(q)&&Number.isFinite(q.n)&&Array.isArray(q.ids)&&q.ids.every(i=>typeof i==='string')))delete m.at[k]}}
+
+/* ---------- storing, and owning up when it fails ---------- */
+// what could not be stored: key -> the function that tries again
+const UNSTORED=new Map;
+function putKey(k,v){try{localStorage.setItem(k,v);return true}catch(e){}
+ // the current progress matters more than old reports and old copies: give those up and try again
+ try{localStorage.removeItem('slagperfprev');localStorage.setItem(k,v);return true}catch(e){}
+ try{const l=JSON.parse(localStorage.getItem('slagbaks')||'[]');while(l.length>1){l.pop();localStorage.setItem('slagbaks',JSON.stringify(l));try{localStorage.setItem(k,v);return true}catch(e){}}}catch(e){}
+ return false}
+let unsavedEl=null,cloudBad=false,cloudSafe=()=>false; // 7_career says when the synced copy has the progress anyway
+function unsavedShow(){const bad=(UNSTORED.size&&!cloudSafe())||cloudBad;
+ if(!unsavedEl){if(!bad)return;unsavedEl=document.createElement('div');unsavedEl.id='unsaved';unsavedEl.setAttribute('role','alert');
+  unsavedEl.style.cssText='position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:92%;width:max-content;background:#5c1a0e;color:#fff;border:1px solid #ff8a5c;border-radius:8px;padding:6px 12px;font-size:15px;text-align:center;pointer-events:none';app.appendChild(unsavedEl)}
+ unsavedEl.hidden=!bad;if(bad)unsavedEl.textContent=UNSTORED.size?'Not saved. This device would not store your progress. Free some space, or save a backup file from Options.':'Not synced. Your progress is saved on this device only.'}
+function store(key,make){const ok=putKey(key,make());if(ok)UNSTORED.delete(key);else UNSTORED.set(key,()=>store(key,make));unsavedShow();return ok}
+setInterval(()=>{for(const f of[...UNSTORED.values()])f()},15000);
+addEventListener('pagehide',()=>{for(const f of[...UNSTORED.values()])f()});
 /* ===== saves, money, loadout and every menu screen ===== */
-const fresh=()=>({at:0,look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],wg:{},xp:{},aa:{},down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
+const fresh=()=>({at:0,uid:'m0',look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],wg:{},xp:{},aa:{},down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
 // saves from before shields existed: hand over a flak screen, fitted only if there is room
 const PD={story:['#c9bfa8','#d0502a'],merc:['#2f6a70','#e0a030'],world:['#b8492c','#f2efe6']};
-function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];for(const k of['xp','aa'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};if(!s.wg||typeof s.wg!=='object'||Array.isArray(s.wg))s.wg={};for(const q of Object.values(s.wg))for(const i of Object.values(q||{}))if(typeof i==='string')item(i);s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
+function norm(s,k){mendSave(s);s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];for(const k of['xp','aa'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};if(!s.wg||typeof s.wg!=='object'||Array.isArray(s.wg))s.wg={};for(const q of Object.values(s.wg))for(const i of Object.values(q||{}))if(typeof i==='string')item(i);s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2;mendMarket(s.w)}mechIds(s);if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
 function tons(s){return SL.reduce((a,k)=>a+(s.load[k]?W[s.load[k]].t:0),0)+(SH[s.load.sh]?.t||0)+sysTons(s)+handTons(s)}
 /* ---------- one garage for every mode ---------- */
 // Money, mechs, weapons, upgrades and wingmen are shared. Missions, story, contracts and the world map stay with their mode.
 // Each mode's save still carries a full copy, so codes, sync and cloud saves keep their shape. gt says which copy is newest.
-const BF=['ch','load','hand','arm','sink','bin','jet','pt','hp','paint','nm','look'];
+const BF=['uid','ch','load','hand','arm','sink','bin','jet','pt','hp','paint','nm','look'];
 const UP={bay:{n:'Extra mech bay',c:[90,180,270,360],d:'Park another mech, ready to swap in.'},shop:{n:'Workshop',c:[100,200,320],d:'Repairs cost 12% less per level.'},crew:{n:'Bunks and briefing room',c:[120,240],d:'One more wingman can fly with you.'},scan:{n:'Range radar',c:[130],d:'More warning before raids, and nearby salvage shows on the map.'},ref:{n:'Refinery',c:[160,280],d:'Outposts earn 50% more per level.'}};
 const GK=['cr','own','inv','base','bay','worn','hired','wing','wg','xp','aa','down','sqh','sqp','sets','refund','career','skill',...BF,'gt','gv'];
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -3232,7 +3372,9 @@ const started=s=>s.at>0||s.cr!==60||s.jobs>0||s.prog>0||s.kills>0||s.inv.length>
 // The garage for a set of saves. Saves that already share one: the newest copy wins. Older separate careers are added together,
 // with nothing dropped, and anything bought in more than one of them is paid back in full.
 function garageOf(list){const pickG=s=>({...freshGarage(),...clone(Object.fromEntries(GK.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])))});
- const shared=list.filter(s=>s.gv);if(shared.length)return pickG(shared.reduce((a,s)=>(s.gt||0)>(a.gt||0)?s:a));
+ const shared=list.filter(s=>s.gv).sort((a,b)=>(b.gt||0)-(a.gt||0));if(shared.length){const g=pickG(shared[0]);
+  for(const f of shared[0]._lost||[])if(GK.includes(f)){const d=shared.find(s=>!s._hurt?.includes(f)&&s[f]!==undefined);if(d)g[f]=clone(d[f])}
+  return g}
  const st=list.filter(started).sort((a,b)=>(b.at||0)-(a.at||0));if(!st.length)return freshGarage();
  const g=pickG(st[0]);g.gv=1;g.gt=st[0].at||0;g.refund=0;if(st.length<2)return g;
  const base=fresh(),dup=(k,cost,free)=>{const all=new Set(free);for(const s of st)for(const i of new Set(s[k]||[])){if(all.has(i)){if(!free.includes(i))g.refund+=cost(i)}else all.add(i)}return[...all]};
@@ -3240,35 +3382,62 @@ function garageOf(list){const pickG=s=>({...freshGarage(),...clone(Object.fromEn
  for(const k in UP){const l=st.map(s=>s.base?.[k]||0).sort((a,b)=>b-a);if(l[0])g.base[k]=l[0];for(const n of l.slice(1))g.refund+=UP[k].c.slice(0,n).reduce((a,c)=>a+c,0)}
  for(const s of st.slice(1)){g.cr+=+s.cr||0;g.bay.push(clone(Object.fromEntries(BF.map(k=>[k,s[k]]))),...clone(s.bay||[]))}
  g.cr=round(g.cr+g.refund);g.wing=[...new Set(st.flatMap(s=>s.wing||[]))].filter(i=>g.hired.includes(i)).slice(0,1+(g.base.crew||0));g.down={};return g}
-const readSaves=t=>{const o=JSON.parse(t||'{}'),r={};for(const k in SV)if(okSave(o[k]))r[k]=norm(o[k],k);return r};
-try{const raw=localStorage.getItem('slag2');
- // kept once, untouched, from before there were items: an older copy of the game cannot read them
- if(raw&&!raw.includes('"pt"'))try{if(!localStorage.getItem('slag2preloot'))localStorage.setItem('slag2preloot',raw)}catch(e){}
- const src=readSaves(raw),l=Object.values(src);if(l.length){
- // kept once, untouched, from before the garages were joined
- if(!l.some(s=>s.gv))try{if(!localStorage.getItem('slag2pre'))localStorage.setItem('slag2pre',raw)}catch(e){}
- Object.assign(GAR,garageOf(l));for(const k in src)keepOwn(k,src[k])}}catch(e){}
-let cloud=null,cloudOK={},busy={},again={};
-function persist(k=gm){SV[k].at=GAR.gt=Date.now();try{localStorage.setItem('slag2',JSON.stringify(SV))}catch(e){}push(k);syncSoon()}
-async function push(k){if(!cloud||!cloudOK[k])return;if(busy[k]){again[k]=1;return}busy[k]=1;try{await cloud(k).set(JSON.parse(JSON.stringify(SV[k])))}catch(e){}busy[k]=0;if(again[k]){again[k]=0;push(k)}}
+// One mode's save as read from this device: mended where it can be, or null. hurt lists what had to be changed
+function readOne(raw,k){try{const s=clone(raw);if(!isObj(s))return null;const hurt=mendSave(s);if(!okSave(s))return null;norm(s,k);
+  if(hurt.length)Object.defineProperties(s,{_hurt:{value:hurt},_lost:{value:hurt.lost}});return s}catch(e){console.warn(k,e);return null}}
+// every mode that can be read. bad: the ones that could not, as they were. hurt: something was lost or changed
+function readAll(t){const r={},bad={};let hurt=false,o;try{o=JSON.parse(t||'{}');if(!isObj(o))throw 0}catch(e){return{r,bad,hurt:true}}
+  for(const k in SV){if(o[k]===undefined||o[k]===null)continue;const s=readOne(o[k],k);if(s){r[k]=s;hurt||=!!s._hurt}else{bad[k]=o[k];hurt=true}}
+  return{r,bad,hurt}}
+const readSaves=t=>readAll(t).r;
+// A save that could not be read in full is put aside untouched: the first one for good, and the latest one after it
+function setAside(raw){try{const a=localStorage.getItem('slag2broken');if(a===raw)return true;return putKey(a===null?'slag2broken':'slag2broken2',raw)}catch(e){return false}}
+let saveBad=false, // part of the save could not be read: the player is told
+  saveHeld=false; // and it could not be put aside either, so nothing may be written over it
+const BROKEN={}; // modes that could not be read, written back as they were until that mode is played
+function loadSaves(){let raw=null;try{raw=localStorage.getItem('slag2')}catch(e){saveHeld=true;return}
+  if(!raw)return;
+  // kept once, untouched, from before there were items: an older copy of the game cannot read them
+  if(!raw.includes('"pt"'))try{if(!localStorage.getItem('slag2preloot'))localStorage.setItem('slag2preloot',raw)}catch(e){}
+  const{r:src,bad,hurt}=readAll(raw);
+  if(hurt){saveBad=true;if(!setAside(raw))saveHeld=true;Object.assign(BROKEN,bad)}
+  const l=Object.values(src);if(!l.length)return;
+  // kept once, untouched, from before the garages were joined
+  if(!l.some(s=>s.gv))try{if(!localStorage.getItem('slag2pre'))localStorage.setItem('slag2pre',raw)}catch(e){}
+  Object.assign(GAR,garageOf(l));for(const k in src)keepOwn(k,src[k])}
+try{loadSaves()}catch(e){console.warn(e);saveBad=saveHeld=true}
+const savesText=()=>JSON.stringify(Object.fromEntries(Object.keys(SV).map(k=>[k,BROKEN[k]&&!SV[k].at?BROKEN[k]:SV[k]])));
+// true when this device has it. Nothing is written over a save that is neither read nor put aside
+function writeSaves(){if(saveHeld){UNSTORED.set('slag2',()=>false);unsavedShow();return false}return store('slag2',savesText)}
+let cloud=null,cloudOK={},busy={},again={},holdPush=false;
+cloudSafe=()=>!!cloud&&Object.keys(SV).every(k=>cloudOK[k])&&!cloudBad;
+function persist(k=gm){SV[k].at=GAR.gt=Date.now();const ok=writeSaves();if(!holdPush)push(k);syncSoon();return ok||cloudSafe()}
+// the synced copy is tried again after a failure, further apart each time
+const fails={};
+async function push(k){if(!cloud||!cloudOK[k])return;if(busy[k]){again[k]=1;return}busy[k]=1;
+  try{await cloud(k).set(JSON.parse(JSON.stringify(SV[k])));fails[k]=0}catch(e){fails[k]=(fails[k]||0)+1;setTimeout(()=>push(k),min(120e3,5000*2**fails[k]))}
+  cloudBad=Object.values(fails).some(n=>n>2);unsavedShow();busy[k]=0;if(again[k]){again[k]=0;push(k)}}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;cloud=k=>db.doc(`data/users/${id}/${k}`);
- const got={},read=[];for(const k in SV){const s=await cloud(k).get();if(s.metadata?.fromCache)continue;read.push(k);const d=s.exists?s.data():null;
+ const got={},read=[];for(const k in SV){const s=await cloud(k).get();if(s.metadata?.fromCache)continue;const d=s.exists?s.data():null;
    // the synced garage gets the same one-time copy: this browser may never have held it
    if(okSave(d)&&!d.pt)try{if(!localStorage.getItem('slag2preloot_'+k))localStorage.setItem('slag2preloot_'+k,JSON.stringify(d))}catch(e){}
-   if(okSave(d))got[k]=norm(clone(d),k)}
+   // a synced copy that cannot be read is left exactly as it is
+   if(d){const q=readOne(d,k);if(!q){saveBad=true;continue}got[k]=q}read.push(k)}
  takeCloud(got);for(const k of read){cloudOK[k]=1;if(SV[k].at&&(!got[k]||SV[k].at>got[k].at))push(k)}
- if(state==='menu'&&scr&&!M)go(scr,...scrA)}catch(e){}})();
+ unsavedShow();if(state==='menu'&&scr&&!M)go(scr,...scrA)}catch(e){}})();
 
 function takeCloud(got){const newer=Object.keys(got).filter(k=>got[k].at>SV[k].at),shared=Object.values(got).filter(s=>s.gv);
  if(shared.length){const g=garageOf(shared);if(g.gt>GAR.gt)Object.assign(GAR,g)}
  else if(newer.some(k=>got[k].at>GAR.gt)){let pre={};try{pre=readSaves(localStorage.getItem('slag2pre'))}catch(e){}
   Object.assign(GAR,garageOf(Object.keys(SV).map(k=>[got[k],pre[k]].filter(Boolean).sort((a,b)=>b.at-a.at)[0]).filter(Boolean)))}
- for(const k of newer)keepOwn(k,got[k]);if(newer.length||shared.length)try{localStorage.setItem('slag2',JSON.stringify(SV))}catch(e){}}
+ for(const k of newer){keepOwn(k,got[k]);delete BROKEN[k]}if(newer.length||shared.length)writeSaves()}
 
 const cntSave=t=>Object.keys(SV.world.w.done).filter(k=>k.startsWith(t)).length,cnt_=cntSave;
 const kcr=n=>`${round(n).toLocaleString('en-US')},000 cr`.replace(/^0,000/,'0');
-const statsOf=s=>{const c=CH[s.ch],f=gearFx(s);const wf=s===SV.world?s.w.f||{}:{};return{...f,v:c.v*(1-handSlow(s)),turn:c.turn,sc:c.sc,arm:c.k*(1+s.arm*.13)*(wf.plate?1.12:1)*(1+f.armor),cool:(4.4+s.sink*.85)*(1+f.cool),ammo:(1+s.bin*.35)*(1+f.ammo),fuel:100*(1+(s.jet||0)*.22)*(c.jet||1)*(wf.jets?1.3:1)*(1+f.fuel),lift:9+7/c.sc**2}};
-const repair=s=>{const a=statsOf(s).arm;return Math.ceil(PARTS.reduce((t,p)=>t+(1-s.hp[p])*FULL[p]*a*.13+(s.hp[p]<=0?3:0),0)*(1-(s.base?.shop||0)*.12)*(1-gearFx(s).repair)*(s===SV.world&&s.w.f?.disc?.75:1))};
+// your own mech in the Open world, or a copy of it being tried on there (mode says which)
+const inWorld=s=>s===SV.world||s.mode==='world';
+const statsOf=s=>{const c=CH[s.ch],f=gearFx(s);const wf=inWorld(s)?SV.world.w.f||{}:{};return{...f,v:c.v*(1-handSlow(s)),turn:c.turn,sc:c.sc,arm:c.k*(1+s.arm*.13)*(wf.plate?1.12:1)*(1+f.armor),cool:(4.4+s.sink*.85)*(1+f.cool),ammo:(1+s.bin*.35)*(1+f.ammo),fuel:100*(1+(s.jet||0)*.22)*(c.jet||1)*(wf.jets?1.3:1)*(1+f.fuel),lift:9+7/c.sc**2}};
+const repair=s=>{const a=statsOf(s).arm;return Math.ceil(PARTS.reduce((t,p)=>t+(1-s.hp[p])*FULL[p]*a*.13+(s.hp[p]<=0?3:0),0)*(1-(s.base?.shop||0)*.12)*(1-gearFx(s).repair)*(inWorld(s)&&SV.world.w.f?.disc?.75:1))};
 const need=s=>['ct','hd','ll','rl'];
 const GRADE=['Easy','Standard','Hard','Brutal'];
 function newBoard(){const ks=Object.keys(KM).filter(k=>!KM[k].open&&!KM[k].mode&&k!='titan').sort(()=>random()-.5);if(random()<.45)ks[pick([2,3])]='titan';const bs=Object.keys(BIO);G.board=[1,2,3,4].map((D,i)=>{const k=ks[i],b=k=='hot'?'cinder':pick(bs);const tw=rollTwist(k);return{k,b,D,tw,s:1+(random()*900|0),c:pick(CLIENT),pay:round(KM[k].base*DF[D-1].pay*rnd(.9,1.15)*(TWIST[tw]?.pay||1))}})}
@@ -3305,35 +3474,35 @@ result(){const r=RES;return`<h2>${r.title||(r.ok?(r.story?.t?r.story.t+' complet
 pause(){if(M.K.open)return SCR.wpause();if(M.md)return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('abandon','Leave the match')}</div>`;return`<h2>${PTT}</h2><p>${M.obj||''}</p><div class="big">${btn('resume','Resume','hot')}</div><div class="row2">${btn('scr:controls','Controls')}${btn('scr:options','Options')}${btn('photo','Photo mode')}${btn('savequit','Save and quit')}${btn('abandon','Abandon mission')}</div><p class="note">Save and quit keeps the mission for later. Abandoning counts as a failed mission, with no pay.${window.slagUpd?' An update is ready to load from the main menu.':''}</p>`},
 controls(){return`<h2>Controls</h2><div class="row2">${btn(CTLO?'scr:options':'back','Back','hot')}</div><p id="pad" class="note" role="status"></p><div id="keys"></div><h3>Shields and damage types</h3><p>Your left arm fires ${tag('energy')}, your right arm ${tag('kinetic')} and your shoulder ${tag('missile')}. An enemy shield glows in the color of the one type it stops. Use the other two, or keep hitting it until it breaks.</p><h3>Hand weapons and shields</h3><p>Fit one on an arm in the Mech lab, in place of that arm's gun. Punch swings what you hold, and so does that arm's fire button. Hold a shield arm's button to brace, or dash into an enemy to bash it. A shield stops the fire in its own color best.</p><h3>Jump jets</h3><p>Hold to climb, and use the throttle to fly forward. Let go to glide down. You can land on roofs and high ground, and landing on an enemy hurts it badly. Fuel refills on the ground.</p><h3>Which way am I walking?</h3><p>The arrows on the ground show where your legs will take you. The bright wedge around the reticle points the same way relative to where you are looking.</p><div class="row2">${btn(CTLO?'scr:options':'back','Back')}</div>`},
 transfer(){return`<h2>Move your saves</h2><p>To bring your progress to another copy of the game, copy this code there and load it. It holds your garage and every mode.</p><textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Save code"></textarea><p id="codeMsg" class="note" role="status"></p><div class="row2">${btn('codeCopy','Copy my save code','hot')}${btn('codeLoad','Load the code above')}</div>${hasPre()?`<div class="row2">${btn('codeCopy:pre','Copy the save from before the garages joined')}</div>`:''}<p class="note">Loading replaces the saves in this copy.</p><div class="row2">${btn('scr:options','Back')}</div>`},
-options(){const o=(k,t,v)=>btn('opt:'+k,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';return`<h2>Options</h2>${state==='menu'&&ret[0]==='title'?`<div class="row2">${btn('scr:controls','Controls')}${btn('career','Career')}</div>`:''}${o('lay','Layout',{auto:'Automatic',half:'Half-open cockpit',full:'Full view'}[opt.lay])}${o('chase','Camera',opt.chase?'Behind the mech':'Cockpit')}${btn('cdist',`<span>Camera distance</span><b>${{close:'Close',medium:'Medium',far:'Far'}[opt.cdist]}</b>`,'opt')}${o('path','Ground path arrows',b(opt.path))}${o('follow','Legs follow my aim',b(opt.follow))}${o('assist','Aim assist',b(opt.assist))}${o('inv','Invert aim',b(opt.inv))}${o('pads','Controller buttons',{auto:'Automatic',ps:'PlayStation',letters:'Letters'}[opt.pads])}${o('tap','Tap screen to fire',b(opt.tap))}${btn('scr:comfort','<span>Comfort</span><b>Volume, text, shake, markers</b>','opt')}${btn('scr:remap','<span>Controller setup</span><b>Buttons, speed</b>','opt')}${btn('qual',`<span>Graphics</span><b>${Qp().n}</b>`,'opt')}${aqSay()}${o('fps','Show frame rate',b(opt.fps))}${btn('scr:perf',`<span>Frame rate report</span><b>${PF.n?pfAvg()+' fps':'Empty'}</b>`,'opt')}${syncRow()}${o('voice','Voiced radio',b(opt.voice))}${btn('voicetest','Test voice','opt')}<p class="note" id="voiceMsg" role="status"></p>${o('cine','Mission cutscenes',b(opt.cine))}${o('detail','Detailed mechs',!filmAllowed()?'Not on this graphics setting':b(opt.detail))}${o('film','Cinematic look',!filmAllowed()?'Not on this graphics setting':opt.film?scanState<0?'Could not load':filmDrop>1?'On, resting to keep it smooth':filmDrop?'On, lighter to keep it smooth':'On':'Off')}${o('xmas','Christmas theme',b(xmasOn()))}${o('snd','Sound',b(opt.snd))}${o('music','Music',b(opt.music))}${state=='menu'?`${btn('scr:news:1','<span>What’s new</span><b>Release notes</b>','opt')}<div class="row2">${btn('scr:backup','Backups')}${btn('scr:transfer','Move saves to another copy')}</div><h3>Start a mode over</h3><p class="note">Your money, mechs and weapons stay.</p><div class="row2">${Object.entries(CAR).map(([k,n])=>btn('wipe:'+k,WI==k?`Restart ${n} for good`:n,WI==k?'hot':'')).join('')}</div><div class="row2">${btn('wipe:all',WI=='all'?'Erase everything for good':'Erase everything, garage too',WI=='all'?'hot':'')}</div>${WI?'<p class="warn">Press it again. This cannot be undone.</p>':''}`:''}<div class="row2">${btn('back','Back','hot')}</div>`}};
+options(){const o=(k,t,v)=>btn('opt:'+k,`<span>${t}</span><b>${v}</b>`,'opt'),b=v=>v?'On':'Off';return`<h2>Options</h2>${state==='menu'&&ret[0]==='title'?`<div class="row2">${btn('scr:controls','Controls')}${btn('career','Career')}</div>`:''}${o('lay','Layout',{auto:'Automatic',half:'Half-open cockpit',full:'Full view'}[opt.lay])}${o('chase','Camera',opt.chase?'Behind the mech':'Cockpit')}${btn('cdist',`<span>Camera distance</span><b>${{close:'Close',medium:'Medium',far:'Far'}[opt.cdist]}</b>`,'opt')}${o('path','Ground path arrows',b(opt.path))}${o('follow','Legs follow my aim',b(opt.follow))}${o('assist','Aim assist',b(opt.assist))}${o('inv','Invert aim',b(opt.inv))}${o('pads','Controller buttons',{auto:'Automatic',ps:'PlayStation',letters:'Letters'}[opt.pads])}${o('tap','Tap screen to fire',b(opt.tap))}${btn('scr:comfort','<span>Comfort</span><b>Volume, text, shake, markers</b>','opt')}${btn('scr:remap','<span>Controller setup</span><b>Buttons, speed</b>','opt')}${btn('qual',`<span>Graphics</span><b>${Qp().n}</b>`,'opt')}${o('punch','Punchier light',Qp().lite?'Not on this graphics setting':b(opt.punch))}${o('sharp','Sharp picture',Qp().lite||Qp().nb||opt.q=='auto'&&tier?'Not on this graphics setting':b(opt.sharp))}${aqSay()}${o('fps','Show frame rate',b(opt.fps))}${btn('scr:perf',`<span>Frame rate report</span><b>${PF.n?pfAvg()+' fps':'Empty'}</b>`,'opt')}${syncRow()}${o('voice','Voiced radio',b(opt.voice))}${btn('voicetest','Test voice','opt')}<p class="note" id="voiceMsg" role="status"></p>${o('cine','Mission cutscenes',b(opt.cine))}${o('detail','Detailed mechs',!filmAllowed()?'Not on this graphics setting':b(opt.detail))}${o('film','Cinematic look',!filmAllowed()?'Not on this graphics setting':opt.film?scanState<0?'Could not load':filmDrop>1?'On, resting to keep it smooth':filmDrop?'On, lighter to keep it smooth':'On':'Off')}${o('xmas','Christmas theme',b(xmasOn()))}${o('snd','Sound',b(opt.snd))}${o('music','Music',b(opt.music))}${state=='menu'?`${btn('scr:news:1','<span>What’s new</span><b>Release notes</b>','opt')}<div class="row2">${btn('scr:backup','Backups')}${btn('scr:transfer','Move saves to another copy')}</div><h3>Start a mode over</h3><p class="note">Your money, mechs and weapons stay.</p><div class="row2">${Object.entries(CAR).map(([k,n])=>btn('wipe:'+k,WI==k?`Restart ${n} for good`:n,WI==k?'hot':'')).join('')}</div><div class="row2">${btn('wipe:all',WI=='all'?'Erase everything for good':'Erase everything, garage too',WI=='all'?'hot':'')}</div>${WI?'<p class="warn">Press it again. This cannot be undone.</p>':''}`:''}<div class="row2">${btn('back','Back','hot')}</div>`}};
 const updBtn=()=>window.slagUpd?btn('update','Update ready<small>Load the new version now. Your saves stay.</small>',M?'alt':'hot'):'';
 const warSay=()=>{const w=G.w,l=warLost(),r=w.raid;if(!w.war.on&&!l.length&&!r)return'';return`<p class="${r||l.length?'warn':'note'}">${[r?`${spot(r.id).n} is under threat.`:'',l.length?`Enemy has retaken ${l.map(p=>p.n).join(', ')}.${l.length>=WAR_MAX?' They are holding there until you win some back.':''}`:'',!r&&!l.length?'The war goes on. You hold your ground for now.':''].join(' ')}</p>`};
 const CAR={world:'Open world',story:'Story',merc:'Mercenary'};let MS=null;const dist_=p=>{const d=hypot(p.x-P.x,p.z-P.z);return d<1000?round(d/10)*10+' m':(d/1000).toFixed(1)+' km'};
 const flyWhy=p=>!(p.type=='town'||G.w.done[p.id]&&p.type!='cache'&&p.type!='wreck')?'Fast travel works to towns, captured places and restarted relays.':mechs().some(e=>hypot(e.x-P.x,e.z-P.z)<350)?'You cannot fast travel with enemies nearby.':'',canFly=p=>!flyWhy(p);
 let M0={},RES=null,PTT='Paused',ret=['title'],WI=0,CTLO=false;
 // the garage screens go back to wherever they were opened from
-const cameFrom={},KEEP={lab:['lab','confirm','gear','sell','paint'],base:['base','lab','paint','confirm','mechs','rm'],paint:['paint','confirm']};
+const cameFrom={},KEEP={lab:['lab','confirm','gear','sell','paint'],base:['base','lab','gear','sell','paint','confirm','mechs','rm','wgear','career','rename'],paint:['paint','confirm','rename']};
 function go(n,...a){if(n!==scr)DROP=0;
  const wasOrb=app.classList.contains('orbit'),wasLab=wasOrb&&!app.dataset.hb,hb=n==='base'||n==='confirm'&&scr==='base',lab=n==='lab'||n==='gear'||(n==='confirm'||n==='sell')&&wasLab;
  if(!lab||LAB_.try&&n==='gear'&&LAB_.try.slot!==a[0])LAB_.try=null;if(!lab&&!(hb&&app.dataset.hb))labLeave();if(n!=='gear'||a[0]!==scrA[0]){LAB_.note='';LAB_.over=null}if(n!=='gear'||a[0]!=='look')LAB_.look=null;
  if(KEEP[n]&&!KEEP[n].includes(scr))cameFrom[n]=[scr,...scrA];if((n=='saves'||n=='backup')&&scr=='title')ret=['title'];if((n=='options'||n=='controls')&&scr!=n&&!(n=='controls'&&scr=='options')&&!['controls','career','remap','transfer','perf','saves','comfort','backup','restore','news'].includes(scr))ret=[scr,...scrA];if(n=='controls')CTLO=scr=='options';if(n!='saves')SYC='';if(n!='remap')CAP=null;if(n!=='options')WI=0;const same=scr===n,y=$('sheet').scrollTop,fi=[...sheet.querySelectorAll('button')].indexOf(document.activeElement),fa=sheet.contains(document.activeElement)&&document.activeElement.dataset.a,ly=$('labList')?.scrollTop||0,sameList=same&&a[0]===scrA[0];app.classList.toggle('orbit',lab||hb);app.dataset.hb=hb?'1':'';scr=n;scrA=a;sheet.className=n;sheet.innerHTML=SCR[n](...a);app.dataset.scr=n;const k=$('keys');if(k)k.innerHTML=controlsList();padText();$('sheet').scrollTop=same?y:0;if($('labList')&&sameList)$('labList').scrollTop=ly;if(mode!=='touch'){const l=sheet.querySelectorAll('button');(same&&fa&&sheet.querySelector(`[data-a="${fa}"]`)||same&&l[fi]||sheet.querySelector('.hs')||sheet.querySelector('.big .hot')||sheet.querySelector('.hot')||l[0])?.focus({preventScroll:same})}if(n==='map')drawMap();hbSync();if(state==='menu'&&(['base','mechs','paint','hangar','lab','gear','title','lobby','coop','cojoin'].includes(n)||wasLab&&!lab))display();else if(state!=='menu'&&(lab||wasLab))display();
  if(lab||hb||wasOrb){layout();if(lab)labCam(0)}}
 let shown='';
-function display(){if(state!=='menu'){if(P.m){const s=labTrial()||G,v=P.m.g;scene.remove(v);P.m=buildMech(liv(s));P.m.g.scale.setScalar(CH[s.ch].sc);P.m.g.position.copy(v.position);P.m.g.rotation.copy(v.rotation);scene.add(P.m.g);P.gone={};soot(P)}return}const s=labTrial()||G,k=JSON.stringify([s.ch,s.load,s.hand,s.pt,gm,s.paint,s.bay,s.look]);if(k===shown&&show)return;showParked();shown=k;if(show)scene.remove(show.g);show=buildMech(liv(s));show.g.scale.setScalar(CH[s.ch].sc);scene.add(show.g);pose(show,.9,.6);show.g.position.set(0,H(0,0),0);show.g.rotation.y=PI*.92;show.T.rotation.y=.2}
+function display(){if(state!=='menu'){if(P.m){const s=labTrial()||G,v=P.m.g;scene.remove(v);freeOwn(v);P.m=buildMech(liv(s));P.m.g.scale.setScalar(CH[s.ch].sc);P.m.g.position.copy(v.position);P.m.g.rotation.copy(v.rotation);scene.add(P.m.g);P.gone={};soot(P)}return}const s=labTrial()||G,k=JSON.stringify([s.ch,s.load,s.hand,s.pt,gm,s.paint,s.bay,s.look]);if(k===shown&&show)return;showParked();shown=k;if(show){scene.remove(show.g);freeOwn(show.g)}show=buildMech(liv(s));show.g.scale.setScalar(CH[s.ch].sc);scene.add(show.g);pose(show,.9,.6);show.g.position.set(0,H(0,0),0);show.g.rotation.y=PI*.92;show.T.rotation.y=.2}
 function toHangar(n='hangar',...a){if(gm=='world'){gm='story';G=SV.story}clearWorld();M=null;state='menu';if(world?.tag!=='hangar'){buildHangar();world.tag='hangar'}shown='';app.classList.add('menu');display();go(n,...a);layout()}
-function clearWorld(){hush();dropParked();for(const e of ents){scene.remove(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)};for(const s of shots)scene.remove(s.o);if(P.m){scene.remove(P.m.g);P.m=null}if(P.sh?.m)scene.remove(P.sh.m);tq=[];$('toast').textContent='';app.classList.remove('docked');for(const d of debris)scene.remove(d.o);clearScrap();ents=[];shots=[];debris=[];trClear();target=null;PS.l.length=PA.l.length=0;$('radio').textContent='';rq=[]}
+function clearWorld(){hush();dropParked();for(const e of ents){scene.remove(e.m.g);freeOwn(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)};for(const s of shots)scene.remove(s.o);if(P.m){scene.remove(P.m.g);freeOwn(P.m.g);P.m=null}if(P.sh?.m)scene.remove(P.sh.m);tq=[];$('toast').textContent='';app.classList.remove('docked');for(const d of debris){scene.remove(d.o);freeOwn(d.o)}clearScrap();ents=[];shots=[];debris=[];trClear();target=null;PS.l.length=PA.l.length=0;$('radio').textContent='';rq=[]}
 function deploy(){if(tons(G)>CH[G.ch].cap)return go('lab');const st=gm=='story',c=st?STORY[M0.i]:G.board[M0.i],K=KM[c.k],D=st?M0.D:c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
  const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu');
+ clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu');
  const run=()=>{const w=K.map();w.b=c.b;w.site=siteFor(c);w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:M0.pay,i0:M0.i,boss:c.boss,obj:'',base,mech};
   makePlayer(w.start[0],w.start[1],0);
   lock=0;zoom=false;hurt=0;M.t=0;K.begin();callWings();introStart();trBegin();state='play';$('load').hidden=true;layout();say(st?c.t:K.n,3);radio('Marsh',{sweep:'Boots down. Follow the marker.',convoy:'Stay ahead of the lead hauler.',breach:'Turrets first, then the reactors.',hold:'Here they come. Do not let them near it.',hot:'Your heat will never drop to zero out here. Watch it.',hunt:'Somewhere in that town. Careful.',titan:'You cannot miss it. Do not stand under it.'}[c.k])};
  if(window.__sync)run();else setTimeout(run,60)}
-function makePlayer(x,z,h,m=G){if(P.m)scene.remove(P.m.g);if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(m),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*m.hp[p]])),mx,st:S,load:{...m.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[m.load[s]]?.ammo||0)*S.ammo)])),flush:3+S.flush,flushT:0,kits:M?.K?.open?G.w.fr??kitMax(m):kitMax(m),fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[m.load.sh])giveShield(P,m.load.sh,SH[m.load.sh].hp*sqrt(CH[m.ch].k));P.m=buildMech(mdTint(liv(m),0));P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
+function makePlayer(x,z,h,m=G){if(P.m){scene.remove(P.m.g);freeOwn(P.m.g)}if(P.sh?.m)scene.remove(P.sh.m);const S=statsOf(m),mx=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*S.arm]));P={x,z,y:0,h,v:0,thr:0,turn:0,tw:0,pi:0,twT:0,piT:0,twV:0,ph:0,hp:Object.fromEntries(PARTS.map(p=>[p,mx[p]*m.hp[p]])),mx,st:S,load:{...m.load},heat:0,off:0,cd:{la:0,ra:0,rt:0},recoil:{la:0,ra:0,rt:0},ammo:Object.fromEntries(SL.map(s=>[s,round((W[m.load[s]]?.ammo||0)*S.ammo)])),flush:3+S.flush,flushT:0,kits:M?.K?.open?G.w.fr??kitMax(m):kitMax(m),fix:0,dirT:0,air:false,vy:0,fuel:S.fuel};P.y=H(P.x,P.z);if(SH[m.load.sh])giveShield(P,m.load.sh,SH[m.load.sh].hp*sqrt(CH[m.ch].k));P.m=buildMech(mdTint(liv(m),0));P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);for(const p of PARTS)if(P.hp[p]<=0)hidePart(p);soot(P);buildCockpit();weps()}
 const liv=(m=G)=>({...m.paint,load:m.load,hand:m.hand,bd:m.ch,eye:0x50ffe0,kills:m.kills||0,look:m.look?.[m.ch]});
 function hidePart(p){for(const o of P.m?.M[p]||[]){if(p[1]=='a')o.visible=false;else if(!o.material.isMeshBasicMaterial)burn(o)}}
 /* ---------- open world entry, docking and travel ---------- */
-function enterWorld(at){clearWorld();if(show){scene.remove(show.g);show=null;shown=''}$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu');
+function enterWorld(at){clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu');
  const run=()=>{const w=G.w;if(world?.tag!=='open'){buildOpen()}for(const p of need())G.hp[p]=max(.3,G.hp[p]);M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:''};if(at){w.x=at.x+(at.type=='relay'?0:0);w.z=at.z+(at.type=='fort'?60:0)}
   makePlayer(w.x,w.z,w.h||0);if(at?.type=='relay'){P.y=at.top;P.air=true;P.vy=0}if(w.am&&!at)for(const s of SL)if(w.am[s]>=0)P.ammo[s]=min(P.ammo[s],w.am[s]);lock=0;zoom=false;hurt=0;KM.world.begin();callWings();trBegin();state='play';$('load').hidden=true;layout();say(at?at.n:B.n,3);save_()};if(window.__sync)run();else setTimeout(run,60)}
 function dock(){if(state!=='play'||!M?.dock)return;save_();state='pause';M.inDock=1;syncSoon();for(const k in held)held[k]=0;try{document.exitPointerLock?.()}catch(e){}G.w.am=null;G.w.fr=P.kits=kitMax(G);crewRest();app.classList.add('menu','docked');snd.cash();go('dock');layout()}
@@ -3350,22 +3519,31 @@ function pickSpot(mx,mz){const w=G.w;let q=null,bd=170;for(const p of PO)if(w.fo
 let tq=[],tT=0;const toast=t=>{tq.push(t);if(tq.length>3)tq.shift();tT=2.6;$('toast').innerHTML=tq.map(()=>'<div></div>').join('');[...$('toast').children].forEach((e,i)=>e.textContent=tq[i])};
 function finish(ok,text){if(state!=='play')return;state='over';M.endT=ok?2.4:3;M.res=[ok,text];if(co.on){co.menu=false;app.classList.remove('menu');coEnd(ok,text)}say(ok?'Mission complete':text,5);if(ok)music_sting()}
 const win=()=>{if(state=='play')twistWin();finish(true,'')},lose=t=>finish(false,t);
+// what a finished contract pays, alone or as a team: each line of the bill, from the mission as it ended
+function payLines(m,ok){const l=[];if(ok){l.push(['Contract pay',m.pay]);if(m.bounty)l.push(['Kill bounties',round(m.bounty*(.35+m.D*.12))]);for(const b of m.bonus)l.push([b[0],round(b[1]*(.6+m.D*.2))])}else if(m.bounty)l.push(['Kill bounties, half rate',round(m.bounty*.25)]);return l}
+const paid=l=>l.reduce((a,q)=>a+q[1],0),salvPicks=(m,legs)=>min(1+(m.D>1)+(m.D>3)+(legs?1:0),m.salv.length);
 function settle(){if(M.md)return mdSettle();if(co.on)return coSettle();if(M.K.open){const p=spot(G.w.last)||spot('town0'),fee=round(G.cr*.1);for(const q of PARTS)G.hp[q]=clamp(P.hp[q]/P.mx[q],0,1);G.cr-=fee;G.w.x=p.x;G.w.z=p.z+52;G.w.am=null;G.w.fr=kitMax(G);for(const q of need())G.hp[q]=max(.3,G.hp[q]);persist();clearWorld();enterWorld();say(`Towed back to ${p.n}`,4);if(fee)toast(`Towing fee ${kcr(fee)}`);return}
- const[ok,text]=M.res,st=gm=='story',lines=[];charge(M,hpNow());G.mid=null;const acc=M.shot?round(100*M.hit/M.shot):0;
- if(ok){lines.push(['Contract pay',M.pay]);if(M.bounty)lines.push(['Kill bounties',round(M.bounty*(.35+M.D*.12))]);M.bonus.forEach(b=>lines.push([b[0],round(b[1]*(.6+M.D*.2))]))}else if(M.bounty)lines.push(['Kill bounties, half rate',round(M.bounty*.25)]);
- G.cr=round(G.cr+lines.reduce((a,l)=>a+l[1],0));G.kills+=M.kills;if(ok)G.jobs++;const first=st&&ok&&M.i0===G.prog;if(first)G.prog++;if(!st)newBoard();
- RES={ok,story:st?M.c:null,text:ok?(st?M.c.e:`${M.kills} mechs down in ${M.t/60|0}:${String(M.t%60|0).padStart(2,'0')}, ${acc}% accuracy.`):text+(st?' Repair what you can and try again, or replay an earlier mission for money.':' Repair what you can. Easy contracts are a safe way to rebuild.'),lines,salv:ok?M.salv.slice(0,8).map(id=>({id})):[],left:min(1+(M.D>1)+(M.D>3)+(M.paid&&M.ace?.hp.ct>0?1:0),M.salv.length),found:collectLoot(ok)};M0={};crewRest();persist();toHangar('result')}
+ const[ok,text]=M.res,st=gm=='story';charge(M,hpNow());G.mid=null;const acc=M.shot?round(100*M.hit/M.shot):0,lines=payLines(M,ok);
+ G.cr=round(G.cr+paid(lines));G.kills+=M.kills;if(ok)G.jobs++;const first=st&&ok&&M.i0===G.prog;if(first)G.prog++;if(!st)newBoard();
+ RES={ok,story:st?M.c:null,text:ok?(st?M.c.e:`${M.kills} mechs down in ${M.t/60|0}:${String(M.t%60|0).padStart(2,'0')}, ${acc}% accuracy.`):text+(st?' Repair what you can and try again, or replay an earlier mission for money.':' Repair what you can. Easy contracts are a safe way to rebuild.'),lines,salv:ok?M.salv.slice(0,8).map(id=>({id})):[],left:salvPicks(M,M.paid&&M.ace?.hp.ct>0),found:collectLoot(ok)};M0={};crewRest();persist();toHangar('result')}
 const hasPre=()=>{try{return!!localStorage.getItem('slag2pre')}catch(e){return false}};
-const saveCode=()=>'SLAG1.'+btoa(JSON.stringify(SV));
+const codeOf=json=>'SLAG1.'+btoa(json.replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
+const saveCode=()=>codeOf(JSON.stringify(SV));
 function loadCode(t){t=t.replace(/\s+/g,'');if(!t.startsWith('SLAG1.'))return false;try{return takeSaves(JSON.parse(atob(t.slice(6))))}catch(e){return false}}
-function takeSaves(o,src=o){try{const good=(x,k)=>okSave(x[k])&&Array.isArray(x[k].inv)&&Array.isArray(x[k].own)&&Number.isFinite(x[k].cr),ks=Object.keys(SV).filter(k=>o[k]);if(!ks.length||!ks.every(k=>good(o,k)))return false;
- const mine=ks.map(k=>fullSave(k,o[k])),g=garageOf(Object.keys(SV).filter(k=>src[k]&&good(src,k)).map(k=>fullSave(k,src[k])));Object.assign(GAR,g);ks.forEach((k,i)=>keepOwn(k,mine[i]));ks.forEach(k=>persist(k));return true}catch(e){return false}}
-var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?'SLAG1.'+btoa(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},last(){const l=lastPlayed();if(l)l.k==='modes'?go('modes'):ACT.mode(l.k)},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){played(k);gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy:deployAsk,cont:resumeSaved,savequit:saveQuit,drop:dropAsk,
+let saveWhy='';
+function takeSaves(o,src=o){saveWhy='bad';try{const good=(x,k)=>okSave(x[k])&&Array.isArray(x[k].inv)&&Array.isArray(x[k].own)&&Number.isFinite(x[k].cr),ks=Object.keys(SV).filter(k=>o[k]);if(!ks.length||!ks.every(k=>good(o,k)))return false;
+ const mine=ks.map(k=>fullSave(k,o[k])),g=garageOf(Object.keys(SV).filter(k=>src[k]&&good(src,k)).map(k=>fullSave(k,src[k])));
+ const wasG=clone(GAR),wasS=clone(SV),wasB={...BROKEN};let ok=true;
+ Object.assign(GAR,g);ks.forEach((k,i)=>{keepOwn(k,mine[i]);delete BROKEN[k]});
+ holdPush=true;try{for(const k of ks)ok=persist(k)&&ok}finally{holdPush=false}
+ if(!ok){Object.assign(GAR,wasG);for(const k in SV)keepOwn(k,wasS[k]);Object.assign(BROKEN,wasB);UNSTORED.delete('slag2');writeSaves();saveWhy='full';return false}
+ ks.forEach(push);return true}catch(e){console.warn(e);return false}}
+var ACT={update(){save_();location.reload()},codeCopy(w){const c=$('code'),m=$('codeMsg');c.value=w=='pre'?codeOf(localStorage.getItem('slag2pre')):saveCode();c.focus();c.select();const f=()=>m.textContent='The code is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied. Paste it into the other copy.',f)}catch(e){f()}},last(){const l=lastPlayed();if(l)l.k==='modes'?go('modes'):ACT.mode(l.k)},scr:(n,...x)=>{if(x.length)return go(n,...x);M0.D=scr=='brief'&&n=='lab'?M0.D:n=='hangar'?undefined:M0.D;if(n=='hangar'&&tons(G)>CH[G.ch].cap)return;go(n)},mode(k){played(k);gm=k;G=SV[k];shown='';if(k=='world')return enterWorld();go('hangar')},quit(){save_();toHangar('title')},undock,job(id){G.w.wp={id};G.w.found[id]=1;const p=spot(id);toast('Waypoint: '+p.n);snd.click();undock()},rest(){const w=G.w;w.tod=w.tod>.22&&w.tod<.74?.86:.3;M.env=0;KM.world.slow(.01);persist();go('dock')},sel(id){MS=spot(id);go('map')},wp(){const w=G.w;if(!MS)return;w.wp=w.wp&&(w.wp.id?spot(w.wp.id).x:w.wp.x)==MS.x?null:MS.id?{id:MS.id}:{x:MS.x,z:MS.z};persist();go('map')},fly(){if(!MS?.type||!canFly(MS))return;const p=MS;app.classList.remove('docked');snd.found();enterWorld(p)},back2(){app.classList.contains('docked')?go('dock'):go('pause')},brief(i){M0={};go('brief',i)},diff(d){M0.D=+d;go('brief',M0.i)},reroll(){newBoard();persist();go('hangar')},deploy:deployAsk,cont:resumeSaved,savequit:saveQuit,drop:dropAsk,
  repair(){const r=repair(G);if(!G.cr)return;const k=min(1,G.cr/r);for(const p of PARTS)G.hp[p]+=(1-G.hp[p])*k;G.cr=max(0,G.cr-r);snd.cash();persist();if(scr==='lab'||scr==='gear')return go(scr,...scrA);go(M?'dock':'hangar')},
  take(i){const x=RES.salv[i];if(x.got||!RES.left)return;RES.left--;if(G.inv.includes(x.id)){const c=round(item(x.id).cost*.4);G.cr+=c;x.got='Sold'}else{G.inv.push(x.id);x.got='Kept'}snd.cash();persist();go('result')},
  leave(n){const t=cameFrom[n];go(...(M&&t?.[0]!='base'?['dock']:t?.[0]?t:['title']))},
- resume(){resume()},payno(){unask()},payyes(){const{a,q}=ASK;unask();if(priceOf(a)?.c!==q.c)return;const[f,...x]=a.split(':');ACT[f](...x)},abandon(){if(M){state='play';finish(false,'You left the field.');M.endT=0;app.classList.remove('menu')}},back(){go(...ret)},opt(k){if(k=='lay')opt.lay={auto:'half',half:'full',full:'auto'}[opt.lay];else if(k=='pads')opt.pads={auto:'ps',ps:'letters',letters:'auto'}[opt.pads];else opt[k]=k=='xmas'?!xmasOn():!opt[k];if(k=='voice'||k=='snd')hush();if(k=='film')filmChange();if(k=='detail'){wearApply();if(state==='menu'&&lookAs)look(...lookAs,true);shown='';if(state!=='menu'&&P.m){scene.remove(P.m.g);P.m=buildMech(liv());P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);P.gone={};soot(P)}else if(state==='menu')display()}useMap();saveOpt();layout();go(k=='south'?'remap':'options')},
- wipe(k){if(WI!==k){WI=k;return go('options')}WI=0;if(k=='all')Object.assign(GAR,freshGarage());for(const j of k=='all'?Object.keys(SV):[k]){const s=SV[j];for(const q in s)if(!GK.includes(q))delete s[q];keepOwn(j,{...fresh(),...(j=='world'?{w:freshW()}:{})});persist(j)}toHangar('title')}};
+ resume(){resume()},payno(){unask()},payyes(){const{a,q}=ASK;unask();if(priceOf(a)?.c!==q.c)return;const[f,...x]=a.split(':');ACT[f](...x)},abandon(){if(M){state='play';finish(false,'You left the field.');M.endT=0;app.classList.remove('menu')}},back(){go(...ret)},opt(k){if(k=='lay')opt.lay={auto:'half',half:'full',full:'auto'}[opt.lay];else if(k=='pads')opt.pads={auto:'ps',ps:'letters',letters:'auto'}[opt.pads];else opt[k]=k=='xmas'?!xmasOn():!opt[k];if(k=='voice'||k=='snd')hush();if(k=='film'||k=='punch')filmChange();if(k=='detail'){wearApply();if(state==='menu'&&lookAs)look(...lookAs,true);shown='';if(state!=='menu'&&P.m){scene.remove(P.m.g);P.m=buildMech(liv());P.m.g.scale.setScalar(P.st.sc);scene.add(P.m.g);P.gone={};soot(P)}else if(state==='menu')display()}useMap();saveOpt();layout();go(k=='south'?'remap':'options')},
+ wipe(k){if(WI!==k){WI=k;return go('options')}WI=0;for(const j of k=='all'?Object.keys(SV):[k])delete BROKEN[j];if(k=='all')Object.assign(GAR,freshGarage());for(const j of k=='all'?Object.keys(SV):[k]){const s=SV[j];for(const q in s)if(!GK.includes(q))delete s[q];keepOwn(j,{...fresh(),...(j=='world'?{w:freshW()}:{})});persist(j)}toHangar('title')}};
 /* ---------- nothing is bought on one press ---------- */
 // Every button that spends credits is listed in PAY and asks first. A new one must be added here.
 // Cancel is what the highlight lands on, and the screen ignores presses for a moment, so a double press cannot buy.
@@ -3439,7 +3617,8 @@ addEventListener('keydown',e=>{if(!orbNow()||/INPUT|TEXTAREA/.test(e.target.tagN
 const baysMax=()=>1+(G.base.bay||0),bayFree=()=>1+G.bay.length<baysMax(),snapM=()=>JSON.parse(JSON.stringify(Object.fromEntries(BF.map(k=>[k,G[k]]))));
 const mName=m=>m.nm||CH[m.ch].n;
 Object.assign(SCR,{
- paint(){const p=G.paint,sw=(k)=>`<div class="sw">${PAL.map(c=>`<button data-a="pc:${k}:${c}" aria-label="Color ${c}" class="${p[k]==c?'sel':''}" style="background:${c}"></button>`).join('')}</div>`,seg=(k,o)=>`<div class="chips">${Object.entries(o).map(([i,n])=>btn(`pc:${k}:${i}`,n,p[k]==i?'hot':'')).join('')}</div>`;return`<header><h2>Paint shop</h2></header><h3>Main color</h3>${sw('p')}<h3>Second color</h3>${sw('a')}<h3>Pattern</h3>${seg('pat',PATS)}<h3>Emblem</h3>${seg('em',EMB)}<div class="flds"><label>Number<input id="mnum" maxlength="3" inputmode="text" autocomplete="off" value="${esc(p.num||'')}"></label><label>Name your mech<input id="mname" maxlength="16" autocomplete="off" value="${esc(G.nm||'')}"></label></div><div class="row2 stick">${btn('leave:paint','Done','hot')}</div>`},
+ paint(){const p=G.paint,sw=(k)=>`<div class="sw">${PAL.map(c=>`<button data-a="pc:${k}:${c}" aria-label="Color ${c}" class="${p[k]==c?'sel':''}" style="background:${c}"></button>`).join('')}</div>`,seg=(k,o)=>`<div class="chips">${Object.entries(o).map(([i,n])=>btn(`pc:${k}:${i}`,n,p[k]==i?'hot':'')).join('')}</div>`;return`<header><h2>Paint shop</h2></header><h3>Main color</h3>${sw('p')}<h3>Second color</h3>${sw('a')}<h3>Pattern</h3>${seg('pat',PATS)}<h3>Emblem</h3>${seg('em',EMB)}<div class="flds"><label>Number<input id="mnum" maxlength="3" inputmode="text" autocomplete="off" value="${esc(p.num||'')}"></label><label>Name your mech<input id="mname" maxlength="16" autocomplete="off" value="${esc(G.nm||'')}"></label></div><div class="row2">${btn('typeon:num','Number with buttons','thin')}${btn('typeon:nm','Name with buttons','thin')}</div><div class="row2 stick">${btn('leave:paint','Done','hot')}</div>`},
+ rename(){const q=TYPES[TY_.k];return`<h2>${q.t}</h2><div class="sign" aria-label="${q.t}">${esc(TY_.draft)||'&nbsp;'}</div><div class="letters">${[...q.keys].map(c=>btn('typekey:'+c,c)).join('')}${q.space?btn('typekey:_','␣'):''}${btn('typedel','⌫')}</div><div class="row2 stick">${btn('typeback','Cancel')}${btn('typedone','Done','hot')}</div>`},
  talk(id){const s=qStep(id);return`<header><h2>${QU[id].t}</h2></header><p class="note">${s.who}</p><p>${s.x}</p><div class="big">${s.c.map((c,i)=>btn(`pickq:${id}:${i}`,`${c.b}<small>${c.m}</small>`,i?'alt':'hot')).join('')}</div>`},
  told(id){const q=qOf(id),c=QU[id].st[q.s].c[q.c];return`<h2>${QU[id].t}</h2><p>${c.r}</p><p class="note">${c.m}</p><div class="big">${btn('undock','Head out','hot')}</div>`},
  offer(id){const q=QU[id];return`<header><h2>${q.t}</h2></header><p class="note">${q.who}</p><p>${q.x}</p><div class="big">${btn('accept:'+id,'Take the job','hot')}</div><div class="row2">${btn('scr:dock','Not now')}</div>`},
@@ -3448,7 +3627,7 @@ SCR.wpause_=()=>SCR.pause();
 function people(p){const l=Object.entries(QU).filter(([k,q])=>q.town==p.id).map(([k,q])=>{const s=qOf(k);if(!s)return`<button data-a="scr:offer:${k}" class="job talk"><b>${q.t}</b><span>${q.who}</span><em>Talk</em></button>`;if(!s.done&&qStep(k).home&&qStep(k).k=='ask')return`<button data-a="scr:talk:${k}" class="job talk"><b>${q.t}</b><span>${qStep(k).who} is waiting</span><em>Decide</em></button>`;return''}).join('');return l?`<h3>People to see</h3><div class="list">${l}</div>`:''}
 Object.assign(ACT,{none(){},base(){go('base')},
  swap(i){const a=snapM(),b=G.bay[+i];G.bay[+i]=a;Object.assign(G,JSON.parse(JSON.stringify(b)));shown='';snd.cash();persist();go('base','bays')},
- build(c){if(!bayFree())return;G.bay.push(snapM());const w={laser:'laser',ra:'cannon',rt:'seeker'};G.ch=c;G.load={la:'laser',ra:w.ra,rt:w.rt,sh:null};G.arm=1;G.sink=2;G.bin=0;G.jet=0;G.pt={};G.look={};G.nm='';G.hp=G.worn[c]||Object.fromEntries(PARTS.map(p=>[p,1]));delete G.worn[c];while(tons(G)>CH[c].cap&&G.sink)G.sink--;while(tons(G)>CH[c].cap&&G.arm)G.arm--;shown='';snd.cash();persist();go('base','bays')},
+ build(c){if(!bayFree())return;G.bay.push(snapM());const w={laser:'laser',ra:'cannon',rt:'seeker'};G.ch=c;G.load={la:'laser',ra:w.ra,rt:w.rt,sh:null};G.arm=1;G.sink=2;G.bin=0;G.jet=0;G.pt={};G.hand={};G.look={};G.nm='';G.uid='m'+serial();G.hp=G.worn[c]||Object.fromEntries(PARTS.map(p=>[p,1]));delete G.worn[c];while(tons(G)>CH[c].cap&&G.sink)G.sink--;while(tons(G)>CH[c].cap&&G.arm)G.arm--;shown='';snd.cash();persist();go('base','bays')},
  up(k){const l=G.base[k]||0,c=UP[k].c[l];if(!(G.cr>=c))return snd.beep(200);G.cr-=c;G.base[k]=l+1;snd.cash();persist();go('base',...scrA)},
  sqhire(k){const q=TRH[k];if(G.sqh.includes(k)||G.cr<q.cost)return snd.beep(200);G.cr-=q.cost;G.sqh.push(k);G.sqp=k;snd.cash();persist();go('base',...scrA)},
  sqpick(k){G.sqp=G.sqp==k?'':k;persist();go('base',...scrA)},
@@ -3457,6 +3636,19 @@ Object.assign(ACT,{none(){},base(){go('base')},
  pc(k,v){G.paint[k]=v;shown='';persist();go('paint')},
  pickq(id,i){qChoose(id,+i)},accept(id){qAccept(id);snd.cash();persist();toast(QU[id].st[0].o);undock()},track(id){G.w.trk=id;G.w.wp=null;persist();go('jobs')},
  });
+// what can be typed with buttons: the letters on offer, the longest it may be, and where it is kept
+const TYPES={num:{t:'Number',keys:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',max:3,get:()=>G.paint.num||'',set:v=>G.paint.num=v},
+  nm:{t:'Name your mech',keys:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',max:16,space:1,get:()=>G.nm||'',set:v=>G.nm=v.trim()}};
+let TY_={k:'nm',draft:'',fresh:false};
+Object.assign(ACT,{
+  typeon(k){if(!Object.hasOwn(TYPES,k))return;TY_={k,draft:TYPES[k].get(),fresh:true};cameFrom.rename=scr;go('rename')},
+  // the first letter typed starts a new one
+  typekey(c){const q=TYPES[TY_.k];if(TY_.fresh){TY_.draft='';TY_.fresh=false}c=c==='_'?' ':c;if(TY_.draft.length<q.max&&(c!==' '||TY_.draft&&!TY_.draft.endsWith(' ')))TY_.draft+=c;go('rename')},
+  typedel(){TY_.fresh=false;TY_.draft=TY_.draft.slice(0,-1);go('rename')},
+  typeback(){go('paint')},
+  typedone(){TYPES[TY_.k].set(TY_.draft);shown='';persist();display();go('paint')}});
+addEventListener('keydown',e=>{if(scr!=='rename'||state!=='menu'||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toUpperCase();
+  if(k.length===1&&(TYPES[TY_.k].keys.includes(k)||k===' '&&TYPES[TY_.k].space)){e.preventDefault();ACT.typekey(k===' '?'_':k)}else if(e.key==='Backspace'){e.preventDefault();ACT.typedel()}else if(e.key==='Enter'&&!sheet.contains(document.activeElement))ACT.typedone()});
 sheet.addEventListener('input',e=>{if(e.target.id=='mnum'){G.paint.num=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);if(e.target.value!==G.paint.num)e.target.value=G.paint.num}else if(e.target.id=='mname')G.nm=e.target.value.slice(0,16);else return;shown='';clearTimeout(sheet.t);sheet.t=setTimeout(()=>{persist();display()},350)});
 function crewRest(){let n=0;for(const k in G.down||{})if(G.down[k]){n++}if(n){const c=min(G.cr,n*8);G.cr-=c;G.down={};toast(`Pilots back on their feet: ${kcr(c)}`)}}
 /* the inside of the hangar, shared by story and mercenary menus */
@@ -3510,7 +3702,11 @@ const later=(o,keys,d)=>{for(const k of keys)if(o[k])o[k]+=d;return o};
 const xyz=v=>[v.x,v.y,v.z],v3=a=>V(a[0],a[1],a[2]);
 const hpNow=()=>Object.fromEntries(PARTS.map(p=>[p,clamp(P.hp[p]/P.mx[p],0,1)]));
 // the damage since M.base goes on the mech that flew the mission, whatever has happened to it since
-function charge(m,now){const c=m.mech.ch,t=G.ch===c?G.hp:G.bay.find(b=>b.ch===c)?.hp||G.worn[c]||G.hp; // worn: removed since, so the damage waits on the chassis
+// the mech that flew the mission, wherever it is now. A mission saved before mechs had names: the one that matches it best
+function flew(mech){const all=[G,...G.bay];if(mech.uid)return all.find(q=>q.uid===mech.uid);
+  const same=q=>['load','paint','pt','hand','nm'].reduce((a,k)=>a+(JSON.stringify(q[k]??null)===JSON.stringify(mech[k]??null)),0);
+  return all.filter(q=>q.ch===mech.ch).sort((a,b)=>same(b)-same(a))[0]}
+function charge(m,now){const c=m.mech.ch,t=flew(m.mech)?.hp||(G.worn[c]??=Object.fromEntries(PARTS.map(p=>[p,1]))); // worn: removed since, so the damage waits on the chassis
  for(const p of PARTS){t[p]=t[p]===m.base[p]?now[p]:clamp(t[p]-(m.base[p]-now[p]),0,1);m.base[p]=now[p]}}
 const MREF=['h','t3','r','ace','b'];
 function snapMid(){const at=e=>e===P?'P':ents.indexOf(e),ref=e=>{if(e==null)return null;const i=at(e);return i==='P'||i>=0?i:bare(e)};
@@ -3574,7 +3770,7 @@ function putMission(d,c){
  if(d.ch_){chM=M;CH_=later(d.ch_,['next','hot'],time);CH_.seen=new WeakSet(ents.filter(e=>e.dead))}}
 function resumeSaved(){const mid=G.mid;if(!mid||state!=='menu')return;let d,c;
  try{d=JSON.parse(mid.s);c=gm=='story'?STORY[d.m.i0]:d.c;if(mid.v!==MID_V||!KM[c.k])throw 0}catch(e){return go('hangar','bad')}
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Back to ${BIO[c.b].n}`;app.classList.remove('menu');
+ clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Back to ${BIO[c.b].n}`;app.classList.remove('menu');
  const run=()=>{try{putMission(d,c)}catch(e){console.warn(e);$('load').hidden=true;return toHangar('hangar','bad')}
   state='pause';$('load').hidden=true;PTT='Saved mission';for(const k in held)held[k]=0;app.classList.add('menu');go('pause');layout()};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -3588,8 +3784,8 @@ function dropAsk(){if(!sure())return go('hangar');DROP=0;dropSaved();if(gm=='mer
 function deployAsk(){if(G.mid){if(tons(G)>CH[G.ch].cap)return go('lab');if(!sure())return go('brief',M0.i);dropSaved()}deploy()}
 const clockOf=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
 function midCard(){const m=G.mid;if(!m)return'';const bad=scrA[0]=='bad';
- return`${bad?'<p class="warn">That saved mission could not be opened. You can abandon it and start again.</p>':''}<div class="big">${btn('cont',`Resume ${m.t}<small>Saved ${clockOf(m.sec)} in, in your ${CH[m.ch].n}</small>`,'hot')}</div><div class="row2">${btn('drop',DROP?'Press again to abandon it':'Abandon the saved mission')}</div>`}
-const s_midWarn=()=>G.mid?`<p class="warn">You have a saved mission, ${G.mid.t}. Starting this one abandons it.</p>`:'';
+ return`${bad?'<p class="warn">That saved mission could not be opened. You can abandon it and start again.</p>':''}<div class="big">${btn('cont',`Resume ${esc(m.t)}<small>Saved ${clockOf(m.sec)} in, in your ${CH[m.ch].n}</small>`,'hot')}</div><div class="row2">${btn('drop',DROP?'Press again to abandon it':'Abandon the saved mission')}</div>`}
+const s_midWarn=()=>G.mid?`<p class="warn">You have a saved mission, ${esc(G.mid.t)}. Starting this one abandons it.</p>`:'';
 /* stands in for the save sync in the public copy: progress stays on the player's own device */
 var SYC='';
 const syncBtn=()=>'',syncRow=()=>'',fpNote=()=>'';
@@ -3624,6 +3820,17 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:13,date:'December 27',title:'A livelier battlefield, and lots of fixes',lines:[
+ 'The picture is crisper, so far-off mechs are easier to see. Options, Sharp picture, turns it off.',
+ 'Explosions throw metal, kick up dust and leave smoke standing.',
+ 'Mechs leave footprints and cast a soft shadow on the ground.',
+ 'Punchier light with less haze, thicker grass, dry bushes, old wreckage and rounder rocks. Options, Punchier light, turns the new light off.',
+ 'On a Mac, Graphics has a Showcase setting: longer shadows and a farther view.',
+ 'Your progress is better protected. The game tells you if it cannot be saved, and keeps a copy of a save it cannot read.',
+ 'A new mech starts with its own gear. Best I own, Undo and Equip best no longer mix things up.',
+ 'Playing together is steadier: you get your own mech back when you rejoin, and a stuck connection reconnects by itself.',
+ 'You can name and number a mech with buttons, so a controller can do it too.',
+ 'Long play sessions use much less memory, and the picture sharpens again sooner after a slow moment.']},
 {n:12,date:'December 27',title:'Your team learns',lines:[
  'Wingmen and squads now earn experience and climb five ranks. A higher rank makes them a little tougher and a little surer.',
  'Keep them from going down, mission after mission, and they learn faster. Ranks are never lost.',
@@ -3722,7 +3929,7 @@ const gunsSum=(s,f)=>SL.reduce((a,k)=>{const w=s.load[k]&&item(s.load[k]);return
 const dpsOf=w=>w.dmg*(w.q||w.pel||1)/w.cd,hpsOf=w=>w.heat/w.cd;
 function labStats(s){for(const i of[...Object.values(s.load),...Object.values(s.pt||{})])if(i)item(i);const S=statsOf(s);return{dps:gunsSum(s,dpsOf),heat:gunsSum(s,hpsOf),cool:S.cool,armor:S.arm*100,speed:S.v*3.6,t:tons(s),cap:CH[s.ch].cap,shield:SH[s.load.sh]?.hp||0,flight:S.fuel,ammo:S.ammo*100,kits:kitMax(s)}}
 // a copy of the mech in the lab, safe to change
-const mechCopy=()=>({...clone(Object.fromEntries(BF.map(k=>[k,G[k]]))),kills:G.kills});
+const mechCopy=()=>({...clone(Object.fromEntries(BF.map(k=>[k,G[k]]))),kills:G.kills,mode:gm});
 let LAB_={try:null,undo:null,info:false,note:'',look:null};
 // the mech as it would be with the thing being tried. null when nothing is being tried
 function labTrial(){const q=LAB_.try;if(!q)return null;const t=mechCopy(),{slot:k,id:i}=q;item(i);
@@ -3757,8 +3964,8 @@ function bestOwn(){const s=mechCopy(),cap=CH[s.ch].cap,own=[...new Set(G.inv)].f
  s.pt={};for(const k of SYSK){const p=own.filter(i=>isPart(i,k)).sort((a,b)=>rank(b)-rank(a))[0];if(p&&(PART[p].size>=s[k]||PART[p].tier*2+PART[p].size>s[k]))s.pt[k]=p}
  own.filter(i=>isPart(i,'x1')).sort((a,b)=>tierOf(b)-tierOf(a)).slice(0,2).forEach((p,n)=>s.pt[XSL[n]]=p);fitParts(s);
  const worth=i=>i?dpsOf(W[i])*(1+.2*tierOf(i))+tierOf(i):0,shWorth=i=>i?SH[i].hp/9*(1+.2*tierOf(i))+(SH[i].ty===SH[G.load.sh]?.ty?1:0):0;
- const guns=k=>own.filter(i=>isW(i)&&W[i].sl===k).sort((a,b)=>worth(b)-worth(a)).slice(0,14),la=guns('la'),ra=guns('ra'),rt=guns('rt'),sh=[...own.filter(isSH),null];
- const search=full=>{const room=cap-sysTons(s),cool=statsOf(s).cool,or=l=>full&&l.length?l:[...l,null];let best=null,bv=-1e9;
+ const held=k=>!!s.hand?.[k],guns=k=>held(k)?[]:own.filter(i=>isW(i)&&W[i].sl===k).sort((a,b)=>worth(b)-worth(a)).slice(0,14),la=guns('la'),ra=guns('ra'),rt=guns('rt'),sh=[...own.filter(isSH),null];
+ const search=full=>{const room=cap-sysTons(s)-handTons(s),cool=statsOf(s).cool,or=l=>full&&l.length?l:[...l,null];let best=null,bv=-1e9;
   for(const a of or(la))for(const b of or(ra))for(const c of or(rt))for(const d of sh){const t=(a?W[a].t:0)+(b?W[b].t:0)+(c?W[c].t:0)+(d?SH[d].t:0);if(t>room)continue;
    const heat=(a?hpsOf(W[a]):0)+(b?hpsOf(W[b]):0)+(c?hpsOf(W[c]):0),v=worth(a)+worth(b)+worth(c)+shWorth(d)-.6*max(0,heat-cool);if(v>bv){bv=v;best={la:a,ra:b,rt:c,sh:d}}}
   return best};
@@ -3769,6 +3976,10 @@ function bestOwn(){const s=mechCopy(),cap=CH[s.ch].cap,own=[...new Set(G.inv)].f
  const heat=gunsSum(s,hpsOf);while(!s.pt.sink&&s.sink<12&&tons(s)+1<=cap&&statsOf(s).cool<heat*.6)s.sink++;while(!s.pt.arm&&s.arm<8&&tons(s)+2<=cap)s.arm++;
  return s}
 const FITKEYS=['hand','load','pt','arm','sink','bin','jet'];
+// everything in a fit is still in the garage, spare for this mech, and belongs where it was
+function canWear(f){for(const k of SL)if(f.load?.[k]&&!(spareMine(f.load[k])&&fitsSlot(f.load[k],k)))return false;
+  if(f.load?.sh&&!(spareMine(f.load.sh)&&isSH(f.load.sh)))return false;
+  for(const a in f.hand||{})if(!spareMine(f.hand[a]))return false;for(const k in f.pt||{})if(!(spareMine(f.pt[k])&&isPart(f.pt[k],k)))return false;return true}
 function wearFit(s){for(const k of FITKEYS)G[k]=clone(s[k]??{});fitParts(G)}
 const SET_NAMES=['Brawler','Sniper','Skirmisher','Raider','Guardian','Sky jumper','Big guns','Cool runner'];
 const setsFor=()=>{const l=G.sets[G.ch];return Array.isArray(l)&&l.length===3?l:(G.sets[G.ch]=[0,1,2].map(i=>Array.isArray(l)&&l[i]||null))};
@@ -3856,11 +4067,14 @@ Object.assign(ACT,{
  adj(k,d){delete G.pt[k];G[k]=clamp(G[k]+ +d,0,ADJ_MAX[k]);labFitted(k)},
  chassis(k){G.ch=k;labFitted('chassis')},
  buych(k){if(G.cr<CH[k].cost)return snd.beep(200);G.cr-=CH[k].cost;G.own.push(k);G.ch=k;snd.cash();labFitted('chassis')},
- best(){const was=mechCopy();wearFit(bestOwn());LAB_.undo={ch:G.ch,fit:was};LAB_.note='Fitted the best you own.';labFitted('sets')},
- undo(){const u=LAB_.undo;if(!u||u.ch!==G.ch)return;wearFit(u.fit);LAB_.undo=null;LAB_.note='Put back as it was.';labFitted('sets')},
+ best(){const was=mechCopy(),fit=bestOwn();
+  if(tons(fit)>CH[fit.ch].cap){LAB_.note='What you are carrying leaves no legal fit. Take something out of a hand first.';return labRedraw()}wearFit(fit);LAB_.undo={uid:G.uid,ch:G.ch,fit:was};LAB_.note='Fitted the best you own.';labFitted('sets')},
+ undo(){const u=LAB_.undo;if(!u||u.uid!==G.uid||u.ch!==G.ch)return;LAB_.undo=null;
+  if(!canWear(u.fit)){LAB_.note='Cannot put it back: some of it has been sold or given to a wingman since.';return labRedraw()}
+  wearFit(u.fit);LAB_.note='Put back as it was.';labFitted('sets')},
  setsave(i){i=+i;const l=setsFor();if(okSet(l[i])&&LAB_.over!==i){LAB_.over=i;return labRedraw()}LAB_.over=null;const c=mechCopy();
   l[i]={n:okSet(l[i])&&l[i].n||SET_NAMES[i],...Object.fromEntries(FITKEYS.map(k=>[k,c[k]]))};LAB_.note='Saved.';labFitted('sets')},
- setuse(i){const q=setsFor()[+i];if(!okSet(q))return;const{s,kept}=setFit(q),was=mechCopy();wearFit(s);LAB_.undo={ch:G.ch,fit:was};
+ setuse(i){const q=setsFor()[+i];if(!okSet(q))return;const{s,kept}=setFit(q),was=mechCopy();wearFit(s);LAB_.undo={uid:G.uid,ch:G.ch,fit:was};
   LAB_.note=`Fitted ${esc(q.n||'the setup')}.${kept.length?` Sold or with a wingman, so left as it was: ${kept.join(', ')}.`:''}${tons(G)>CH[G.ch].cap?' It is now too heavy.':''}`;labFitted('sets')},
  setname(i){const q=setsFor()[+i];if(!okSet(q))return;q.n=SET_NAMES[(SET_NAMES.indexOf(q.n)+1)%SET_NAMES.length];persist();go('gear','sets')},
  gsell(k,i){if(!spareMine(i))return;sellAt=performance.now();go('sell',k,i)},
@@ -3868,7 +4082,7 @@ Object.assign(ACT,{
  gsold(k,i){if(performance.now()-sellAt<ASK_WAIT||!spareMine(i))return;G.cr+=sellFor(i);G.inv.splice(G.inv.indexOf(i),1);
   // nothing is left fitted that is no longer owned, on any parked mech either
   for(const m of[G,...G.bay]){for(const s in m.load)if(m.load[s]===i)m.load[s]=null;for(const s in m.pt||{})if(m.pt[s]===i)delete m.pt[s];for(const s in m.hand||{})if(m.hand[s]===i)delete m.hand[s]}
-  LAB_.try=null;shown='';snd.cash();persist();go('gear',k)}});
+  LAB_.try=null;LAB_.undo=null;shown='';snd.cash();persist();go('gear',k)}});
 sheet.addEventListener('input',e=>{const i=e.target.dataset?.set;if(i===undefined)return;const q=setsFor()[+i];if(!okSet(q))return;q.n=e.target.value.slice(0,16);clearTimeout(sheet.st);sheet.st=setTimeout(()=>persist(),350)});
 
 /* ---------- the mech in the lab: the shared orbit view (7a_orbit.js), its markers and taps ---------- */
@@ -4095,6 +4309,7 @@ function tidyWing(){const src=G.wg&&typeof G.wg==='object'?G.wg:{},out={},seen=n
    seen.add(i);(out[id]??={})[k]=i}}
  G.wg=out}
 {const p0=persist;persist=(...a)=>{tidyWing();return p0(...a)}}
+const wgSig=()=>JSON.stringify([G.wg,G.inv,G.hired,G.wing]);
 const gearOf=id=>({...(G.wg?.[id]||{})});
 
 /* ---------- the scores ---------- */
@@ -4112,12 +4327,11 @@ function scoresHTML(was){const t=teamScore();return`<div class="scores" role="st
 
 /* ---------- the best spare gear for whoever is flying ---------- */
 // everyone hands their gear in, then the biggest gain is given out first, until nothing else helps
-function equipBest(){G.wg={};const crew=flyingAll();
+function equipBest(){const crew=flyingNow();if(!crew.length)return false;
+ G.wg=Object.fromEntries(Object.entries(G.wg||{}).filter(([id])=>!crew.includes(id)));
  for(;;){let best=null;for(const id of crew)for(const k of wingSlotIds(id)){if(G.wg[id]?.[k])continue;const now=wingScore(id);
    for(const i of spareFor(k)){const d=wingScore(id,{...gearOf(id),[k]:i})-now;if(d>0&&(!best||d>best.d))best={id,k,i,d}}}
-  if(!best)return;(G.wg[best.id]??={})[best.k]=best.i}}
-// those picked to fly, whether or not they are recovering
-const flyingAll=()=>(G.wing||[]).filter(i=>WM[i]&&G.hired.includes(i)).slice(0,wingSlots());
+  if(!best)return true;(G.wg[best.id]??={})[best.k]=best.i}}
 
 /* ---------- the screens ---------- */
 const gunLine=i=>{const w=item(i);return`${w.t?`${num1(dpsOf(w))} damage a second. `:''}${w.d}`};
@@ -4135,17 +4349,20 @@ Object.assign(ACT,{
  wgput(id,k,i){if(!G.hired.includes(id)||!wingSlotIds(id).includes(k)||i&&!spareFor(k).includes(i))return;
   WG_.was=teamScore().total;WG_.note='';WG_.undo=null;const g=(G.wg??={})[id]??={};if(i)g[k]=i;else delete g[k];snd.click();persist();go('wgear',id);
   if(mode!=='touch')sheet.querySelector(`[data-a^="wgput:${id}:${k}:"]`)?.focus({preventScroll:true})},
- wgbest(){const was=teamScore().total,old=clone(G.wg||{});equipBest();WG_.was=was;WG_.undo=old;
-  const n=Object.values(G.wg).reduce((a,o)=>a+Object.keys(o).length,0);WG_.note=!flyingAll().length?'Nobody is flying with you yet.':n?`Handed out ${n} ${n===1?'item':'items'} to your wingmen.`:'No spare gear would help them yet.';snd.click();persist();go(scr,...scrA)},
- wgundo(){if(!WG_.undo)return;WG_.was=teamScore().total;G.wg=WG_.undo;WG_.undo=null;WG_.note='Put back as it was.';snd.click();persist();go(scr,...scrA)}});
+ wgbest(){const was=teamScore().total,old=clone(G.wg||{}),did=equipBest();WG_.was=did?was:null;WG_.undo=did?old:null;
+  const n=flyingNow().reduce((a,i)=>a+Object.keys(G.wg[i]||{}).length,0);WG_.note=!did?'Nobody is ready to fly, so nothing was changed.':n?`Handed out ${n} ${n===1?'item':'items'} to your wingmen.`:'No spare gear would help them yet.';snd.click();persist();WG_.after=did?wgSig():null;go(scr,...scrA)},
+ wgundo(){if(!WG_.undo)return;
+  // gear sold, fitted to a mech or handed round since: there is nothing sound to go back to
+  if(wgSig()!==WG_.after||!Object.values(WG_.undo).every(q=>Object.values(q).every(i=>G.inv.includes(i)&&!onMech(i)))){WG_.undo=null;WG_.note='Things have changed since, so it cannot be put back.';return go(scr,...scrA)}
+  WG_.was=teamScore().total;G.wg=WG_.undo;WG_.undo=null;WG_.note='Put back as it was.';snd.click();persist();go(scr,...scrA)}});
 
 {const p0=HBCARD.pilots;HBCARD.pilots=pick=>{const mine=wingList().filter(([k])=>G.hired.includes(k));
   return`${scoresHTML(WG_.was)}${mine.length?`<div class="wgrow">${mine.map(([k,w])=>btn('wgopen:'+k,`${w.n}’s gear<small>Score ${wingScore(k)}</small>`,k===pick?'hot':'')).join('')}</div>${bestRow()}`:''}${p0(pick)}`}}
 {const b0=SCR.base;SCR.base=(area,pick)=>{const h=b0(area,pick);return HBCARD[area]?h:h.replace('<h4>Coming on the next mission</h4>',scoresHTML()+'<h4>Coming on the next mission</h4>')}}
 {const b0=SCR.brief;SCR.brief=(...a)=>{const h=b0(...a),i=h.lastIndexOf('<div class="big">');return h.slice(0,i)+scoresHTML()+h.slice(i)}}
 {const d0=SCR.dock;SCR.dock=(...a)=>{const h=d0(...a),i=h.indexOf('<div class="big">');return h.slice(0,i)+scoresHTML()+h.slice(i)}}
-// a fresh visit: no old arrows, and no undo from an earlier one
-{const a0=ACT.base;ACT.base=(...a)=>{WG_.was=WG_.undo=null;WG_.note='';return a0(...a)}}
+// a fresh visit: no old arrows, and no undo from an earlier one. The visit is Home base and the screens opened from it
+{const go0=go;go=function(n,...a){if(!['base','wgear','confirm'].includes(n)){WG_.was=WG_.undo=null;WG_.note=''}return go0(n,...a)}}
 /* ===== keeping progress safe: copies on this device, a backup file to keep elsewhere, and restoring either =====
    Copies kept here undo a mistake. They go wherever this browser's data goes, so only a file saved off the device survives that.
    A backup holds the saves and the little kids' levels, not the Options. Nothing is sent anywhere by the game itself. */
@@ -4158,7 +4375,8 @@ const bkKid=k=>k?.n?.reduce((a,n,i)=>a+clamp(n|0,1,10)-1+(k.end?.[i]?1:0),0)||0;
 const bkAny=d=>Object.values(d.saves).some(s=>s&&(s.at>0||started(s)))||bkKid(d.kid)>0;
 const bkList=()=>{const l=bkRead('slagbaks',[]);return Array.isArray(l)?l.filter(c=>c?.d?.saves):[]};
 // keep a copy here. Nothing to keep, or nothing changed: none is made. A full store gives up its oldest copies, never the saves
-function bkKeep(why){const d=bkData(),l=bkList();if(!bkAny(d)||l[0]&&bkSig(l[0].d)===bkSig(d))return;l.unshift({why,d});l.length=min(l.length,BK_MAX);while(l.length&&!bkWrite('slagbaks',l))l.pop()}
+// true when what there is now is safely copied, or there is nothing to copy
+function bkKeep(why){const d=bkData(),l=bkList();if(!bkAny(d)||l[0]&&bkSig(l[0].d)===bkSig(d))return true;l.unshift({why,d});l.length=min(l.length,BK_MAX);while(l.length){if(bkWrite('slagbaks',l))return true;l.pop()}return false}
 const bkDaily=()=>{const l=bkList();if(!l[0]||Date.now()-l[0].d.at>BK_AGE)bkKeep('Daily copy')};
 const bkOut=()=>bkRead('slagbakout',{at:0,sig:0,later:0});
 // a short mark of what was saved out, to tell whether anything has changed since
@@ -4176,7 +4394,8 @@ function bkParse(t){try{t=String(t).trim();if(t.length>3e6)return null;if(t.star
 function bkGood(d){const s=d?.saves;if(!s||typeof s!=='object')return null;const ks=Object.keys(SV).filter(k=>s[k]);
   if(!ks.length||!ks.every(k=>okSave(s[k])&&Array.isArray(s[k].inv)&&Array.isArray(s[k].own)&&Number.isFinite(s[k].cr)))return null;
   return{at:Number.isFinite(d.at)?d.at:0,saves:s,kid:d.kid?.n?.length===3?d.kid:null}}
-function bkApply(d){bkKeep('Before restoring');if(!takeSaves(clone(d.saves)))return false;
+// nothing is replaced unless what is here has been copied first. Where this device stores nothing at all, the synced copy stands
+function bkApply(d){if(!bkKeep('Before restoring')&&!cloudSafe()){saveWhy='nocopy';return false}if(!takeSaves(clone(d.saves)))return false;
   if(d.kid){const c=v=>clamp(v|0,1,10);Object.assign(kidBook,{v:2,who:clamp(d.kid.who|0,0,2),n:d.kid.n.map(c),end:[0,1,2].map(i=>d.kid.end?.[i]?1:0)});kidKeep()}
   shown='';return true}
 
@@ -4201,7 +4420,7 @@ function bkPick(){if(navigator.userActivation&&!navigator.userActivation.isActiv
 let BKQ=null;
 function bkAsk(d){BKQ={d,t:performance.now(),from:scr};go('restore')}
 SCR.backup=()=>{const l=bkList(),o=bkOut();return`<h2>Backups</h2><p>Last backup saved off this device: <b>${bkWhen(o.at)}</b>.</p>
- <div class="big">${btn('bksave','Save a backup file<small>Put it in Files or iCloud Drive, or send it to a parent</small>','hot')}${btn('bkload','Load a backup file','alt')}</div><p id="bkMsg" class="note" role="status"></p>
+ <div class="big">${btn('bksave','Save a backup file<small>Put it in Files or iCloud Drive, or send it to a parent</small>','hot')}${btn('bkload','Load a backup file','alt')}</div><p id="bkMsg" class="note" role="status"></p>${saveBad||bkBroken()?`<p class="note">A save that could not be read in full is kept here, untouched.</p><div class="row2">${btn('broken','Show the damaged save')}</div><textarea id="bkText" rows="4" readonly hidden aria-label="Damaged save"></textarea>`:''}
  <h3>Copies kept on this device</h3>${l.length?`<div class="list">${l.map((c,i)=>`<button data-a="bkold:${i}" class="job"><b>${bkWhen(c.d.at)}</b><span>${words(c.why,30)}: ${bkShort(c.d)}</span></button>`).join('')}</div>`:'<p class="note">None yet. One is made each day you play.</p>'}
  <p class="note">These copies undo a mistake. They do not protect you if Safari erases this site's data, or if the device is lost. Only a file saved somewhere else does.</p>
  <div class="row2">${btn('scr:transfer','Use a save code')}${bkDue()?btn('bklater','Remind me next week'):''}${btn('scr:options','Back','hot')}</div>`};
@@ -4209,10 +4428,14 @@ SCR.restore=()=>{const d=BKQ.d,now=bkSays(bkData()),then=bkSays(d);return`<h2>Re
 Object.assign(ACT,{bksave(){bkSave()},bkload(){bkPick()},bkold(i){const c=bkList()[+i],d=c&&bkGood(c.d);if(d)bkAsk(d)},
   bklater(){bkWrite('slagbakout',{...bkOut(),later:Date.now()+BK_NAG});go('backup')},
   bkno(){const f=BKQ.from;BKQ=null;go(f==='transfer'?'transfer':'backup')},
-  bkyes(){if(!BKQ||performance.now()-BKQ.t<ASK_WAIT)return;const{d,from}=BKQ;BKQ=null;const ok=bkApply(d);if(ok)music_sting();go(from==='transfer'?'transfer':'backup');const m=$(from==='transfer'?'codeMsg':'bkMsg');if(m)m.textContent=ok?'Restored.':'That could not be read. Nothing was changed.'}});
+  bkyes(){if(!BKQ||performance.now()-BKQ.t<ASK_WAIT)return;const{d,from}=BKQ;BKQ=null;const ok=bkApply(d);if(ok)music_sting();go(from==='transfer'?'transfer':'backup');const m=$(from==='transfer'?'codeMsg':'bkMsg');if(m)m.textContent=ok?'Restored.':saveWhy==='nocopy'?'There was no room to keep a copy of what you have now, so nothing was changed. Save a backup file first.':saveWhy==='full'?'This device would not store it, so nothing was changed.':'That could not be read. Nothing was changed.'}});
 ACT.codeLoad=()=>{const d=bkParse($('code').value);if(!d||!$('code').value.trim().startsWith('SLAG1.')){$('codeMsg').textContent='Paste a full save code into the box first.';return}bkAsk(d)};
 // starting a mode over, or erasing everything, keeps a copy of what was there
-{const wipe0=ACT.wipe;ACT.wipe=k=>{if(WI===k)bkKeep(k==='all'?'Before erasing everything':'Before starting over');wipe0(k)}}
+{const wipe0=ACT.wipe;ACT.wipe=k=>{if(WI===k&&!bkKeep(k==='all'?'Before erasing everything':'Before starting over')&&!cloudSafe()){WI=0;go('options');return toast('No room to keep a copy first, so nothing was erased')}wipe0(k)}}
+// the save that could not be read, for someone who can mend it
+const bkBroken=()=>{try{return localStorage.getItem('slag2broken2')||localStorage.getItem('slag2broken')}catch(e){return null}};
+ACT.broken=()=>{const t=bkBroken(),c=$('bkText');if(!t||!c)return;c.hidden=false;c.value=t;c.focus();c.select();bkSay('The damaged save is selected below. Copy it from there.')};
+{const t0=SCR.title;SCR.title=()=>saveBad?t0().replace('<div class="big">',`<p class="warn">Part of your save could not be read. A copy is kept: see Options, Backups.</p><div class="big">`):t0()}
 bkDaily();document.addEventListener('visibilitychange',()=>{if(document.hidden)bkDaily()});
 /* ===== keyboard, mouse, touch and controllers ===== */
 // which way the left pad and the controller's stick are pushed: 1 forward, -1 back, 0 neither or mostly sideways
@@ -4286,7 +4509,9 @@ function pollPad(dt){const g=readPads(),none={f:[0,0,0],s:0};padF=0;
 let phWas=[];function pressP(g,b){const h=i=>b(i)&&!phWas[i],k=h(1)||h(9)?'done':h(0)?'save':h(3)?'look':h(2)?'time':h(4)?'out':h(5)?'in':0;phWas=g.buttons.map((q,i)=>b(i));if(k)$('phBar').querySelector(`[data-p=${k}]`).click();return k}
 let prev=[];const P0=(i,b)=>b(i)&&!prev[i];
 /* ===== frame rate, controller setup, voiced radio and photo mode ===== */
-const QP={auto:{n:'Automatic',dpr:1.5,sh:1536,fps:60},high:{n:'High',dpr:2,sh:2048,fps:60},fast:{n:'120 fps',dpr:2,sh:2048,fps:120},balanced:{n:'Balanced',dpr:1.5,sh:1536,fps:60},old:{n:'Older iPad, 30 fps',dpr:1,sh:0,fps:30,lite:1,ms:0,nb:1,dn:.3},battery:{n:'Battery saver, 30 fps',dpr:1.15,sh:1024,fps:30,lite:1}};
+const QP={auto:{n:'Automatic',dpr:1.5,sh:1536,fps:60},high:{n:'High',dpr:2,sh:2048,fps:60},fast:{n:'120 fps',dpr:2,sh:2048,fps:120},balanced:{n:'Balanced',dpr:1.5,sh:1536,fps:60},old:{n:'Older iPad, 30 fps',dpr:1,sh:0,fps:30,lite:1,ms:0,nb:1,dn:.3},battery:{n:'Battery saver, 30 fps',dpr:1.15,sh:1024,fps:30,lite:1},show:{n:'Showcase (Mac)',dpr:2,sh:4096,fps:60,show:1}};
+// Showcase is offered on a computer with no touch screen and eight or more processor cores: longer shadows, more on the ground, a farther view
+const showOk=()=>!navigator.maxTouchPoints&&matchMedia('(pointer:fine)').matches&&(navigator.hardwareConcurrency||0)>=8&&ren.capabilities.maxTextureSize>=8192;
 /* Automatic has three levels: 0 is everything, 1 is lighter, 2 is for old iPads. It steps down when even the lowest sharpness is not enough,
    or when the page died while playing (Safari does that when memory runs out). Each new start tries one level up again, but never above what this device started at */
 let tier=0,tierBase=0;const tierSave=()=>{try{localStorage.setItem('slagtier',JSON.stringify({base:tierBase,t:tier,f:filmDrop}))}catch(e){}};
@@ -4295,28 +4520,30 @@ const TIERS=[null,{n:'Automatic (lighter)',dpr:1.5,sh:1024,fps:60,ms:0,dn:.55},{
 const Qp=()=>{if(opt.q!='auto')return QP[opt.q]||QP.auto;const t=state==='kid'&&tier?2:tier; // on a device that needed help, little kid mode takes the lightest
  return t?{...QP.auto,...TIERS[t],dpr:min(QP.auto.dpr,TIERS[t].dpr)}:QP.auto};
 const dens=()=>Qp().dn??1;
-function applyQ(){const Q=Qp(),s=Q.sh,ms=Q.ms??4;TR.cap=Q.nb?5:9;sun.castShadow=!!s;if(rtS.samples!==ms){rtS.samples=ms;rtS.dispose()}clutter.reset();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}q=1;AQ=aqNew();if(opt.q!='auto')filmDrop=0;if(opt.film&&filmAllowed()&&window.slag)filmLoad();if(world&&opt.film)filmApply();wearApply();layout()}
+function applyQ(){const Q=Qp(),s=Q.sh,ms=Q.ms??4;TR.cap=Q.nb?5:9;sun.castShadow=!!s;{const c=sun.shadow.camera,e=Q.show?200:130;c.left=c.bottom=-e;c.right=c.top=e;c.updateProjectionMatrix()}if(rtS.samples!==ms){rtS.samples=ms;rtS.dispose()}clutter.reset();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}q=1;AQ=aqNew();if(lookAs)look(...lookAs);if(opt.q!='auto')filmDrop=0;if(opt.film&&filmAllowed()&&window.slag)filmLoad();if(world&&opt.film)filmApply();wearApply();layout()}
 /* hz: the fastest the browser has called for frames, averaged over 30 of them. Phones often give web pages 60 even on a 120 screen */
 let hz=60,hzT=0,hzN=0;const hzS=()=>round(hz/6)*6;
 function seeHz(t){if(!hzN||t<hzT){hzT=t;hzN=1;return}if(hzN++<30)return;const v=30000/(t-hzT);hzT=t;hzN=1;if(v>hz&&v<400)hz=v}
 /* sharpness on Automatic and 120 fps. slow is a running average that no single hitch can move much, so only lasting slowness lowers it, half a second apart at most.
-   It climbs back step by step to 100% whenever play is not slow enough to lower it. A step up that makes frames clearly slower is taken back,
+   It climbs back step by step to 100% whenever play is not slow enough to lower it, and a stall
+   of under a second does not start that wait again. A step up that makes frames clearly slower is taken back,
    and the next try waits longer. So a phone held a little under 60 by heat, where sharpness makes no difference, gets its sharpness back
    120 fps goes back to 60 when even the floor is too slow, and tries again later */
-const aqNew=()=>({slow:0,good:0,wait:20,up:1e9,upF:1e9,still:0,low:0,rest:0,again:120}),aqSay=()=>opt.q!='fast'?'':hz<100?`<p class="note">This screen is giving the game ${hzS()} fps, so it runs at 60 for now. On iPhone, open Settings, Apps, Safari, Advanced, Feature Flags, turn off "Prefer Page Rendering Updates near 60fps", then close and reopen the game.</p>`:AQ.rest>0?'<p class="note">120 fps was too much for this device just now, so the game is holding 60. It will try 120 again by itself.</p>':'';
+const AQ_WAIT=60,aqNew=()=>({bad:0,slow:0,good:0,wait:20,up:1e9,upF:1e9,still:0,low:0,rest:0,again:120}),aqSay=()=>opt.q!='fast'?'':hz<100?`<p class="note">This screen is giving the game ${hzS()} fps, so it runs at 60 for now. On iPhone, open Settings, Apps, Safari, Advanced, Feature Flags, turn off "Prefer Page Rendering Updates near 60fps", then close and reopen the game.</p>`:AQ.rest>0?'<p class="note">120 fps was too much for this device just now, so the game is holding 60. It will try 120 again by itself.</p>':'';
 let AQ=aqNew();
 const goal=()=>{const f=Qp().fps;return f>60&&(hz<100||AQ.rest>0)?60:f};
 function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6:.5;if(opt.q!='auto'&&!fast)return;const on=state==='play'||state==='kid';if(!on||state==='play'&&pfHold>0||gap>=200){if(!on)A.slow=step;return}
  if(A.rest>0&&(A.rest-=dt)<=0){A.rest=0;A.slow=0;A.low=0;return}
  if(A.step!==step){A.step=step;A.slow=step;A.low=0}A.slow=(A.slow||step)*.96+min(gap,step*2)*.04;A.up+=dt;A.still+=dt;
- if(A.slow>step*1.22){A.good=0;
-   if(opt.q=='auto'&&filmOn()){if(A.still<2)return;A.still=0;A.try=0;if(A.upF<20)A.wait=min(120,A.wait*2);A.upF=1e9;filmDrop++;tierSave();filmApply();A.slow=step;return}
-   if(q>floor){if(A.still<.5)return;A.still=0;A.try=0;if(A.up<10)A.wait=min(120,A.wait*2);A.up=1e9;q=max(floor,round(q*10-1)/10);A.slow=step;size()}else if(fast&&step<16&&(A.low+=dt)>1.5){A.rest=A.again;A.again=min(960,A.again*2);A.slow=0;A.low=0;A.good=0;q=1;size();toast('Holding 60 fps. 120 was too much just now')}
+ if(A.slow>step*1.22){ // a short stall (something loading, a big blast) only sets the clock back a little; slowness that lasts is what counts
+   A.bad+=dt;if(A.bad>1)A.good=0;else A.good=max(0,A.good-dt*4);
+   if(opt.q=='auto'&&filmOn()){if(A.still<2)return;A.still=0;A.try=0;if(A.upF<20)A.wait=min(AQ_WAIT,A.wait*2);A.upF=1e9;filmDrop++;tierSave();filmApply();A.slow=step;return}
+   if(q>floor){if(A.still<.5)return;A.still=0;A.try=0;if(A.up<10)A.wait=min(AQ_WAIT,A.wait*2);A.up=1e9;q=max(floor,round(q*10-1)/10);A.slow=step;size()}else if(fast&&step<16&&(A.low+=dt)>1.5){A.rest=A.again;A.again=min(960,A.again*2);A.slow=0;A.low=0;A.good=0;q=1;size();toast('Holding 60 fps. 120 was too much just now')}
    else if(!fast&&tier<2&&(A.low+=dt)>8){tier++;tierSave();applyQ();toast('Lighter graphics, to keep it smooth')}}
- else{A.low=0;
+ else{A.low=0;A.bad=0;
    // what did the last step up cost? Judged three seconds after it
-   if(A.try&&A.up>3){if(A.slow>A.try*1.06&&A.slow>step*1.06&&q>floor){q=max(floor,round(q*10-1)/10);A.wait=min(120,A.wait*2);A.up=1e9;A.good=0;size()}A.try=0}
-   A.upF+=dt;if(A.upF>3&&A.tryF){if(A.slow>A.tryF*1.06&&A.slow>step*1.06){filmDrop++;A.wait=min(120,A.wait*2);A.upF=1e9;tierSave();filmApply()}A.tryF=0}
+   if(A.try&&A.up>3){if(A.slow>A.try*1.06&&A.slow>step*1.06&&q>floor){q=max(floor,round(q*10-1)/10);A.wait=min(AQ_WAIT,A.wait*2);A.up=1e9;A.good=0;size()}A.try=0}
+   A.upF+=dt;if(A.upF>3&&A.tryF){if(A.slow>A.tryF*1.06&&A.slow>step*1.06){filmDrop++;A.wait=min(AQ_WAIT,A.wait*2);A.upF=1e9;tierSave();filmApply()}A.tryF=0}
    if((A.good+=dt)>A.wait&&q>=1&&filmDrop&&opt.q=='auto'){A.tryF=A.slow;filmDrop--;A.upF=0;A.good=0;A.still=0;tierSave();filmApply()}
    else if(A.good>A.wait&&q<1){A.try=A.slow;q=min(1,round(q*10+1)/10);A.good=0;A.up=0;A.still=0;size()}else if(A.up>10&&A.up<1e8){A.up=1e9;A.wait=20}}}
 
@@ -4324,7 +4551,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='3ba2228d7f'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='f5dbac7cde'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4391,7 +4618,7 @@ const touchControls=()=>[['Driving',[['Left pad','Throttle and steer. The thrott
 function controlsList(){CTLLIT=[];const pad=mode=='pad',head=pad?(psOn()?'PlayStation controller':'Controller (Xbox-style names)'):mode=='touch'?'Touch screen':'Keyboard and mouse';
  return`<p><b>${head}</b></p>${pad?`<p class="note">Press a button to see it light up. You can change the fight buttons in Options, then Controller setup.${padShort()?' With one stick, the D-pad drives too.':''}</p>`:''}`+(pad?padControls():mode=='touch'?touchControls():keyControls()).map(([t,l])=>`<h3>${t}</h3><ul class="keys">${l.map(([k,d,lit])=>`<li${pad&&lit!==undefined?` data-lit="${CTLLIT.push(lit)-1}"`:''}><kbd>${k}</kbd>${d}</li>`).join('')}</ul>`).join('')}
 SCR.remap=()=>{const st=(k,n,v)=>`<div class="step"><div><b>${n}</b></div>${btn(`tune:${k}:-1`,'−')}<output>${v}</output>${btn(`tune:${k}:1`,'+')}</div>`;return`<h2>Controller setup</h2><p class="note" id="pad" role="status"></p>${st('sx','Aim speed',opt.sx.toFixed(1))}${st('dz','Dead zone',round(opt.dz*100)+'%')}${btn('opt:south',`<span>Swap sticks</span><b>${opt.south?'On':'Off'}</b>`,'opt')}<h3>Buttons</h3><div class="list">${Object.keys(ANM).map(k=>`<button data-a="cap:${k}" class="opt ${CAP==k?'hot':''}"><span>${ANM[k]}</span><b>${CAP==k?'Press a button':bn(BN[opt.map[k]]||'None')}</b></button>`).join('')}</div><div class="row2">${btn('mapreset','Reset to default')}${btn('scr:options','Back')}</div>`};
-Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP);opt.q=k[(k.indexOf(opt.q)+1)%k.length];if(opt.q=='auto'){tier=tierBase;tierSave()}saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
+Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP).filter(n=>n!='show'||showOk());opt.q=k[(k.indexOf(opt.q)+1)%k.length];if(opt.q=='auto'){tier=tierBase;tierSave()}saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
 function capture(b){for(let i=0;i<16;i++)if(i!=9&&P0(i,b)){const m=opt.map,o=Object.keys(m).find(k=>m[k]==i&&k!=CAP);if(o)m[o]=m[CAP];m[CAP]=i;CAP=null;useMap();saveOpt();snd.cash();go('remap');return true}return false}
 
 /* ---------- voices: only the game's own recordings ----------
@@ -4490,7 +4717,7 @@ const kidHome=(()=>{const b=document.createElement('button');b.id='kidHome';b.hi
 let kidStarting=false;
 function kidPet(k,i,x,z,o={}){const q={...buildAnimal(k,i),k,x,z,h:i*2.4,v:0,ph:KD.pets.length,got:false,tire:0,rest:0,joy:0,wx:null,wz:null,wait:0,shy:1,tame:true,hidden:false,...o};q.g.scale.setScalar(1.45);q.g.visible=!q.hidden;q.g.position.set(x,H(x,z),z);scene.add(q.g);KD.pets.push(q);return q}
 function kidClear(){if(!KD)return;for(const q of[...KD.pets,...KD.things,KD.big].filter(Boolean)){scene.remove(q.g);q.g.traverse(e=>e.geometry?.dispose())}for(const w of KD.wings||[])w.traverse(e=>e.geometry?.dispose());KD=null;kidGo.hidden=true}
-function kidStart(L=null){if(kidStarting)return;kidStarting=true;kidClear();clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();M=null;document.activeElement?.blur();$('load').hidden=false;$('load').textContent='Opening the meadow';app.classList.remove('menu');app.classList.add('kid');
+function kidStart(L=null){if(kidStarting)return;kidStarting=true;kidClear();clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();M=null;document.activeElement?.blur();$('load').hidden=false;$('load').textContent='Opening the meadow';app.classList.remove('menu');app.classList.add('kid');
  const run=()=>{loadWorld({b:'meadow',seed:9,flats:[[0,0,260]],town:[],el:L===null?.75:KLV[L].el,az:.9});RIM=KID_R+8;meadowDress();world.tag='meadow';
   const kc=KIDMECH[co.on?co.id:0],m=buildMech({p:kc[0],a:kc[1],load:{},bd:'whippet',eye:0x50ffe0});m.g.scale.setScalar(.82);scene.add(m.g);
   P={x:co.on?8*co.id:0,z:20,y:H(0,20),h:0,v:0,thr:0,turn:0,tw:0,pi:0,ph:0,off:0,air:false,jetOn:false,m,st:{v:12,sc:.82},hp:{ct:1},mx:{ct:1}};
@@ -4602,7 +4829,7 @@ const KFACE=['🐱','🦄','🐰'],KWHO=['Kitty','Unicorn','Bunny'];
 const kidBook=(()=>{const o={v:2,who:0,n:[1,1,1],end:[0,0,0]};try{const s=JSON.parse(localStorage.getItem('slagkid')||'{}');if(s.n?.length==3){
  const n=s.n.map(v=>clamp(v|0,1,10)),end=[0,1,2].map(i=>s.end?.[i]?1:0);
  if(s.v===2){o.who=clamp(s.who|0,0,2);o.n=n;o.end=end}else{o.n[0]=max(...n);o.end[0]=max(...end)}}}catch(e){}return o})(); // before there were sets, all three places were on the first ten
-const kidKeep=()=>{try{localStorage.setItem('slagkid',JSON.stringify(kidBook))}catch(e){}};
+const kidKeep=()=>store('slagkid',()=>JSON.stringify(kidBook));
 
 /* ---------- things to find, built from simple shapes ---------- */
 const kidShine=c=>cache['kg'+c]??=new THREE.MeshBasicMaterial({color:col(c).multiplyScalar(1.7)});
@@ -4844,7 +5071,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='19b960be'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='56f93d84'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -4862,9 +5089,27 @@ const words=(s,n)=>String(s??'').replace(/[<>&"'`]/g,'').slice(0,n);
 function lastRoom(){try{const o=JSON.parse(localStorage.getItem('slagroom')||'null');if(o&&/^[A-Z0-9]{6}$/.test(o.code)&&okKey(o.key)&&Date.now()-o.at<3*3600e3)return o}catch(e){}return null}
 const roomKeep=o=>{try{o?localStorage.setItem('slagroom',JSON.stringify(o)):localStorage.removeItem('slagroom')}catch(e){}};
 const okKey=k=>typeof k==='string'&&/^[a-z0-9]{8,20}$/.test(k),newKey=()=>Array.from({length:14},()=>(random()*36|0).toString(36)).join('');
+// screens a player who is in a lobby may be looking at without being called back to it
+const CO_SCREENS=['lobby','lab','gear','sell','base','paint','confirm','mechs','rm','options','controls','callsign','comfort','backup','wgear','career','rename'];
 const rejoinBtn=()=>{const o=!co.room&&!co.busy&&!coWhy()&&lastRoom();return o?btn('corejoin',`Rejoin your game<small>Code ${codeSay(o.code)}</small>`,'hot'):''};
 
+// the shape of any message: plain values only, no number out of all proportion, nothing that could reach a prototype
+function netOk(v,d=0){if(typeof v==='number')return Number.isFinite(v)&&abs(v)<=1e10;if(typeof v==='string')return v.length<=4000;if(typeof v!=='object'||v===null)return true;
+  if(d>8)return false;if(Array.isArray(v))return v.length<=1200&&v.every(x=>netOk(x,d+1));
+  const k=Object.keys(v);return k.length<=200&&k.every(q=>q!=='__proto__'&&q!=='constructor'&&q!=='prototype'&&netOk(v[q],d+1))}
+const rows=v=>Array.isArray(v)?v.filter(Array.isArray):[];
+const NET_FAR=4000; // further than any battlefield reaches
 /* ---------- the room ---------- */
+// a word every few seconds both ways, so silence means something. A device that was asleep is given time again
+const CO_HB={every:4000,play:20000,lobby:45000};
+let hbAt=performance.now(),hbSent=0,hbTries=[];
+function coBeat(){const now=performance.now(),slept=now-hbAt>CO_HB.every*2;hbAt=now;if(!co.room)return;
+  if(slept){co.seen=now;for(const s of co.seats)if(s)s.heard=now;return}
+  if(now-hbSent>CO_HB.every){hbSent=now;coSend({k:'hb'})}
+  if(co.id===0){for(const s of co.seats)if(s&&s.id&&s.human&&s.heard&&now-s.heard>(co.on?CO_HB.play:CO_HB.lobby)){coSend({k:'gone'},s.id);coGone(s.id)}}
+  else if(co.seen&&now-co.seen>(co.on?CO_HB.play:CO_HB.lobby)){hbTries=hbTries.filter(t=>now-t<300e3);if(hbTries.length<3){hbTries.push(now);toast('Connection stalled. Reconnecting');coAgain()}else coQuit('Connection lost.')}}
+function coAgain(){coQuit('');toHangar('coop');ACT.corejoin()}
+setInterval(coBeat,1000);
 function coSend(o,to='*'){const w=co.ws;if(!w||w.readyState!==1)return;const s=JSON.stringify(o);w.send(co.id===0?to+'|'+s:s)}
 function coOpen(path,mode){
   coClose();co.msg='Connecting';co.mode=mode;co.busy=true;go(scr);
@@ -4872,16 +5117,16 @@ function coOpen(path,mode){
   co.ws=w;
   const slow=setTimeout(()=>{if(co.ws===w&&!co.room)coFail('Could not reach the other players. Check the internet and try again.')},9000);
   w.onmessage=e=>{if(co.ws!==w||typeof e.data!=='string')return;const i=e.data.indexOf('|');if(i<1)return;let m;try{m=JSON.parse(e.data.slice(i+1))}catch(x){return}
-    if(!m||typeof m!=='object')return;const h=e.data.slice(0,i);clearTimeout(slow);
+    if(!isObj(m)||!netOk(m))return;const h=e.data.slice(0,i);clearTimeout(slow);
     try{if(h==='!')coControl(m);else coMsg(+h,m)}catch(x){console.error(x)}};
   w.onclose=()=>{clearTimeout(slow);if(co.ws===w){co.ws=null;coLost()}};
 }
-function coClose(){const w=co.ws;co.ws=null;if(w){w.onmessage=w.onclose=null;try{w.close()}catch(e){}}co.room=false;co.busy=false;co.seats=[];co.id=0;co.code='';co.end=null}
+function coClose(){co.seen=0;co.away={};const w=co.ws;co.ws=null;if(w){w.onmessage=w.onclose=null;try{w.close()}catch(e){}}co.room=false;co.busy=false;co.seats=[];co.id=0;co.code='';co.end=null}
 function coFail(t){coClose();co.msg=t;if(state==='menu'&&(scr==='coop'||scr==='cojoin'||scr==='lobby'))go(scr==='lobby'?'coop':scr)}
 const NOPE={nocode:'No game has that code. Check it and try again.',full:'That game already has four players.',taken:'Try again.',ver:'This copy and the other player\'s are different versions. Both open the game while online, choose Update ready on the main menu, then try again.',closed:'Player 1 left or lost the connection, so that game is over. Ask them to start a new one.',fast:'The connection was closed.',big:'The connection was closed.'};
 function coControl(m){
   if(m.t==='room'){co.room=true;co.busy=false;co.msg='';co.id=m.id|0;co.code=String(m.code).slice(0,6);
-    if(co.id===0){co.seats=[{id:0,cfg:myCfg(),human:true,ready:true}];toHangar('lobby')}else{roomKeep({code:co.code,key:co.key,at:Date.now()});coSend({k:'hello',v:NETV,c:myCfg(),was:co.key});co.msg='Joining'}}
+    if(co.id===0){co.seats=[{id:0,cfg:myCfg(),human:true,ready:true}];toHangar('lobby')}else{roomKeep({code:co.code,key:co.key,at:Date.now()});(co.keys??={})[co.code]=co.key;coSend({k:'hello',v:NETV,c:myCfg(),was:co.key});co.msg='Joining'}}
   else if(m.t==='no'){if(['closed','nocode','ver'].includes(m.why))roomKeep(null);coQuit(NOPE[m.why]||'The connection was closed.')}
   else if(m.t==='left'&&co.id===0)coGone(m.id|0);
 }
@@ -4917,17 +5162,42 @@ const roster=()=>co.seats.filter(Boolean).map(s=>({id:s.id,ch:s.cfg.ch,p:s.cfg.p
 function sendRoster(){coSend({k:'ro',mode:co.mode,seats:roster()});if(scr==='lobby'&&state==='menu')go('lobby')}
 const seatFull=()=>co.seats.filter(Boolean);
 
+/* ---------- seats: who is where, and everything counted against a seat number ---------- */
+function seatSwap(a,b){if(a===b)return;const l=co.seats,x=l[a],y=l[b];l[a]=y;l[b]=x;if(y)y.id=a;if(x)x.id=b;const other=n=>n===a?b:n===b?a:n;
+  for(const o of[...ents,...sqs]){if(o.own===a||o.own===b)o.own=other(o.own);if(o.net===a||o.net===b){o.net=other(o.net);o.n=pName(o.net)}if(o.seat===a||o.seat===b){o.seat=other(o.seat);if(o.type==='mech')o.n=pName(o.seat)}}
+  const swap=t=>{if(!t)return;const p=t[a],q=t[b];t[a]=q;t[b]=p;for(const i of[a,b])if(t[i]===undefined)delete t[i]};
+  swap(M?.xt);swap(M?.tally);swap(M?.saves);swap(M?.md?.s?.lv);co.sent.clear()}
+// a newcomer starts with a clean sheet, whatever the last person in that seat did
+function seatFresh(i){if(!M)return;if(M.xt)delete M.xt[i];if(M.tally)M.tally[i]={dmg:0,kills:0,taken:0};if(M.saves)M.saves[i]=0;if(M.md?.s?.lv)M.md.s.lv[i]=RESPAWNS}
+// no seat is free for someone who is away: what was theirs is set aside until they come back
+function seatPark(i){const s=co.seats[i];if(!s)return;const tag=-(co.parked=(co.parked||0)+1);
+  for(const o of[...ents,...sqs])if(o.own===i)o.own=tag;if(s.ent){gone(s.ent);ents=ents.filter(e=>!e.rm);s.ent=null;co.sent.delete('p'+i)}
+  (co.away??={})[s.key]={s,tag,xt:M?.xt?.[i],tally:M?.tally?.[i],saves:M?.saves?.[i],lv:M?.md?.s?.lv?.[i]};co.seats[i]=undefined;seatFresh(i)}
+function seatUnpark(key,i){const p=co.away[key];delete co.away[key];if(!M)return p.s;seatFresh(i);
+  if(p.xt)(M.xt??={})[i]=p.xt;if(p.tally&&M.tally)M.tally[i]=p.tally;if(p.saves&&M.saves)M.saves[i]=p.saves;if(p.lv!==undefined&&M.md?.s?.lv)M.md.s.lv[i]=p.lv;
+  for(const o of[...ents,...sqs])if(o.own===p.tag)o.own=i;return{...p.s,ent:null}}
+
 /* ---------- messages ---------- */
 function coMsg(from,m){
   if(co.id===0){ // from a guest
-    if(from<1||from>3)return;const s=co.seats[from];
+    if(from<1||from>3)return;const s=co.seats[from];if(s){s.heard=performance.now();if(!s.human&&m.k!=='hello'&&performance.now()-(s.told||0)>5000){s.told=performance.now();coSend({k:'gone'},from)}}
+    if(m.k==='hb'&&s)return;
+    // someone talking who has no seat was dropped for being quiet: tell them to join again
+    if(!s&&m.k!=='hello'){const t=(co.told??={});if(performance.now()-(t[from]||0)>5000){t[from]=performance.now();coSend({k:'gone'},from)}return}
     if(m.k==='hello'){if(m.v!==NETV){coSend({k:'no',why:'ver'},from);toast('A player with a different version tried to join');return}
       // someone coming back may still hold a seat the relay has not noticed is dead: let it go first
       const key=okKey(m.was)?m.was:'';if(key)for(const q of co.seats)if(q&&q.id&&q.id!==from&&q.human&&q.key===key)coGone(q.id);
-      // someone who dropped out of a mission takes back a mech the computer is flying, their own if it is still there
-      const free=co.on?co.seats.find(q=>q&&q.id&&!q.human&&key&&q.key===key)||co.seats.find(q=>q&&q.id&&!q.human):null;
-      const prev=co.seats[from];co.seats[from]={id:from,key,cfg:okCfg(m.c),human:true,ready:!co.on,lost:prev?.lost||[]};
-      if(co.on&&co.mode==='merc'){const old=co.seats[from];if(free){old.ent=free.ent;old.cfg=free.cfg;old.down=free.down;if(free.id!==from){old.lost=free.lost||[];for(const o of[...ents,...sqs])if(o.own===free.id)o.own=from;co.seats[free.id]=undefined}if(old.ent){old.ent.net=from;delete old.ent.bot;delete old.ent.seat;old.ent.n=pName(from)}else old.down||=3}else{old.down=3;co.n=min(4,co.n+1)}
+      // only the same player, by key, takes back the mech the computer has been flying for them
+      let mine=key?co.seats.find(q=>q&&q.id&&!q.human&&q.key===key):null;const prev=co.seats[from];
+      if(mine&&mine.id!==from)seatSwap(from,mine.id);
+      else if(!mine&&prev&&!prev.human&&prev.key!==key){ // the relay gave this newcomer a number someone who is away was using
+        const free=[1,2,3].find(i=>!co.seats[i]);if(free)seatSwap(from,free);else seatPark(from)}
+      if(!mine&&key&&co.away?.[key])mine=seatUnpark(key,from);
+      const cfg=okCfg(m.c);
+      co.seats[from]={id:from,key,cfg,human:true,ready:!co.on,lost:mine?.lost||[],heard:performance.now()};
+      if(co.on&&co.mode==='merc'){const s=co.seats[from];
+        if(mine){s.cfg=mine.cfg;s.down=mine.down;s.ent=mine.ent;if(s.ent){s.ent.net=from;delete s.ent.bot;delete s.ent.seat;s.ent.n=pName(from)}else s.down||=3}
+        else{seatFresh(from);s.down=3;co.n=min(4,co.n+1)}
         co.sent.clear();coSend({k:'go',mode:'merc',c:M.c,n:co.n,w:co.w,q:co.q,late:1},from)}
       if(co.on&&co.mode==='kids')coSend({k:'go',mode:'kids'},from);
       sendRoster();toast(pName(from)+' joined');snd.found();return}
@@ -4940,9 +5210,11 @@ function coMsg(from,m){
     return}
   // from the host
   if(from!==0)return;co.seen=performance.now();
+  if(m.k==='hb')return;
+  if(m.k==='gone'){if(lastRoom())coAgain();return}
   if(m.k==='no'){roomKeep(null);coQuit(NOPE[m.why]||'Could not join.')}
-  else if(m.k==='ro'){co.mode=m.mode==='kids'?'kids':'merc';co.seats=[];for(const s of m.seats||[])if(s.id>=0&&s.id<4)co.seats[s.id]={id:s.id|0,cfg:okCfg({ch:s.ch,paint:{p:s.p},tag:s.tag}),human:!!s.human,ready:!!s.ready};
-    co.msg='';if(state==='menu'&&!['lab','gear','sell','confirm','base','mechs','rm','paint','options','controls','result','callsign','comfort'].includes(scr))go('lobby')}
+  else if(m.k==='ro'){co.mode=m.mode==='kids'?'kids':'merc';co.seats=[];for(const s of Array.isArray(m.seats)?m.seats:[])if(isObj(s)&&[0,1,2,3].includes(s.id))co.seats[s.id]={id:s.id|0,cfg:okCfg({ch:s.ch,paint:{p:s.p},tag:s.tag}),human:!!s.human,ready:!!s.ready};
+    co.msg='';if(state==='menu'&&scr!=='result'&&!CO_SCREENS.includes(scr))go('lobby')}
   else if(m.k==='go'){co.n=clamp(m.n|0||seatFull().length,1,4);if(m.mode==='kids'){co.mode='kids';coKids()}else{const c=okContract(m.c);if(c){co.ad=clamp(num(m.ad??0),-.6,1.2);co.mode='merc';if(co.on)coStop();co.w=clamp(m.w|0,0,CREW);co.q=clamp(m.q|0,0,CREW);coDeploy(c,!!m.late)}}}
   else if(m.k==='s'){if(co.on&&co.guest&&M&&!M.loading)coApply(m)}
   else if(m.k==='ks'){if(co.on&&co.guest)coKidApply(m)}
@@ -4950,24 +5222,26 @@ function coMsg(from,m){
 }
 function okContract(c){if(!c||!Object.hasOwn(KM,c.k)||KM[c.k].open||!Object.hasOwn(BIO,c.b))return null;return{k:c.k,b:c.b,D:clamp(c.D|0,1,4),tw:Object.hasOwn(TWIST,c.tw)?c.tw:undefined,s:num(c.s)|0,c:CLIENT.includes(c.c)?c.c:CLIENT[0],pay:clamp(num(c.pay),0,5000)}}
 function coGone(id){const s=co.seats[id];if(!s||!s.human)return;s.human=false;toast(pName(id)+' left');
-  if(co.on&&co.mode==='merc'){const e=s.ent;if(e&&!e.dead){e.bot=1;e.seat=id;delete e.net;e.yg=e.y;say(`The computer is flying ${pName(id)}'s mech`,3)}else co.seats[id]=undefined}
+  if(co.on&&co.mode==='merc'){const e=s.ent;if(e&&!e.dead){e.bot=1;e.seat=id;delete e.net;e.yg=e.y;say(`The computer is flying ${pName(id)}'s mech`,3)}} // their seat is kept: it is theirs if they come back
   else{if(co.on&&co.mode==='kids')coKidGone(id);co.seats[id]=undefined}
   sendRoster()}
 
 /* ---------- starting a contract together ---------- */
 function coStart(i){
   if(!isHost())return;
-  if(co.mode==='kids'){co.n=seatFull().length;coSend({k:'go',mode:'kids'});return coKids()}
+  coHere();if(co.mode==='kids'){co.n=seatFull().length;coSend({k:'go',mode:'kids'});return coKids()}
   if(tons(SV.merc)>CH[SV.merc.ch].cap)return go('lab');
   const c=SV.merc.board?.[+i];if(!c)return go('lobby');
-  co.seats[0].cfg=myCfg();co.n=seatFull().length;
+  co.seats[0].cfg=myCfg();coHere();co.n=seatFull().length;
   coGo(c)}
+// seats kept for someone who dropped out of the last mission are given up when the next one starts
+function coHere(){co.away={};for(const s of co.seats)if(s&&s.id&&!s.human)co.seats[s.id]=undefined}
 function coGo(c){const r=coRoster_(),md=KM[c.k].mode;co.w=crewModes(md)?r.wings.length:0;co.q=crewModes(md)?r.squads.length:0;coSend({k:'go',mode:'merc',c,n:co.n,w:co.w,q:co.q});coDeploy(c)}
 const SPOT=[0,22,-22,44];
 function coDeploy(c,late){
   gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
   const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
-  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');
+  clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');
   co.on=true;co.guest=co.id!==0;co.menu=false;co.end=null;co.sent.clear();co.out=[];
   M={c,K,D,loading:true};state='menu';scr='';
   const run=()=>{if(!co.on)return;const w=K.map();w.b=c.b;w.site=siteFor(c);w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:c.pay,i0:0,obj:'',base,mech,ord:0};
@@ -4986,7 +5260,7 @@ function coMake(s,x,z,share=1){
   if(SH[c.load.sh])giveShield(e,c.load.sh,SH[c.load.sh].hp*sqrt(CH[c.ch].k));
   for(const p of PARTS)if(e.hp[p]<=0)for(const o of e.m.M[p]||[]){if(p[1]=='a')o.visible=false;else charr(o)}
   e.hand=c.hand;handArm(e,CH[c.ch].k);
-  e.onDead=()=>coDied(s);s.ent=e;s.pose=null;return e}
+  e.onDead=()=>{const q=co.seats[e.net??e.seat];if(q)coDied(q)};s.ent=e;s.pose=null;return e}
 
 /* ---------- hired wingmen and squads ---------- */
 const CREW=4; // the most wingmen, and the most squads of your own side, that a whole team takes along
@@ -4997,7 +5271,7 @@ function coRoster_(){const seats=co.room?co.seats.filter(s=>s&&s.human):[{id:0,c
   return{wings:coPick(seats.map(s=>({own:s.id,list:s.cfg.wing}))),squads:coPick(seats.map(s=>({own:s.id,list:s.cfg.sq?[s.cfg.sq,'rifle']:['rifle']})))}}
 // put them on the ground, each beside the player who brought them
 function coCrewUp(){const c=coRoster_(),at=id=>id?co.seats[id]?.ent||P:P;M.ord=0;
-  c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own),(w.own?co.seats[w.own]?.cfg.wg?.[w.k]:gearOf(w.k))||{},vetOf(w.own,w.k));e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
+  co.away={};c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own),(w.own?co.seats[w.own]?.cfg.wg?.[w.k]:gearOf(w.k))||{},vetOf(w.own,w.k));e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
   trBegin(c.squads.map(q=>({...q,L:at(q.own)})))}
 const seatOf=o=>co.on&&o.own?co.seats[o.own]:null;
 // whom a wingman or squad follows, what they were told, and what that player is aiming at
@@ -5049,11 +5323,12 @@ function coDrive(e,dt){const a=co.seats[e.net]?.pose;if(!a)return place(e);const
   place(e);if(!e.air)pose(e.m,e.ph,min(1,abs(e.v)/e.K.v+abs(e.turn)*.5));
   if(e.air&&random()<FR)for(const s of[-1,1])puff(V(e.x+s*1.5,e.y+4,e.z),{add:1,c:[2,3.6,8],s:2.2,e:.5,l:.16,v:V(0,-28,0)})}
 function coFromGuest(s,m){
-  if(Array.isArray(m.a)){s.pose=m.a.map(num);coOrder(s,s.pose[11]|0,s.pose[12]||0)}
+  if(Array.isArray(m.a)){const p=m.a.slice(0,14).map(num);p[0]=clamp(p[0],-NET_FAR,NET_FAR);p[1]=clamp(p[1],-200,800);p[2]=clamp(p[2],-NET_FAR,NET_FAR);p[6]=clamp(p[6],-80,80);p[11]=clamp(p[11]|0,0,3);s.pose=p;coOrder(s,p[11],p[12]||0)}
   const e=s.ent;for(const v of Array.isArray(m.ev)?m.ev.slice(0,60):[]){if(!Array.isArray(v))continue;
     try{const[k,a,b,c,d,f]=v;
       if(VIS.has(k)){coShow(v);if(co.out.length<300)co.out.push([...v.slice(0,VLEN[k]),s.id]);continue}
       if(!e||e.dead||state!=='play')continue;
+      if(typeof k!=='string')continue;
       if(k==='shv'){const t=ents.find(q=>q.nid===a&&q.team===1&&!q.dead&&q.type==='mech');if(t&&hypot(t.x-e.x,t.z-e.z)<45)shoveFoe(t,clamp(num(b),-16,16),clamp(num(c),-16,16),clamp(num(d),0,1.6))}
       else if(k==='hit'){const t=ents.find(q=>q.nid===a&&q.team===1&&!q.dead&&!q.hide);if(t&&Object.hasOwn(t.hp,b)){if(f>0)t.stun=max(t.stun||0,min(3,num(f)));harm(t,b,clamp(num(c),0,220),e,Object.hasOwn(TY,d)?d:undefined)}}
       else if(k==='emp'){const t=ents.find(q=>q.nid===a&&q.team===1&&!q.dead);if(t){if(t.sh&&t.sh.hp>0){t.sh.hp=0;t.sh.wait=11}if(t.type!='titan')t.stun=2.4}}
@@ -5165,18 +5440,19 @@ function coDie(e){lootDrop(e);e.dead=.01;if(e.sh){e.sh.hp=0}const mech=e.type===
   if(e.team===1)say(`${e.n} destroyed`,2);else if(e.pid!=null)say(e.n+' is down',2);
   for(const o of Object.values(e.m.M).flat())charr(o,random()<.7);if(target===e){target=null;cycle(true)}}
 function coApply(m){
-  for(const d of m.d||[])coProxy(d);
+  for(const d of Array.isArray(m.d)?m.d:[])if(isObj(d))coProxy(d);
+  const me=rows(m.e);
   const seen=new Set;
   // something arrived while this device was still loading: ask for it again
-  if(performance.now()-co.asked>1000&&(m.e||[]).some(a=>!ents.some(e=>e.nid===a[0]))){co.asked=performance.now();coSend({k:'need'})}
-  for(const a of m.e||[]){const e=ents.find(q=>q.nid===a[0]);if(!e)continue;seen.add(e);const f=a[9];e.hide=!!(f&2);e.m.g.visible=!e.hide;if(e.sh?.m&&e.hide)e.sh.m.visible=false;
+  if(performance.now()-co.asked>1000&&me.some(a=>!ents.some(e=>e.nid===a[0]))){co.asked=performance.now();coSend({k:'need'})}
+  for(const a of me){const e=ents.find(q=>q.nid===a[0]);if(!e||!Array.isArray(a[10]))continue;a.forEach((v,i)=>{if(i&&i<10)a[i]=clamp(num(v),-NET_FAR,NET_FAR)});seen.add(e);const f=a[9];e.hide=!!(f&2);e.m.g.visible=!e.hide;if(e.sh?.m&&e.hide)e.sh.m.visible=false;
     if(e.dead)continue;
     e.to={x:a[1],y:a[2],z:a[3],h:a[4],tw:a[5],pi:a[6],v:a[7],rx:a[8],f,sight:a[13]};
     const keys=Object.keys(e.hp);keys.forEach((p,i)=>coWound(e,p,num(a[10][i])));
     if(e.sh&&a[12]){if(e.sh.k!==a[12]&&Object.hasOwn(SH,a[12]))setShield(e,a[12]);const hp=num(a[11]);if(hp<e.sh.hp){e.sh.hit=1}else if(e.sh.hp<=0&&hp>0)snd.shup(e);if(e.sh.hp>0&&hp<=0){snd.shdown(e)}e.sh.hp=hp}
     if(f&1){e.x=a[1];e.z=a[3];coDie(e)}}
   // the players
-  for(const a of m.pl||[]){const id=a[0]|0;
+  for(const a of rows(m.pl)){const id=a[0]|0;if(id<0||id>3||!Array.isArray(a[10]))continue;a.forEach((v,i)=>{if(i&&i<9)a[i]=clamp(num(v),-NET_FAR,NET_FAR)});
     if(id===co.id){coMine(a);continue}
     const e=coAvatar(a);if(!e)continue;seen.add(e);if(a[12]){if(!e.dead){for(const p of PARTS)e.hp[p]=num(a[10][PARTS.indexOf(p)])*e.mx[p];coDie(e)}continue}
     e.to={x:a[1],y:a[2],z:a[3],h:a[4],tw:a[5],pi:a[6],v:a[7],ph:a[8],air:a[9],rx:0,f:0};PARTS.forEach((p,i)=>coWound(e,p,num(a[10][i])*e.mx[p]));if(e.sh){const hp=num(a[11]);if(hp<e.sh.hp)e.sh.hit=1;e.sh.hp=hp}}
@@ -5184,15 +5460,16 @@ function coApply(m){
   if(M.md&&m.md)Object.assign(M.md.s,mdClean_(m.md));
   for(const e of ents)if(!seen.has(e)&&!e.dead)gone(e);ents=ents.filter(e=>!e.rm);if(target?.rm)target=null;
   // squads
-  if(M.md){const have=new Set((m.e||[]).map(a=>a[0]));let n=0;for(const e of ents)if(e.dead>5&&e.type==='mech'&&e.pid==null&&!have.has(e.nid)){gone(e);e.m.g.traverse(o=>o.geometry?.dispose());n++}if(n)ents=ents.filter(e=>!e.rm)}
-  const keep=new Set;for(const q of m.sq||[]){const[nid,team,k,x,z,men,own]=q;if(!Object.hasOwn(TRK,k))continue;let s=sqs.find(s=>s.nid===nid);
+  {const have=new Set(me.map(a=>a[0]));let n=0;for(const e of ents)if(e.dead>5&&e.pid==null&&!have.has(e.nid)){gone(e);n++}if(n)ents=ents.filter(e=>!e.rm)}
+  const keep=new Set;for(const q of rows(m.sq).slice(0,64)){const[nid,team,k,x,z,raw,own]=q;if(!Object.hasOwn(TRK,k)||!Array.isArray(raw))continue;const men=rows(raw).slice(0,TR.n*2);let s=sqs.find(s=>s.nid===nid);
     if(!s){const t=team?1:0;s={nid,team:t,k,x,z,y:H(x,z),r:6,h:0,n:0,post:null,ally:1,men:men.map(()=>({x,z,y:H(x,z),h:0,ox:0,oz:0,hp:TR.hp,ph:random()*6,v:0,dead:0,duck:0}))};trMesh[t]??=trBuild(t);if(k!='rifle')trPacks[k]??=trPack(k);sqs.push(s)}
     keep.add(s);s.own=own|0;s.ally=own<0?1:0;s.x=x;s.z=z;s.y=H(x,z);s.n=0;men.forEach((a,i)=>{const n=s.men[i];if(!n)return;if(a[4]){if(!n.dead){n.dead=.01;sparks(V(n.x,n.y+1.6,n.z),5,9)}}else{n.dead=0;s.n++}n.to=a})}
   for(const s of sqs)if(!keep.has(s)){s.n=0;for(const n of s.men)if(!n.dead)n.dead=.01}
-  const[obj,mark,shipAt,t,kills]=m.m||[];M.obj=words(obj,120);M.mark=mark?{x:mark[0],z:mark[1],n:words(mark[2],20),y:mark[3]}:null;M.t=num(t);M.kills=num(kills);
-  if(shipAt){if(!M.ship)M.ship=ship(shipAt[0],shipAt[2],100);M.shipY=shipAt[1]}
+  if(sqs.some(s=>!keep.has(s)&&s.men.every(n=>n.dead>8))){sqs=sqs.filter(s=>keep.has(s)||s.men.some(n=>n.dead<=8));trDraw()}
+  const[obj,mark,shipAt,t,kills]=Array.isArray(m.m)?m.m:[];M.obj=words(obj,120);M.mark=Array.isArray(mark)?{x:num(mark[0]),z:num(mark[1]),n:words(mark[2],20),y:num(mark[3])}:null;M.t=num(t);M.kills=num(kills);
+  if(Array.isArray(shipAt)){if(!M.ship)M.ship=ship(shipAt[0],shipAt[2],100);M.shipY=shipAt[1]}
   handApply(m.hs);
-  for(const v of m.ev||[])if(v[VLEN[v[0]]]!==co.id)coShow(v)}
+  for(const v of rows(m.ev).slice(0,320))if(Object.hasOwn(VLEN,v[0])&&v[VLEN[v[0]]]!==co.id)try{coShow(v)}catch(x){console.warn(x)}}
 // your own mech: the host keeps score of the damage
 function coMine(a){
   if(a[12]){if(!(P.down>0)){coDown();blast(eye(),2);snd.boom(null,1.2);rumble(1,800)}return}
@@ -5217,15 +5494,14 @@ function coFrame(dt){
 
 /* ---------- the end of a mission ---------- */
 function coEnd(ok,text){co.end={ok,text};if(!co.guest&&co.room){coSend(coSnap());co.out=[];coSend({k:'end',ok,text,aw:careerAwards(),m:[M.bounty,M.bonus,M.salv,M.kills,M.t,M.paid&&M.ace?.hp.ct>0?1:0,[0,1,2,3].map(i=>co.seats[i]?.lost||[]),vetOut()]})}}
-function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost,vet]=m.m||[];vetIn(vet);if(!M.md)for(const id of(lost?.[co.id]||[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=(bonus||[]).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(salv||[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)||Object.hasOwn(HAND,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;M.aw=okAwards(m.aw);
+function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost,vet]=Array.isArray(m.m)?m.m:[];vetIn(vet);if(!M.md)for(const id of(Array.isArray(lost?.[co.id])?lost[co.id]:[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=rows(bonus).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(Array.isArray(salv)?salv:[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)||Object.hasOwn(HAND,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;M.aw=okAwards(m.aw);
   if(state==='play')finish(!!m.ok,words(m.text,80))}
 // the same pay as a solo contract, to each player. No contract of your own is touched
 function coSettle(){
-  const[ok,text]=M.res,lines=[];if(P.down>0)for(const p of PARTS)P.hp[p]=P.mx[p]*min(.6,M.base[p]);charge(M,hpNow());const acc=M.shot?round(100*M.hit/M.shot):0;
-  if(ok){lines.push(['Contract pay',M.pay]);if(M.bounty)lines.push(['Kill bounties',round(M.bounty*(.35+M.D*.12))]);M.bonus.forEach(b=>lines.push([b[0],round(b[1]*(.6+M.D*.2))]))}else if(M.bounty)lines.push(['Kill bounties, half rate',round(M.bounty*.25)]);
-  G.cr=round(G.cr+lines.reduce((a,l)=>a+l[1],0));G.kills+=M.kills;if(ok){G.jobs++;if(!co.guest)newBoard()}
+  const[ok,text]=M.res;if(P.down>0)for(const p of PARTS)P.hp[p]=P.mx[p]*min(.6,M.base[p]);charge(M,hpNow());const acc=M.shot?round(100*M.hit/M.shot):0,lines=payLines(M,ok);
+  G.cr=round(G.cr+paid(lines));G.kills+=M.kills;if(ok){G.jobs++;if(!co.guest)newBoard()}
   const legs=co.guest?M.legs:M.paid&&M.ace?.hp.ct>0;
-  RES={ok,co:1,story:null,text:ok?`${M.kills} mechs down as a team in ${M.t/60|0}:${String(M.t%60|0).padStart(2,'0')}. Your accuracy: ${acc}%.`:text+' Repair what you can and go again.',lines,salv:ok?M.salv.slice(0,8).map(id=>({id})):[],left:min(1+(M.D>1)+(M.D>3)+(legs?1:0),M.salv.length),found:collectLoot(ok)};
+  RES={ok,co:1,story:null,text:ok?`${M.kills} mechs down as a team in ${M.t/60|0}:${String(M.t%60|0).padStart(2,'0')}. Your accuracy: ${acc}%.`:text+' Repair what you can and go again.',lines,salv:ok?M.salv.slice(0,8).map(id=>({id})):[],left:salvPicks(M,legs),found:collectLoot(ok)};
   crewRest();persist();coStop();toHangar('result')}
 
 /* ---------- the menu while playing: the battle does not stop ---------- */
@@ -5252,9 +5528,10 @@ Object.assign(ACT,{
   cohost(mode){if(coWhy())return go('coop');gm='merc';G=SV.merc;co.typed='';roomKeep(null);coOpen('/new',mode==='kids'?'kids':'merc')},
   cokey(c){if(co.typed.length<6)co.typed+=c;co.msg='';go('cojoin');if(co.typed.length===6&&mode!=='touch')sheet.querySelector('[data-a=cogo]')?.focus()},
   codel(){co.typed=co.typed.slice(0,-1);co.msg='';go('cojoin')},
-  cogo(){if(co.typed.length!==6||co.busy||coWhy())return;gm='merc';G=SV.merc;co.key=newKey();coOpen('/join/'+co.typed,'merc')},
+  cogo(){if(co.typed.length!==6||co.busy||coWhy())return;gm='merc';G=SV.merc;co.key=co.keys?.[co.typed]||newKey(); // back into a game you left: still the same player
+    coOpen('/join/'+co.typed,'merc')},
   corejoin(){const o=lastRoom();if(!o||co.busy||co.room||coWhy())return go('coop');gm='merc';G=SV.merc;co.key=o.key;co.typed=o.code;scr='coop';coOpen('/join/'+o.code,'merc')},
-  coreconnect(){coQuit('');toHangar('coop');ACT.corejoin()},
+  coreconnect(){coAgain()},
   costart:coStart,
   coreroll(){gm='merc';G=SV.merc;newBoard();persist();go('lobby')},
   coleave(){mdPick=false;roomKeep(null);coQuit('')},
@@ -5263,7 +5540,7 @@ addEventListener('keydown',e=>{if(scr!=='cojoin'||state!=='menu'||e.metaKey||e.c
   if(k.length===1&&'ABCDEFGHJKMNPQRSTUVWXYZ23456789'.includes(k)){e.preventDefault();ACT.cokey(k)}else if(e.key==='Backspace'){e.preventDefault();ACT.codel()}else if(e.key==='Enter'&&co.typed.length===6&&!sheet.contains(document.activeElement))ACT.cogo()});
 // a changed mech, or looking at the lobby again, is told to the host
 let coTold='';
-function coTell(){if(!co.room||co.id===0||co.on)return;const c=JSON.stringify(myCfg()),lobby=['lobby','lab','gear','sell','base','paint','confirm','mechs','rm','options','controls','callsign','comfort','backup'].includes(scr);
+function coTell(){if(!co.room||co.id===0||co.on)return;const c=JSON.stringify(myCfg()),lobby=CO_SCREENS.includes(scr);
   if(c!==coTold){coTold=c;coSend({k:'cfg',c:JSON.parse(c)})}coSend({k:'at',lobby})}
 {const go0=go;go=function(n,...a){const was=scr;go0(n,...a);if(n==='lobby')for(const c of sheet.querySelectorAll('canvas.pmark'))markShape(c.getContext('2d'),22,22,+c.dataset.id,16);if(co.room&&!co.on&&state==='menu'&&co.id!==0&&(was!==n||n==='lab'||n==='gear'))coTell();if(co.room&&!co.on&&co.id===0&&n==='lobby'&&co.seats[0]){const c=myCfg();if(JSON.stringify(c)!==JSON.stringify(co.seats[0].cfg)){co.seats[0].cfg=c;coSend({k:'ro',mode:co.mode,seats:roster()})}}}}
 
@@ -5284,8 +5561,8 @@ function coKidStep(dt){if(!co.on||!KD)return;const now=performance.now();
   if(co.guest)coSend({k:'kp',a:me});
   else coSend({k:'ks',pl:[[co.id,...me],...co.seats.filter(s=>s&&s.id&&s.human&&s.pose).map(s=>[s.id,...s.pose.slice(0,5).map(r3)])],pets:KD.pets.map(q=>[r1(q.x),r1(q.z),r3(q.h),r1(q.v),q.got?1:0,q.owner??0,r1(q.joy)]),done:r1(KD.done)})}
 function coKidApply(m){if(!KD)return;
-  for(const[id,...a]of m.pl||[])if(id!==co.id&&id>=0&&id<4&&co.seats[id])coPal(id).to=a.map(num);
-  (m.pets||[]).forEach((a,i)=>{const q=KD.pets[i];if(!q)return;const[x,z,h,v,got,owner,joy]=a.map(num);q.to=[x,z,h,v];q.owner=owner;q.joy=max(q.joy,joy);
+  for(const[id,...a]of rows(m.pl))if(id!==co.id&&id>=0&&id<4&&co.seats[id])coPal(id).to=a.map(num);
+  rows(m.pets).forEach((a,i)=>{const q=KD.pets[i];if(!q)return;const[x,z,h,v,got,owner,joy]=a.map(num);q.to=[x,z,h,v];q.owner=owner;q.joy=max(q.joy,joy);
     if(got&&!q.got){q.got=true;KD.line.push(q);kidCry(q.k);kidBurst(x,H(x,z)+4,z,14,['❤️','⭐','✨',KIND[q.k].e]);kidSay(KD.line.length===KD.pets.length?'all':q.k)}
     else if(!got&&q.got){q.got=false;KD.line=KD.line.filter(o=>o!==q);if(!KD.line.length&&KD.done)kidSay('again')}});
   KD.done=num(m.done)}
@@ -5592,7 +5869,7 @@ function mdContract(k){return{k:'m_'+k,b:k==='auger'?'rust':k==='fort'||k==='sie
 // on your own: the same steps as playing together, without the others
 function mdSolo(c){played('modes');gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
  const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D,loading:true};
+ clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D,loading:true};
  const run=()=>{const w=K.map();w.b=c.b;w.seed=c.s;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,i0:0,obj:'',base,mech,ord:0};
   makePlayer(...w.start,0);lock=0;zoom=false;hurt=0;const r=coRoster_(),crew=crewModes(K.mode);co.w=crew?r.wings.length:0;co.q=crew?r.squads.length:0;K.begin();K.after();if(crew)coCrewUp();state='play';$('load').hidden=true;layout();say(K.n,3);radio('Marsh',K.brief)};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -5713,7 +5990,10 @@ function teamRows(){const T=M.team??={},me=co.on?co.id:0;
   return Object.keys(T).sort((a,b)=>(a[0]<'t')-(b[0]<'t')).map(key=>{const r=T[key];
    if(key[0]=='w'){const e=r.w,n=WM[e?.wing||r.id].n;return!e||e.dead?{n,k:0,t:gone_}:{n,k:wellness(e),t:state_(e,180)}}
    const q=sqs.find(q=>q.nid===r.s),n=r.k=='rifle'?'Rifles':TRK[r.k].n;return!q||!q.n?{n,k:0,t:'Wiped out'}:{n,k:q.n/TR.n,t:state_(q,TRK[r.k].range+30)}})}
-function drawTeam(x){const rows=teamRows();if(!rows.length)return;const o=$('obj'),X=o.offsetLeft,h=textPx(16);let Y=o.offsetTop+o.offsetHeight+6;
+// the list and where it sits are worked out a few times a second: asking the page where things are every frame costs time
+let DT={M:null,at:0};
+function drawTeam(x){if(DT.M!==M||DT.w!==innerWidth||time-DT.at>.2||time<DT.at){const o=$('obj');DT={M,w:innerWidth,at:time,rows:teamRows(),X:o.offsetLeft,Y:o.offsetTop+o.offsetHeight+6}}
+  const rows=DT.rows;if(!rows.length)return;const X=DT.X,h=textPx(16);let Y=DT.Y;
   x.save();x.textAlign='left';x.textBaseline='middle';x.font=`700 ${textPx(13)}px "Saira Condensed",sans-serif`;
   const nw=max(...rows.map(r=>x.measureText(r.n).width));
   for(const r of rows){const m=Y+h/2;healthBar(x,X+13,m-2,24,4,r.k,co.on?COL[co.id]:CY);x.fillStyle=r.k>0?INK:HOT;x.fillText(r.n,X+31,m);x.fillStyle=!(r.k>0)?HOT:r.t[0]=='F'?'#ffc070':'#b7cfcd';x.fillText(r.t,X+38+nw,m);Y+=h}
@@ -5766,7 +6046,7 @@ window.slagEvent=(name,data)=>{const c=careerNow();
   careerSync();persist()};
 
 /* ---------- counting as it happens ---------- */
-{const p0=persist;persist=function(k){careerSync();p0(k)}}
+{const p0=persist;persist=function(k){careerSync();return p0(k)}}
 const careerFoe=e=>{if(e.team!==1||!M)return;if(e.K?.ace)careerAdd('aces');if(e.type==='titan')careerAdd('giants')};
 {const k0=kill;kill=function(e,how,by){const was=e.dead;if(!was&&e!==P){careerFoe(e);if(e.team===1&&M?.K?.open&&!co.on&&(e.type==='mech'||e.K?.veh))careerAdd('kills')}return k0(e,how,by)}}
 {const d0=coDie;coDie=function(e){if(!e.dead)careerFoe(e);return d0(e)}}
@@ -6145,7 +6425,7 @@ KM.m_weekly={n:'Weekly challenge',d:'',mode:'weekly',base:0,map:()=>weekArena(M.
   M.obj=`${M.week.tw.n}. Wave ${max(1,s.wave)} of ${n}${up?`, ${up} left`:''}. ${mdClock(M.t)}`}};
 function weekStart(){played('modes');const q=weekPlan(weekNo()),loan=loanerMech(q.loan),c={k:'m_weekly',b:q.b,D:2,s:q.seed,c:CLIENT[0],pay:0},K=KM.m_weekly;gm='merc';G=SV.merc;
  const w_=weekSave();w_.tries++;persist();
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D:2,loading:true};
+ clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D:2,loading:true};
  const run=()=>{M={week:q};const w=K.map();w.b=c.b;w.seed=c.s;w.el=q.tw.k==='night'?-.14:w.el;loadWorld(w);M={c,K,D:2,w,week:q,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,i0:0,obj:'',base:{...loan.hp},mech:loan,ord:0};
   co.w=co.q=0;makePlayer(...w.start,0,loan);lock=0;zoom=false;hurt=0;K.begin();K.after();state='play';$('load').hidden=true;layout();say(`${q.name}: ${q.tw.n}`,3);radio('Marsh',K.brief)};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -6590,7 +6870,7 @@ const owMsg=()=>({k:'go',mode:'world',at:[round(P.x),round(P.z)],board:SV.merc.b
 function coWorld(at){
   gm='world';G=SV.world;co.mode='merc';co.on=true;co.guest=co.id!==0;co.menu=false;co.end=null;co.sent.clear();co.out=[];mdPick=false;hubFrom=hubWant=null;
   for(const p of need())G.hp[p]=max(.3,G.hp[p]);const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
-  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu','docked');
+  clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu','docked');
   M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,loading:true};state='menu';scr='';
   const run=()=>{if(!co.on)return;if(world?.tag!=='open')buildOpen();
     M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:'',base,mech,ord:0,live:{},view:0,tod:G.w.tod};
@@ -6774,10 +7054,11 @@ const banked=()=>M?.K?.open&&!M.md;
 function bank(k,n,say_){const q=xpOf(k),was=rankOf(q.x),x=round(q.x+n*(1+.1*q.s));(G.xp??={})[k]={x,s:q.s};if(rankOf(x)>was){if(say_)toast(`${unitName(k)} reached rank ${rankOf(x)}`);return rankOf(x)}return 0}
 const tallyOf=seat=>(M.xt??={})[seat]??={got:{},fell:{}};
 function vetCredit(own,k,n){if(!M||co.guest||co.ghost||!UNITS().includes(k))return;const seat=co.on?own||0:0;
- if(banked()){if(!seat){bank(k,n,true);(M.acted??={})[k]=1}return}
+ if(banked()){if(!seat){bank(k,n,true);(M.acted??={})[k]=1}else coSend({k:'xp',u:k,n},seat);return}
  const t=tallyOf(seat);t.got[k]=(t.got[k]||0)+n}
 // going down: the run ends, and there is nothing for coming home this time
-function vetFell(own,k){if(!M||co.guest)return;const seat=co.on?own||0:0;tallyOf(seat).fell[k]=1;if(!seat){if(G.xp?.[k])G.xp[k].s=0;if(M.acted)delete M.acted[k]}}
+function vetFell(own,k){if(!M||co.guest)return;const seat=co.on?own||0:0;tallyOf(seat).fell[k]=1;if(!seat)fellHere(k);else if(banked())coSend({k:'xp',u:k,fell:1},seat)}
+function fellHere(k){if(G.xp?.[k])G.xp[k].s=0;if(M.acted)delete M.acted[k]}
 const byUnit=by=>by?.wing||by?.sq||null;
 {const k0=kill;kill=function(e,how,by){const was=e.dead,r=k0(e,how,by);if(!was&&e!==P&&e.team===1&&byUnit(by))vetCredit(by.own,byUnit(by),VET_KILL);
   if(!was&&e.wing&&e.dead)vetFell(e.own,e.wing);return r}}
@@ -6787,13 +7068,21 @@ const byUnit=by=>by?.wing||by?.sq||null;
 const vetAlive=seat=>[...wings().filter(e=>(co.on?e.own||0:0)===seat).map(e=>e.wing),...trMine().filter(q=>(co.on?q.own||0:0)===seat).map(q=>q.k)];
 // in the open world a place taken counts for everyone there
 {const tick0=KM.world.tick;KM.world.tick=function(dt){const r=tick0.call(this,dt);if(!M?.K?.open||M.md||co.guest||state!=='play')return r;
-  const n=takenNow();if(M.vetTaken!=null&&n>M.vetTaken)for(const k of vetAlive(0))vetCredit(0,k,VET_TAKE);M.vetTaken=n;return r}}
+  const n=takenNow();if(M.vetTaken!=null&&n>M.vetTaken)for(const seat of co.on?co.seats.filter(s=>s&&s.human).map(s=>s.id):[0])for(const k of vetAlive(seat))vetCredit(seat,k,VET_TAKE);M.vetTaken=n;return r}}
 // and docking is coming home, for those who did something since the last time
-{const d0=dock;dock=function(){if(state==='play'&&M?.dock&&M.acted){for(const k of vetAlive(0))if(M.acted[k]){bank(k,VET_HOME,true);G.xp[k].s=min(VET_RUN,xpOf(k).s+1)}M.acted=null;persist()}return d0()}}
+function vetHome(units){if(!M.acted)return;for(const k of units)if(M.acted[k]){bank(k,VET_HOME,true);G.xp[k].s=min(VET_RUN,xpOf(k).s+1)}M.acted=null;persist()}
+{const d0=dock;dock=function(){if(state==='play'&&M?.dock&&!co.guest){
+  if(co.on)for(const s of co.seats)if(s&&s.id&&s.human)coSend({k:'xp',home:vetAlive(s.id)},s.id);
+  vetHome(vetAlive(co.on?co.id:0))}return d0()}}
+// out in the open the host passes each guest's points on as they are earned
+{const c0=coMsg;coMsg=function(from,m){if(co.id===0||from!==0||m.k!=='xp')return c0(from,m);co.seen=performance.now();if(!co.on||!co.guest||!M||!banked())return;
+  if(Array.isArray(m.home))return vetHome(m.home.filter(k=>UNITS().includes(k)));
+  if(!UNITS().includes(m.u))return;if(m.fell)return fellHere(m.u);const n=clamp(num(m.n),0,100);if(n){bank(m.u,n,true);(M.acted??={})[m.u]=1;persist()}}}
 // the end of a fight. Coming home counts after a win, or if they got something done
 function vetSettle(){const seat=co.on?co.id:0,t=M.xt?.[seat]||{got:{},fell:{}},ok=!!M.res?.[0],alive=co.guest?t.alive||[]:vetAlive(seat),out=[];
   for(const k of new Set([...Object.keys(t.got),...Object.keys(t.fell),...alive])){if(!UNITS().includes(k))continue;
    const q=xpOf(k),fell=!!t.fell[k],home=!fell&&alive.includes(k)&&(ok||t.got[k]),pts=(+t.got[k]||0)+(home?VET_HOME:0);
+   if(fell&&G.xp?.[k])G.xp[k].s=0; // going down ends the run before this fight's points are counted, as it does for Player 1
    const up=pts?bank(k,pts):0,now=xpOf(k);(G.xp??={})[k]={x:now.x,s:fell?0:home?min(VET_RUN,q.s+1):q.s};
    if(pts||fell)out.push({k,pts:now.x-q.x,up,fell,s:G.xp[k].s})}
   M.xt=null;return out}
@@ -6809,8 +7098,8 @@ function vetIn(l){const q=Array.isArray(l)?l[co.id]:null,known=UNITS(),got={},fe
 
 /* ---------- anti-air: aircraft first, unless you pointed at something ---------- */
 const nearAir=(o,far)=>{let b=null,bd=far;for(const e of ents){if(e.type!=='heli'||e.team!==1||e.dead||e.wake)continue;const d=hypot(e.x-o.x,e.z-o.z);if(d<bd){bd=d;b=e}}return b};
-{const c0=choose;choose=function(e){return e.wing==='twitch'&&ordOf(e)!==1&&aaOf(e.own,'twitch')&&nearAir(e,300)||c0(e)}}
-{const t0=trTarget;trTarget=function(s){return!s.team&&s.k==='rocket'&&ordOf(s)!==1&&aaOf(s.own,'rocket')&&nearAir(s,220)||t0(s)}}
+{const c0=choose;choose=function(e){return e.wing==='twitch'&&ordOf(e)!==1&&aaOf(e.own,'twitch')&&nearAir(e,190)||c0(e)}}
+{const t0=trTarget;trTarget=function(s){return!s.team&&s.k==='rocket'&&ordOf(s)!==1&&aaOf(s.own,'rocket')&&nearAir(s,TRK.rocket.range-5)||t0(s)}}
 
 /* ---------- home base ---------- */
 const vetLine=k=>{const q=xpOf(k),r=rankOf(q.x);return`${r<VET_AT.length?`${VET_AT[r]-q.x} experience to rank ${r+1}.`:'The highest rank.'} ${q.s?`Not down in ${q.s===VET_RUN?`${VET_RUN} or more`:q.s} in a row: ${q.s*10}% more experience.`:'Missions in a row without going down earn more experience.'}`};
@@ -6827,12 +7116,14 @@ ACT.aa=k=>{if(!Object.hasOwn(AA_WHO,k)||G.aa?.[k]||!aaHired(k)||G.cr<AA_COST)ret
 const vetHTML=l=>l?.length?`<h3>Your team</h3><table>${l.map(q=>`<tr><td>${unitName(q.k)}${q.fell?', went down':''}</td><td>${q.pts?`+${q.pts} experience`:'No experience'}</td></tr>`).join('')}</table>${l.filter(q=>q.up).map(q=>`<p class="rankup">${unitName(q.k)} reached <b>rank ${q.up}</b></p>`).join('')}`:'';
 {const r0=SCR.result;SCR.result=()=>{const h=r0(),i=h.lastIndexOf('<div class="big">');return h.slice(0,i)+vetHTML(RES?.vet)+h.slice(i)}}
 /* ===== cockpit, HUD, camera and the main loop ===== */
+// last of all the wrappers round settle(): whatever calls it, and however often, a finished mission is paid out once
+{const s0=settle;settle=function(){const m=M;if(m?.res){if(m.settled)return;m.settled=1}return s0()}}
 let WW=1,Hh=1,dpr=1,q=1,show=null,dollR=0;const hud=$('hud'),hx=hud.getContext('2d');
 $('menuBtn').onclick=()=>pause();$('dockBtn').onclick=()=>dock();$('mapBtn').onclick=()=>openMap();$('camBtn').onclick=()=>camSwap();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function layout(){const tall=innerHeight>innerWidth*1.05,half=opt.lay=='half'||(opt.lay=='auto'&&tall);app.classList.toggle('half',half);app.classList.toggle('nopads',mode!=='touch');app.classList.toggle('padded',mode==='pad');app.dataset.state=state;app.classList.toggle('tapfire',!!opt.tap);size();dollR=mode==='touch'?$('menuBtn').offsetLeft-10:0}
 // the target's damage figure keeps clear of the touch buttons: beside them on wide screens, below them on narrow ones
-function size(){const r=view.getBoundingClientRect();WW=max(1,r.width);Hh=max(1,r.height);dpr=min(devicePixelRatio||1,Qp().dpr);ren.setPixelRatio(1);const w=round(WW*dpr*q),h=round(Hh*dpr*q);ren.setSize(w,h,false);sizePost(w,h);hud.width=WW*dpr;hud.height=Hh*dpr;cam.aspect=WW/Hh;for(const c of[$('radar'),$('doll')]){const s=c.clientWidth||96;c.width=c.height=s*dpr}$('heat').style.setProperty('--w',($('heat').clientWidth||300)+'px')}
+function size(){const r=view.getBoundingClientRect();WW=max(1,r.width);Hh=max(1,r.height);dpr=min(devicePixelRatio||1,Qp().dpr);ren.setPixelRatio(1);const w=round(WW*dpr*q),h=round(Hh*dpr*q);ren.setSize(round(WW*dpr*outQ()),round(Hh*dpr*outQ()),false);sizePost(w,h);hud.width=WW*dpr;hud.height=Hh*dpr;cam.aspect=WW/Hh;for(const c of[$('radar'),$('doll')]){const s=c.clientWidth||96;c.width=c.height=s*dpr}$('heat').style.setProperty('--w',($('heat').clientWidth||300)+'px')}
 const sizeRO=new ResizeObserver(layout);sizeRO.observe(app);sizeRO.observe(view);
 
 /* cockpit frame, built in units of the visible half-width and half-height so it hugs any screen */
@@ -6842,7 +7133,7 @@ const cock=new THREE.Group(),arms={};cam.add(cock);
  bar(d,-1,1.02,1,1.02,.12);bar(e,-.9,.95,.9,.95,.025,-1.12);bar(e,-1.1,-1.06,1.1,-1.06,.2,-1.05,.3);bar(d,-.62,-.97,.62,-.97,.07,-1.1,.2);
  for(let i=0;i<7;i++)K.add(n,'c',glow(i%3==1?0xff5030:0x50e0d0,1.8),cb(.035,.018,.02,.004),-.27+i*.09,-.955,-.99);
  K.done(false);cock.add(n)}
-function buildCockpit(){for(const s in arms)cam.remove(arms[s]);for(const s of['la','ra']){if(!P.load[s])continue;const K=kit(),n=new THREE.Group(),G_=new THREE.Group(),pa=G.paint.pat!='plain'?patMat(G.paint.p,G.paint.a,G.paint.pat):steel(G.paint.p),dk=steel(0x2a3136,{metalness:.8}),sl=steel(0x9aa3a6,{metalness:.95}),ac_=steel(G.paint.a);
+function buildCockpit(){for(const s in arms){cam.remove(arms[s]);freeOwn(arms[s])}for(const s of['la','ra']){if(!P.load[s])continue;const K=kit(),n=new THREE.Group(),G_=new THREE.Group(),pa=G.paint.pat!='plain'?patMat(G.paint.p,G.paint.a,G.paint.pat):steel(G.paint.p),dk=steel(0x2a3136,{metalness:.8}),sl=steel(0x9aa3a6,{metalness:.95}),ac_=steel(G.paint.a);
   K.add(n,'a',pa,cb(1.7,1.5,4,.35,.85),0,0,.3);K.add(n,'a',ac_,cb(1.74,.26,4.04,.05,.98),0,-.1,.3);K.add(n,'a',dk,cb(1,.4,2.4,.12),0,.72,.5);K.add(n,'a',dk,cb(1.3,1.2,.7,.2),0,0,-1.9);gun(K,n,'a',P.load[s],dk,sl,0,0,-1.8,.9);K.done(false);G_.add(n);cam.add(G_);arms[s]=G_}}
 
 /* arrows on the ground, along the path the legs will take */
