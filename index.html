@@ -1892,14 +1892,14 @@ const renderOne=k=>{const[n,d,f,dr]=RC[k];return RAW[k]=Array.from({length:n},()
 {const q=['step','laser','cannon','rocket','click','boom','clang','absorb','pop','rotary','pulse','steam','shdown','shup','arc','rail','torp','down','whizz','jet','torch','cutter'];const nx=()=>{const k=q.shift();if(!k)return;if(!RAW[k])renderOne(k);setTimeout(nx,12)};setTimeout(nx,60)}
 function bufOf(k){if(!BUF[k])BUF[k]=(RAW[k]||renderOne(k)).map(a=>{const b=ac.createBuffer(1,a.length,SR);b.copyToChannel(a,0);return b});return pick(BUF[k])}
 
-function wake(real=1){if(!ac)try{ac=new (window.AudioContext||webkitAudioContext)();const sr=ac.sampleRate;noiseB=ac.createBuffer(1,sr*2,sr);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
+function wake(){if(!ac)try{ac=new (window.AudioContext||webkitAudioContext)();const sr=ac.sampleRate;noiseB=ac.createBuffer(1,sr*2,sr);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
   const cmp=ac.createDynamicsCompressor();cmp.threshold.value=-13;cmp.ratio.value=5;cmp.attack.value=.004;cmp.release.value=.18;cmp.connect(ac.destination);sfxBus=ac.createGain();sfxBus.gain.value=opt.vs/10;sfxBus.connect(cmp);out=ac.createGain();out.gain.value=.95;out.connect(sfxBus);
   // open-canyon echo: a few distinct reflections, then a dark tail
   const ir=ac.createBuffer(2,sr*2.4,sr);for(let c=0;c<2;c++){const q=ir.getChannelData(c);let y=0;for(let i=0;i<q.length;i++){const t=i/sr;y+=((random()*2-1)-y)*lerp(.5,.06,min(1,t/1.4));q[i]=y*exp(-t*2.6)*min(1,t/.03)}for(const[t,g]of[[.09,.8],[.17,.6],[.29,.5],[.46,.32]]){const o=(t+c*.013)*sr|0;for(let i=0;i<500;i++)q[o+i]+=(random()*2-1)*g*exp(-i/140)}}const cv=ac.createConvolver();cv.buffer=ir;const wet=ac.createGain();wet.gain.value=.34;out.connect(cv);cv.connect(wet);wet.connect(sfxBus);
   mus=musBus(ac,cmp);mus.gain.value=0;const mw=ac.createGain();mw.gain.value=.4;mus.connect(mw);mw.connect(cv);
   const loop=(f,q,type)=>{const s=ac.createBufferSource();s.buffer=noiseB;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(b);b.connect(g);g.connect(sfxBus);s.start();return{b,g}};
   wind=loop(420,1.2,'bandpass');servo=loop(1400,9,'bandpass');const o=ac.createOscillator(),o2=ac.createOscillator(),lf=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=38;o2.frequency.value=57.4;lf.type='lowpass';lf.frequency.value=150;g.gain.value=0;o.connect(lf);o2.connect(lf);lf.connect(g);g.connect(sfxBus);o.start();o2.start();hum={o,o2,lf,g}
- }catch(e){ac=null}ac?.resume?.()?.catch?.(()=>{});if(real&&typeof primeVoice=='function')primeVoice()}
+ }catch(e){ac=null}ac?.resume?.()?.catch?.(()=>{})}
 const ready=()=>ac&&ac.state==='running'&&opt.snd;
 /* play a recording. at: world position, for loudness, muffling, direction and the delay of far-off sounds */
 let voices=0;
@@ -3620,6 +3620,9 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:10,date:'December 27',title:'Only our own voices',lines:[
+ 'The radio now only uses the game\'s own recorded voices. Your device\'s robot voice will not jump in any more.',
+ 'If your phone stops the sound for a moment, the radio wakes it up and carries on.']},
 {n:9,date:'December 26',title:'Merchants, your team, your controls and finding your way',lines:[
  'Each town in the open world now has a merchant who sells rare and very rare gear. Dock and pick Merchant.',
  'Every town deals in something different, and the stock changes as you play.',
@@ -4228,7 +4231,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='8987ae0ae7'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='cc8c9dd3a1'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4298,30 +4301,17 @@ SCR.remap=()=>{const st=(k,n,v)=>`<div class="step"><div><b>${n}</b></div>${btn(
 Object.assign(ACT,{pfcopy(){const c=$('code'),m=$('codeMsg');c.value=pfText();c.focus();c.select();const f=()=>m.textContent='The report is selected above. Copy it from there.';try{navigator.clipboard.writeText(c.value).then(()=>m.textContent='Copied.',f)}catch(e){f()}},pfclear(){PF=pfNew();pfCur=null;pfSave();go('perf')},cap(k){CAP=CAP==k?null:k;go('remap')},mapreset(){opt.map={...MAPD};opt.sx=1;opt.dz=.14;opt.south=false;CAP=null;useMap();saveOpt();go('remap')},tune(k,d){if(k=='sx')opt.sx=clamp(opt.sx+ +d*.1,.4,2.4);else opt.dz=clamp(opt.dz+ +d*.02,.04,.34);saveOpt();go('remap')},qual(){const k=Object.keys(QP);opt.q=k[(k.indexOf(opt.q)+1)%k.length];if(opt.q=='auto'){tier=tierBase;tierSave()}saveOpt();applyQ();go('options')},photo(){photoOn()},cdist(){const k=['close','medium','far'];opt.cdist=k[(k.indexOf(opt.cdist)+1)%3];saveOpt();go('options')}});
 function capture(b){for(let i=0;i<16;i++)if(i!=9&&P0(i,b)){const m=opt.map,o=Object.keys(m).find(k=>m[k]==i&&k!=CAP);if(o)m[o]=m[CAP];m[CAP]=i;CAP=null;useMap();saveOpt();snd.cash();go('remap');return true}return false}
 
-/* ---------- voices: Claude's in the Claude app, the device's own when offline ---------- */
-let ttsC=null,vBusy=0,primed=false;
-(async()=>{try{ttsC=await window.claude?.use?.('tts')||null}catch(e){}})();
-const VC={marsh:['buttery',1.05,.95,0],vet:['rounded',.95,.7,1],young:['airy',1.12,1.2,2],cold:['glassy',.95,.8,3]};
-const vKey=w=>/Ansel/.test(w)?'vet':/Marsh|Ilsa|Tamsin/.test(w)?'marsh':/Sable|Wren|Hauler|Amara/.test(w)?'young':/Gravedigger|Widow|Copper|Jack|Ruin|Cass|Halloran/.test(w)?'cold':'vet';
-function voice(who,text){if(!opt.voice||!opt.snd||!opt.vv)return;const[v,rate,pitch,n]=VC[vKey(who)];vBusy=time+min(14,1.2+text.length*.075);const done=()=>{vBusy=min(vBusy,time+.35)};
- if(clipSay(who,text))return;
- if(ttsC){ttsC.speak(text,{voice:v,rate,language:'en'}).then(done,()=>done());return}
- try{const s=window.speechSynthesis;if(!s)return done();const u=new SpeechSynthesisUtterance(text),l=s.getVoices().filter(x=>/^en/i.test(x.lang)&&!/(bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bahh|albert|bad news|good news|fred|junior|ralph|kathy)/i.test(x.name)),loc=l.filter(x=>x.localService),p=(loc.length?loc:l).sort((a,b)=>/premium|enhanced/i.test(b.name)-/premium|enhanced/i.test(a.name)||a.name.localeCompare(b.name));if(p.length)u.voice=p[n%p.length];u.rate=rate;u.volume=opt.vv/10;u.pitch=pitch;u.volume=.95;u.onstart=()=>{primed=true};u.onend=u.onerror=done;s.speak(u);needTap(u)}catch(e){done()}}
-/* a phone keeps speech locked until it is spoken to from inside a real tap. Only a voice that actually starts counts as unlocked, so every tap tries again until one does */
-function primeVoice(){if(primed||!opt.voice||ttsC)return;try{const y=window.speechSynthesis;if(!y||y.speaking||y.pending)return;const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.onstart=u.onend=()=>{primed=true};y.speak(u)}catch(e){}}
-// the moments a browser counts as a tap. A controller button is not one of them
-for(const n of['touchend','pointerup','click','keydown'])addEventListener(n,e=>{if(e.isTrusted)primeVoice()},true);
-let tapTold=false;
-function needTap(u){if(primed||tapTold)return;let began=false;u.addEventListener?.('start',()=>began=true);setTimeout(()=>{if(!began&&!primed&&!tapTold&&state==='play'){tapTold=true;toast('Tap the screen once to hear the radio')}},2500)}
+/* ---------- voices: only the game's own recordings ----------
+   The device's voice and Claude's are never used: a line that cannot play is shown as text and stays quiet. */
+let vBusy=0;
+function voice(who,text){if(!opt.voice||!opt.snd||!opt.vv)return;vBusy=time+min(14,1.2+text.length*.075);clipSay(who,text)}
 /* Options: speak one line right now and say what happened */
-function voiceTest(){const line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();if(!opt.vv||!opt.snd)return say_(opt.snd?'The voice volume is off.':'Sound is off in Options.');say_('Trying the radio');
- if(ac&&CLIPS[CV.Marsh+'|'+sentences(line)[0]]){hush();Promise.resolve(ac.resume()).then(()=>say_(clipSay('Marsh',line)?'The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.':'Sound is still locked. Tap this button with your finger, not the controller.'));return}
- if(ttsC){ttsC.speak(line,{voice:VC.marsh[0],rate:VC.marsh[1],language:'en'}).then(()=>say_('The radio works.'),()=>say_('The voice could not play here.'));return}
- const y=window.speechSynthesis;if(!y)return say_('This browser has no voice to speak with.');
- let began=false;try{y.cancel();const u=new SpeechSynthesisUtterance(line);u.rate=VC.marsh[1];u.volume=opt.vv/10;u.onstart=()=>{began=true;primed=true;say_('The radio is speaking. If you hear nothing, turn up the volume and check the silent switch.')};u.onerror=()=>say_('The voice did not start. Tap this button with your finger, not the controller.');y.speak(u)}catch(e){return say_('The voice could not play here.')}
- setTimeout(()=>{if(!began)say_('The voice did not start. Tap this button with your finger, not the controller.')},3000)}
+function voiceTest(){const line='Radio check. If you can hear me, we are good.',say_=t=>{const m=$('voiceMsg');if(m)m.textContent=t};wake();if(!opt.vv||!opt.snd)return say_(opt.snd?'The voice volume is off.':'Sound is off in Options.');
+ const locked=()=>say_('Sound is still locked. Tap this button with your finger, not the controller.');if(!ac)return locked();say_('Trying the radio');
+ // a locked phone may never answer resume()
+ const late=setTimeout(locked,3000);Promise.resolve(ac.resume()).then(()=>{if(ac.state!=='running')return;clearTimeout(late);hush();clipSay('Marsh',line);say_('The radio is playing a recorded voice. If you hear nothing, turn up the volume and check the silent switch.')},()=>{})}
 ACT.voicetest=voiceTest;
-/* recorded voices (src/8c_voices.js, made by tools/voices.py): one small mp3 per speaker and sentence. A line with any sentence missing is left to the spoken voice */
+/* recorded voices (src/8c_voices.js, made by tools/voices.py): one small mp3 per speaker and sentence. A line with any sentence missing is not spoken */
 const CV={Marsh:'af_heart',Sergeant:'am_echo','Ansel Roe':'bm_george',Gravedigger:'am_onyx',Hauler:'am_puck','Hauler One':'am_puck',Dropship:'af_kore',Wren:'af_sky','Ilsa Venn':'bf_emma','Tamsin Oake':'af_bella','Idris Kole':'am_michael','Cato Rusk':'bm_lewis','Coast battery':'am_eric',
  Pike:'am_adam',Sable:'af_nova',Twitch:'am_liam','Doc Amara':'bf_isabella',Halloran:'bm_daniel','Red Widow':'bf_alice','Old Copper':'am_santa','Lantern Jack':'bm_fable','Saint Ruin':'am_fenrir',Chief:'af_river'};
 let clipSrc=[],clipN=0;const clipBuf={};
@@ -4331,10 +4321,11 @@ function clipStop(){clipN++;for(const s of clipSrc)try{s.stop()}catch(e){}clipSr
 function clipLoad(k){const had=clipBuf[k];if(had){delete clipBuf[k];return clipBuf[k]=had}
  for(const o of Object.keys(clipBuf).slice(0,-11))delete clipBuf[o]; // decoded sound is big: keep only the last dozen sentences
  return clipBuf[k]=new Promise((ok,no)=>{const b=atob(CLIPS[k]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);ac.decodeAudioData(a.buffer,ok,no)})}
-function clipSay(who,text){const v=CV[who],keys=sentences(text).map(s=>v+'|'+s);if(!v||!ac||ac.state!=='running'||keys.some(k=>!CLIPS[k])){if(v&&keys.some(k=>!CLIPS[k]))(window.__miss??=[]).push(who+': '+text);return false}
- clipStop();const n=clipN;vBusy=time+min(14,1.2+text.length*.075);
- Promise.all(keys.map(clipLoad)).then(bufs=>{if(n!==clipN)return;let t=ac.currentTime+.05;const g=ac.createGain();g.gain.value=opt.vv/10;g.connect(ac.destination);for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(t);clipSrc.push(s);t+=b.duration+.1}vBusy=time+(t-ac.currentTime)+.2},()=>{vBusy=0});return true}
-const hush=()=>{vBusy=0;clipStop();try{ttsC?.stop?.();window.speechSynthesis?.cancel()}catch(e){}};
+// A phone can stop the sound for a moment (a call, another app, an alert). Wake it and say the line late, but not stale.
+function clipSay(who,text){const v=CV[who],keys=sentences(text).map(s=>v+'|'+s);if(!v||keys.some(k=>!CLIPS[k])){(window.__miss??=[]).push(who+': '+text);return false}
+ if(!ac)return false;clipStop();const n=clipN,asked=performance.now();vBusy=time+min(14,1.2+text.length*.075);
+ Promise.resolve(ac.state==='running'||ac.resume()).then(()=>Promise.all(keys.map(clipLoad))).then(bufs=>{if(n!==clipN)return;if(ac.state!=='running'||performance.now()-asked>4000){vBusy=0;return}let t=ac.currentTime+.05;const g=ac.createGain();g.gain.value=opt.vv/10;g.connect(ac.destination);for(const b of bufs){const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(t);clipSrc.push(s);t+=b.duration+.1}vBusy=time+(t-ac.currentTime)+.2},()=>{for(const k of keys)delete clipBuf[k];vBusy=0});return true}
+const hush=()=>{vBusy=0;clipStop()};
 
 /* ---------- photo mode ---------- */
 let PH=null;const LOOKS=[['Natural',1,1,1,1.12],['Warm',1.12,1,.82,1.2],['Cold',.86,.98,1.16,1.05],['Vivid',1.04,1.02,1.02,1.5],['Noir',1.05,1.05,1.05,0]];
@@ -4760,7 +4751,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='a579e3d3'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='bfda427d'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
