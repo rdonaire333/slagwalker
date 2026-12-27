@@ -194,6 +194,7 @@ table{border-collapse:collapse;width:100%}td{padding:4px 0}td:last-child{text-al
 .menu.orbit.half #panel.gear{grid-template:"head" auto "stats" auto "stage" minmax(0,1fr) "draw" minmax(0,1.25fr) / minmax(0,1fr)}
 .labhead{grid-area:head;text-shadow:0 1px 4px #0c1f23}.labhead h2{font-size:28px}
 #panel .labstats{grid-area:stats;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:44px;padding:5px 10px;background:#0c1f23d9;justify-self:center;width:100%;max-width:620px}
+ #panel .wgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px}.wgrow small{display:block;font-size:13px;font-weight:500}#panel .rating em{font-style:normal;font-weight:700;font-size:18px}.scores{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center;line-height:1.15}.scores span{padding:4px 6px;border:2px solid var(--line);border-radius:12px;font-size:14px;color:var(--dim)}.scores b{display:block;font-size:24px;color:var(--ink)}.scores i,.job em i{font-style:normal;font-size:15px}.scores i.up,.job em i.up{color:#8ef0a0}.scores i.dn,.job em i.dn{color:#ffb79f}.scores small{grid-column:1/-1;font-size:13px;color:var(--dim)}
  #panel .rating{display:flex;align-items:baseline;gap:6px;min-height:44px;padding:4px 14px;border-radius:22px;border:2px solid var(--cy);background:#0c1f23d9;text-shadow:none;white-space:nowrap}.rating span{font-size:14px;color:var(--dim)}.rating b{font-size:24px}.rating i{font-style:normal;font-weight:700;font-size:15px}
 .labinfo table+table{margin-top:8px;border-top:1px solid var(--line)}
 .st{display:grid;gap:2px;line-height:1.1;font-size:14px}.st>span:first-child{color:var(--dim)}.st b{font-size:16px;white-space:nowrap}.st .bar{display:block}.st .bar i{display:block;height:100%}.st.over b{color:#ffb79f}.st.over .bar i{background:#ff6a4a}
@@ -2221,8 +2222,8 @@ const WM={pike:{n:'Pike',k:'line',w:['laser','cannon'],p:0x7a8f5a,a:0x2b2b2b,cos
  hal:{n:'Halloran',k:'ace',w:['arc','rail'],p:0x35506a,a:0xe0c060,cost:0,quest:1,d:'The pilot you spared. Shoots like it.',h:['I owe you one.','Clean hit.','They have got my number.','Even now, I suppose.']}};
 const ORD=[['free','Fight freely'],['attack','Attack my target'],['follow','Stay close'],['hold','Hold here']];
 const wingSlots=()=>1+(G.base?.crew||0),wings=()=>ents.filter(e=>e.wing&&!e.dead);
-function spawnWing(id,i,L=P){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'};for(const q of w.w)load[W[q].sl]=q;const m=buildMech(mdTint({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0},0));m.g.scale.setScalar(K.sc);const k=w.k=='scout'?.75:1.05,hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
- return add({type:'mech',team:0,wing:id,slot:i,K,n:w.n,m,x,z,y:H(x,z),h:L.h,v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:w.w.map(q=>({id:q,p:W[q].sl,cd:rnd(1,2),n:0})),side:i%2?1:-1,sT:6,ah:8.6*K.sc,r:5*K.sc})}
+function spawnWing(id,i,L=P,kit=gearOf(id)){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'},guns=wingMounts(id).map(s=>kit[s]&&wingFits(kit[s],s)?kit[s]:stockGun(id,s)).filter(Boolean),plate=kit.arm&&wingFits(kit.arm,'arm')?PART[kit.arm]:null;for(const q of guns)load[W[q].sl]=q;const m=buildMech(mdTint({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0},0));m.g.scale.setScalar(K.sc);const k=(w.k=='scout'?.75:1.05)*(plate?(1+plate.size*.13)*(1+(plate.aff.s||0)/100):1),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
+ return add({type:'mech',team:0,wing:id,slot:i,K,n:w.n,m,x,z,y:H(x,z),h:L.h,v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:guns.map(q=>({id:q,p:W[q].sl,cd:rnd(1,2),n:0})),side:i%2?1:-1,sT:6,ah:8.6*K.sc,r:5*K.sc})}
 const open2=(x,z)=>at_(x,z).some(b=>abs(b.x-x)<b.w+7&&abs(b.z-z)<b.d+7)?[P.x+rnd(-14,14),P.z+16]:[x,z];
 function callWings(){M.ord=0;M.team=null;(G.wing||[]).filter(i=>WM[i]&&!G.down?.[i]).slice(0,wingSlots()).forEach((id,i)=>{spawnWing(id,i);if(i==0)radio(WM[id].n,WM[id].h[0])})}
 function order(){if(!coHasCrew())return say('No one to give orders to');M.ord=((M.ord||0)+1)%4;const mine=wings().filter(e=>!e.own),sq=trMine().filter(q=>!q.own);
@@ -2669,7 +2670,7 @@ function lootDrop(e,how){if(!M||e.team!==1||e.type==='prop')return;
  for(let i=0;i<(titan?3:1);i++){const a=random()*7,d=(e.r||5)+2+i*4,[x,z]=[e.x+sin(a)*d,e.z+cos(a)*d],tier=rollTier(luckNow()*(ace||titan?2:1),ace||titan?1:0);addBeam(rollItem(tier),x,z,M.K.open?200:Infinity);if(tier>1)snd.found()}}
 /* ---------- keeping it ---------- */
 const foundList=()=>G.inv.filter(i=>item(i)?.it);
-const fitted=i=>[G,...(G.bay||[])].some(m=>Object.values(m.load||{}).includes(i)||Object.values(m.pt||{}).includes(i)||Object.values(m.hand||{}).includes(i));
+const fitted=i=>wingHas(i)||[G,...(G.bay||[])].some(m=>Object.values(m.load||{}).includes(i)||Object.values(m.pt||{}).includes(i)||Object.values(m.hand||{}).includes(i));
 // puts one find in the garage. Returns the money paid instead, if it was not worth a place
 function gain(id){const q=item(id);if(!q)return 0;
  if(G.inv.includes(id)){const c=q.perk||!q.it?round(q.cost*.15):q.cost;G.cr+=c;return c}
@@ -3207,17 +3208,17 @@ function fxGuard(p,quiet){const l=[],gun=(x,z)=>{const t=turret(x,z,0);t.of='al'
 function fxStand(id){if(!sqs.some(s=>s.post?.id===id))return;sqs=sqs.filter(s=>s.post?.id!==id);trDraw()}
 
 /* ===== saves, money, loadout and every menu screen ===== */
-const fresh=()=>({at:0,look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
+const fresh=()=>({at:0,look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],wg:{},down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
 // saves from before shields existed: hand over a flak screen, fitted only if there is room
 const PD={story:['#c9bfa8','#d0502a'],merc:['#2f6a70','#e0a030'],world:['#b8492c','#f2efe6']};
-function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
+function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];if(!s.wg||typeof s.wg!=='object'||Array.isArray(s.wg))s.wg={};for(const q of Object.values(s.wg))for(const i of Object.values(q||{}))if(typeof i==='string')item(i);s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
 function tons(s){return SL.reduce((a,k)=>a+(s.load[k]?W[s.load[k]].t:0),0)+(SH[s.load.sh]?.t||0)+sysTons(s)+handTons(s)}
 /* ---------- one garage for every mode ---------- */
 // Money, mechs, weapons, upgrades and wingmen are shared. Missions, story, contracts and the world map stay with their mode.
 // Each mode's save still carries a full copy, so codes, sync and cloud saves keep their shape. gt says which copy is newest.
 const BF=['ch','load','hand','arm','sink','bin','jet','pt','hp','paint','nm','look'];
-const UP={bay:{n:'Extra mech bay',c:[90,180],d:'Park another mech, ready to swap in.'},shop:{n:'Workshop',c:[100,200,320],d:'Repairs cost 12% less per level.'},crew:{n:'Bunks and briefing room',c:[120,240],d:'One more wingman can fly with you.'},scan:{n:'Range radar',c:[130],d:'More warning before raids, and nearby salvage shows on the map.'},ref:{n:'Refinery',c:[160,280],d:'Outposts earn 50% more per level.'}};
-const GK=['cr','own','inv','base','bay','worn','hired','wing','down','sqh','sqp','sets','refund','career','skill',...BF,'gt','gv'];
+const UP={bay:{n:'Extra mech bay',c:[90,180,270,360],d:'Park another mech, ready to swap in.'},shop:{n:'Workshop',c:[100,200,320],d:'Repairs cost 12% less per level.'},crew:{n:'Bunks and briefing room',c:[120,240],d:'One more wingman can fly with you.'},scan:{n:'Range radar',c:[130],d:'More warning before raids, and nearby salvage shows on the map.'},ref:{n:'Refinery',c:[160,280],d:'Outposts earn 50% more per level.'}};
+const GK=['cr','own','inv','base','bay','worn','hired','wing','wg','down','sqh','sqp','sets','refund','career','skill',...BF,'gt','gv'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const freshGarage=()=>{const f={...fresh(),refund:0,gt:0,gv:1};return Object.fromEntries(GK.map(k=>[k,f[k]]))};
 const GAR=freshGarage();
@@ -3320,10 +3321,10 @@ function go(n,...a){if(n!==scr)DROP=0;
 let shown='';
 function display(){if(state!=='menu'){if(P.m){const s=labTrial()||G,v=P.m.g;scene.remove(v);P.m=buildMech(liv(s));P.m.g.scale.setScalar(CH[s.ch].sc);P.m.g.position.copy(v.position);P.m.g.rotation.copy(v.rotation);scene.add(P.m.g);P.gone={};soot(P)}return}const s=labTrial()||G,k=JSON.stringify([s.ch,s.load,s.hand,s.pt,gm,s.paint,s.bay,s.look]);if(k===shown&&show)return;showParked();shown=k;if(show)scene.remove(show.g);show=buildMech(liv(s));show.g.scale.setScalar(CH[s.ch].sc);scene.add(show.g);pose(show,.9,.6);show.g.position.set(0,H(0,0),0);show.g.rotation.y=PI*.92;show.T.rotation.y=.2}
 function toHangar(n='hangar',...a){if(gm=='world'){gm='story';G=SV.story}clearWorld();M=null;state='menu';if(world?.tag!=='hangar'){buildHangar();world.tag='hangar'}shown='';app.classList.add('menu');display();go(n,...a);layout()}
-function clearWorld(){hush();for(const m of parked)scene.remove(m.g);parked=[];for(const e of ents){scene.remove(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)};for(const s of shots)scene.remove(s.o);if(P.m){scene.remove(P.m.g);P.m=null}if(P.sh?.m)scene.remove(P.sh.m);tq=[];$('toast').textContent='';app.classList.remove('docked');for(const d of debris)scene.remove(d.o);clearScrap();ents=[];shots=[];debris=[];trClear();target=null;PS.l.length=PA.l.length=0;$('radio').textContent='';rq=[]}
+function clearWorld(){hush();dropParked();for(const e of ents){scene.remove(e.m.g);if(e.sh?.m)scene.remove(e.sh.m)};for(const s of shots)scene.remove(s.o);if(P.m){scene.remove(P.m.g);P.m=null}if(P.sh?.m)scene.remove(P.sh.m);tq=[];$('toast').textContent='';app.classList.remove('docked');for(const d of debris)scene.remove(d.o);clearScrap();ents=[];shots=[];debris=[];trClear();target=null;PS.l.length=PA.l.length=0;$('radio').textContent='';rq=[]}
 function deploy(){if(tons(G)>CH[G.ch].cap)return go('lab');const st=gm=='story',c=st?STORY[M0.i]:G.board[M0.i],K=KM[c.k],D=st?M0.D:c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
  const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu');
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu');
  const run=()=>{const w=K.map();w.b=c.b;w.site=siteFor(c);w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:M0.pay,i0:M0.i,boss:c.boss,obj:'',base,mech};
   makePlayer(w.start[0],w.start[1],0);
   lock=0;zoom=false;hurt=0;M.t=0;K.begin();callWings();introStart();trBegin();state='play';$('load').hidden=true;layout();say(st?c.t:K.n,3);radio('Marsh',{sweep:'Boots down. Follow the marker.',convoy:'Stay ahead of the lead hauler.',breach:'Turrets first, then the reactors.',hold:'Here they come. Do not let them near it.',hot:'Your heat will never drop to zero out here. Watch it.',hunt:'Somewhere in that town. Careful.',titan:'You cannot miss it. Do not stand under it.'}[c.k])};
@@ -3434,7 +3435,8 @@ function orbHits(x,y,obj){const v=view.getBoundingClientRect();_orbRay.setFromCa
 addEventListener('keydown',e=>{if(!orbNow()||/INPUT|TEXTAREA/.test(e.target.tagName)||e.metaKey||e.ctrlKey)return;const k=e.code;
  if(k==='KeyQ')orbSpin(-.3,0);else if(k==='KeyE')orbSpin(.3,0);else if(k==='Equal'||k==='NumpadAdd')orbSpin(0,0,1.2);else if(k==='Minus'||k==='NumpadSubtract')orbSpin(0,0,1/1.2);else if(k==='Digit0')orbReset()});
 /* ===== home base: parked mechs, upgrades, wingmen and the paint shop ===== */
-const baysMax=()=>1+(G.base.bay||0),snapM=()=>JSON.parse(JSON.stringify(Object.fromEntries(BF.map(k=>[k,G[k]]))));
+// bays hold every mech, the one in use too. A garage can hold more (saves joined, or parked before this rule): all are kept
+const baysMax=()=>1+(G.base.bay||0),bayFree=()=>1+G.bay.length<baysMax(),snapM=()=>JSON.parse(JSON.stringify(Object.fromEntries(BF.map(k=>[k,G[k]]))));
 const mName=m=>m.nm||CH[m.ch].n;
 Object.assign(SCR,{
  paint(){const p=G.paint,sw=(k)=>`<div class="sw">${PAL.map(c=>`<button data-a="pc:${k}:${c}" aria-label="Color ${c}" class="${p[k]==c?'sel':''}" style="background:${c}"></button>`).join('')}</div>`,seg=(k,o)=>`<div class="chips">${Object.entries(o).map(([i,n])=>btn(`pc:${k}:${i}`,n,p[k]==i?'hot':'')).join('')}</div>`;return`<header><h2>Paint shop</h2></header><h3>Main color</h3>${sw('p')}<h3>Second color</h3>${sw('a')}<h3>Pattern</h3>${seg('pat',PATS)}<h3>Emblem</h3>${seg('em',EMB)}<div class="flds"><label>Number<input id="mnum" maxlength="3" inputmode="text" autocomplete="off" value="${esc(p.num||'')}"></label><label>Name your mech<input id="mname" maxlength="16" autocomplete="off" value="${esc(G.nm||'')}"></label></div><div class="row2 stick">${btn('leave:paint','Done','hot')}</div>`},
@@ -3446,7 +3448,7 @@ SCR.wpause_=()=>SCR.pause();
 function people(p){const l=Object.entries(QU).filter(([k,q])=>q.town==p.id).map(([k,q])=>{const s=qOf(k);if(!s)return`<button data-a="scr:offer:${k}" class="job talk"><b>${q.t}</b><span>${q.who}</span><em>Talk</em></button>`;if(!s.done&&qStep(k).home&&qStep(k).k=='ask')return`<button data-a="scr:talk:${k}" class="job talk"><b>${q.t}</b><span>${qStep(k).who} is waiting</span><em>Decide</em></button>`;return''}).join('');return l?`<h3>People to see</h3><div class="list">${l}</div>`:''}
 Object.assign(ACT,{none(){},base(){go('base')},
  swap(i){const a=snapM(),b=G.bay[+i];G.bay[+i]=a;Object.assign(G,JSON.parse(JSON.stringify(b)));shown='';snd.cash();persist();go('base','bays')},
- build(c){if(G.bay.length>=baysMax())return;G.bay.push(snapM());const w={laser:'laser',ra:'cannon',rt:'seeker'};G.ch=c;G.load={la:'laser',ra:w.ra,rt:w.rt,sh:null};G.arm=1;G.sink=2;G.bin=0;G.jet=0;G.pt={};G.look={};G.nm='';G.hp=G.worn[c]||Object.fromEntries(PARTS.map(p=>[p,1]));delete G.worn[c];while(tons(G)>CH[c].cap&&G.sink)G.sink--;while(tons(G)>CH[c].cap&&G.arm)G.arm--;shown='';snd.cash();persist();go('base','bays')},
+ build(c){if(!bayFree())return;G.bay.push(snapM());const w={laser:'laser',ra:'cannon',rt:'seeker'};G.ch=c;G.load={la:'laser',ra:w.ra,rt:w.rt,sh:null};G.arm=1;G.sink=2;G.bin=0;G.jet=0;G.pt={};G.look={};G.nm='';G.hp=G.worn[c]||Object.fromEntries(PARTS.map(p=>[p,1]));delete G.worn[c];while(tons(G)>CH[c].cap&&G.sink)G.sink--;while(tons(G)>CH[c].cap&&G.arm)G.arm--;shown='';snd.cash();persist();go('base','bays')},
  up(k){const l=G.base[k]||0,c=UP[k].c[l];if(!(G.cr>=c))return snd.beep(200);G.cr-=c;G.base[k]=l+1;snd.cash();persist();go('base',...scrA)},
  sqhire(k){const q=TRH[k];if(G.sqh.includes(k)||G.cr<q.cost)return snd.beep(200);G.cr-=q.cost;G.sqh.push(k);G.sqp=k;snd.cash();persist();go('base',...scrA)},
  sqpick(k){G.sqp=G.sqp==k?'':k;persist();go('base',...scrA)},
@@ -3463,7 +3465,9 @@ function hangarShell(){const K=kit(1/16,2),n=new THREE.Group(),d=steel(0x39474c)
  for(const s of[-1,1])for(const x of[14,34]){A(o,cb(1,22,1,.2),s*x,11,-27);A(o,cb(1,1,9,.2),s*x,14,-23);A(d,cb(9,.8,4,.15),s*(x+(x<20?5:0)),12.4,-26)}for(let i=0;i<9;i++)A(i%3?d:o,cb(3+i%3,2+i%2*2,3,.3),-38+i*9.4+(i%2)*2,1.2+i%2,-30);
  K.done();for(const k in K.M)for(const m of K.M[k])n.add(m);return n}
 let parked=[];
-function showParked(){for(const m of parked)scene.remove(m.g);parked=[];if(state!=='menu')return;(G.bay||[]).slice(0,3).forEach((b,i)=>{const m=buildMech({...b.paint,load:b.load,bd:b.ch,eye:0x50ffe0,look:b.look?.[b.ch]});m.g.scale.setScalar(CH[b.ch].sc);pose(m,.9,.1);m.g.position.set([-22,22,-38][i],H(0,0),-16);m.g.rotation.y=PI+[-.2,.2,-.3][i];scene.add(m.g);parked.push(m)})}
+function dropParked(){for(const m of parked){scene.remove(m.g);unbake(m.g)}parked=[]}
+// the mechs behind yours in the menus, welded like the ones in the hangar so that four of them stay cheap to draw
+function showParked(){dropParked();if(state!=='menu')return;(G.bay||[]).slice(0,BAYX.length-1).forEach((b,i)=>{const g=parkedMech({...b.paint,load:b.load,bd:b.ch,eye:0x50ffe0,look:b.look?.[b.ch]},CH[b.ch].sc);g.position.set([-22,22,-38,38][i],H(0,0),-16);g.rotation.y=PI+[-.2,.2,-.3,.3][i];scene.add(g);parked.push({g})})}
 
 /* ---------- removing mechs ----------
    A parked mech is only a way of fitting out a chassis you own: removing it costs nothing and gives nothing.
@@ -3536,7 +3540,7 @@ function unit(o){
  else if(o.type==='turret')e=turret(o.x,o.z,o.team);
  else if(FO[o.type]?.veh)e=spawnVeh(o.type,o.x,o.z);
  return e}
-function putUnit(e,o){const{sh,dome,w,...rest}=o;Object.assign(e,later(rest,['steady','gT','stagT'],time));e.w=w.map(x=>({...x}));e.tg=null;e.cT=0;
+function putUnit(e,o){const{sh,dome,w,...rest}=o;Object.assign(e,later(rest,['steady','gT','stagT'],time));e.w=w.map(x=>(item(x.id),{...x}));e.tg=null;e.cT=0;
  if(e.sh?.m)scene.remove(e.sh.m);e.sh=undefined;if(sh){giveShield(e,sh.k,sh.mx);Object.assign(e.sh,sh)}
  if(e.dome){e.m.g.remove(e.dome.m);e.dome=undefined}if(dome)giveDome(e,dome);
  if(e.wanted)wanted(e);if(e.dead)e.fell=1;looks(e);place(e);
@@ -3570,7 +3574,7 @@ function putMission(d,c){
  if(d.ch_){chM=M;CH_=later(d.ch_,['next','hot'],time);CH_.seen=new WeakSet(ents.filter(e=>e.dead))}}
 function resumeSaved(){const mid=G.mid;if(!mid||state!=='menu')return;let d,c;
  try{d=JSON.parse(mid.s);c=gm=='story'?STORY[d.m.i0]:d.c;if(mid.v!==MID_V||!KM[c.k])throw 0}catch(e){return go('hangar','bad')}
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Back to ${BIO[c.b].n}`;app.classList.remove('menu');
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Back to ${BIO[c.b].n}`;app.classList.remove('menu');
  const run=()=>{try{putMission(d,c)}catch(e){console.warn(e);$('load').hidden=true;return toHangar('hangar','bad')}
   state='pause';$('load').hidden=true;PTT='Saved mission';for(const k in held)held[k]=0;app.classList.add('menu');go('pause');layout()};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -3620,6 +3624,12 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:11,date:'December 27',title:'Bigger garage, better wingmen',lines:[
+ 'Two more mech bays to buy, five in all, so you can keep one of every kind of mech. Home base, then Mech bays.',
+ 'A bay holds one mech, and the one you are using counts. Mechs you already have are all kept.',
+ 'Give each wingman two guns and a plate of armor from your spare gear. Open Home base, then Pilots’ corner.',
+ 'Equip best for everyone hands out your spare gear in one press. It never takes anything off your mechs.',
+ 'A new team score sits next to your mech score, so you can see how strong your whole side is.']},
 {n:10,date:'December 27',title:'Only our own voices',lines:[
  'The radio now only uses the game\'s own recorded voices. Your device\'s robot voice will not jump in any more.',
  'If your phone stops the sound for a moment, the radio wakes it up and carries on.']},
@@ -3698,7 +3708,7 @@ const fittedIn=k=>gearSlot(k)?G.pt[k]:isArm(k)&&G.hand?.[k]||G.load[k];
 const fitsSlot=(i,k)=>gearSlot(k)?isPart(i,k):k==='sh'?isSH(i):isArm(k)&&isHW(i)||isW(i)&&W[i].sl===k;
 // puts a thing in a slot of a mech: a hand arm has no gun, and a gun leaves no hand gear
 function slotIn(s,k,i){if(gearSlot(k)){s.pt[k]=i;return fitParts(s)}if(isArm(k)){const h={...s.hand};delete h[k];if(i&&isHW(i)){h[k]=i;s.load[k]=null;s.hand=h;return s}s.hand=h}s.load[k]=i;return s}
-const ownedFor=k=>[...new Set(G.inv)].filter(i=>fitsSlot(i,k)&&!(isX(k)&&G.pt[k==='x1'?'x2':'x1']===i)&&!(isArm(k)&&G.hand?.[otherArm(k)]===i)).sort((a,b)=>tierOf(b)-tierOf(a));
+const ownedFor=k=>[...new Set(G.inv)].filter(i=>fitsSlot(i,k)&&!wingHas(i)&&!(isX(k)&&G.pt[k==='x1'?'x2':'x1']===i)&&!(isArm(k)&&G.hand?.[otherArm(k)]===i)).sort((a,b)=>tierOf(b)-tierOf(a));
 // found items only: what turns up in a slot besides the plain ones sold here
 const foundFor=k=>ownedFor(k).filter(i=>gearSlot(k)||item(i).it||item(i).perk);
 const sellFor=i=>item(i).perk?20:item(i).cost;
@@ -3721,7 +3731,7 @@ function statStrip(){const a=labStats(mechCopy()),t=labTrial(),b=t?labStats(t):a
 function statDetail(){const s=labTrial()||mechCopy(),q=labStats(s),over=q.heat>q.cool;
  const row=(n,v)=>`<tr><td>${n}</td><td>${v}</td></tr>`;
  const r=rateMech(s);
- return`<div class="labinfo nospin"><table>${row('<b>Build rating</b>',`<b>${r.total}</b>`)}${row('Attack',r.atk)}${row('Defense',r.def)}${row('Mobility',r.mob)}</table><table>${SL.map(k=>{const w=s.load[k]&&item(s.load[k]);return row(SLN[k],HAND[s.hand?.[k]]?HAND[s.hand[k]].n:w?`${w.n}, ${num1(dpsOf(w))}/s`:'Empty')}).join('')}${row('Heat made, all firing',num1(q.heat)+'/s')}${row('Cooling',num1(q.cool)+'/s')}${row('Overheats after',over?`about ${round(100/(q.heat-q.cool))} s of firing`:'never')}${row('Armor',round(q.armor)+'%')}${row('Shield',q.shield||'none')}${row('Speed',round(q.speed)+' kph')}${row('Flight time',round(q.flight)+'%')}${row('Ammo',round(q.ammo)+'%')}${row('Repair kits',q.kits)}</table></div>`}
+ return`<div class="labinfo nospin"><table>${row('<b>Mech score</b>',`<b>${r.total}</b>`)}${row('Attack',r.atk)}${row('Defense',r.def)}${row('Mobility',r.mob)}</table><table>${SL.map(k=>{const w=s.load[k]&&item(s.load[k]);return row(SLN[k],HAND[s.hand?.[k]]?HAND[s.hand[k]].n:w?`${w.n}, ${num1(dpsOf(w))}/s`:'Empty')}).join('')}${row('Heat made, all firing',num1(q.heat)+'/s')}${row('Cooling',num1(q.cool)+'/s')}${row('Overheats after',over?`about ${round(100/(q.heat-q.cool))} s of firing`:'never')}${row('Armor',round(q.armor)+'%')}${row('Shield',q.shield||'none')}${row('Speed',round(q.speed)+' kph')}${row('Flight time',round(q.flight)+'%')}${row('Ammo',round(q.ammo)+'%')}${row('Repair kits',q.kits)}</table></div>`}
 // what changes if the thing on trial is fitted
 function trialChips(){const a=labStats(mechCopy()),b=labStats(labTrial());
  const chip=([n,k,u,low,always])=>{const d=num1(b[k]-a[k]);if(!d&&!always)return'';return`<span class="${d?(d>0!==!!low?'up':'dn'):''}">${n} ${d?`${d>0?'▲':'▼'} ${abs(d)}${u}`:'same'}</span>`};
@@ -3738,7 +3748,7 @@ const zoneBetter=z=>ZONES[z].s.some(hasBetter);
 
 /* ---------- quick picks ---------- */
 // the strongest legal fit from what is owned
-function bestOwn(){const s=mechCopy(),cap=CH[s.ch].cap,own=[...new Set(G.inv)];own.forEach(item);
+function bestOwn(){const s=mechCopy(),cap=CH[s.ch].cap,own=[...new Set(G.inv)].filter(i=>!wingHas(i));own.forEach(item);
  const rank=i=>PART[i].tier*10+(PART[i].size||0);
  s.pt={};for(const k of SYSK){const p=own.filter(i=>isPart(i,k)).sort((a,b)=>rank(b)-rank(a))[0];if(p&&(PART[p].size>=s[k]||PART[p].tier*2+PART[p].size>s[k]))s.pt[k]=p}
  own.filter(i=>isPart(i,'x1')).sort((a,b)=>tierOf(b)-tierOf(a)).slice(0,2).forEach((p,n)=>s.pt[XSL[n]]=p);fitParts(s);
@@ -3760,19 +3770,20 @@ const SET_NAMES=['Brawler','Sniper','Skirmisher','Raider','Guardian','Sky jumper
 const setsFor=()=>{const l=G.sets[G.ch];return Array.isArray(l)&&l.length===3?l:(G.sets[G.ch]=[0,1,2].map(i=>Array.isArray(l)&&l[i]||null))};
 const okSet=q=>q&&typeof q==='object'&&q.load&&typeof q.load==='object';
 // how many of a setup's things are no longer in the garage
-const setGone=q=>[...SL,'sh'].map(k=>q.load[k]).concat(Object.values(q.hand||{}),Object.values(q.pt||{})).filter(i=>i&&!G.inv.includes(i)).length;
+const setGone=q=>[...SL,'sh'].map(k=>q.load[k]).concat(Object.values(q.hand||{}),Object.values(q.pt||{})).filter(i=>i&&!spareMine(i)).length;
 // a saved setup, built from what is still owned. A sold gun or shield leaves that mount as it is now; a sold part becomes standard issue
 function setFit(q){const s=mechCopy(),kept=[];
- for(const k of[...SL,'sh']){const i=q.load[k];if(!i)s.load[k]=null;else if(G.inv.includes(i)&&fitsSlot(i,k))s.load[k]=i;else kept.push(SLOTN[k].toLowerCase())}
- const h=okHand(q.hand);for(const a in h)if(G.inv.includes(h[a]))s.hand={...s.hand,[a]:h[a]},s.load[a]=null;else kept.push(SLOTN[a].toLowerCase());
+ for(const k of[...SL,'sh']){const i=q.load[k];if(!i)s.load[k]=null;else if(spareMine(i)&&fitsSlot(i,k))s.load[k]=i;else kept.push(SLOTN[k].toLowerCase())}
+ const h=okHand(q.hand);for(const a in h)if(spareMine(h[a]))s.hand={...s.hand,[a]:h[a]},s.load[a]=null;else kept.push(SLOTN[a].toLowerCase());
  for(const a of ARMS)if(!h[a]&&s.load[a])delete s.hand?.[a];
- s.pt={};for(const k of PSL){const i=q.pt?.[k];if(i&&G.inv.includes(i)&&isPart(i,k))s.pt[k]=i}
+ s.pt={};for(const k of PSL){const i=q.pt?.[k];if(i&&spareMine(i)&&isPart(i,k))s.pt[k]=i}
  for(const k of SYSK)s[k]=clamp(q[k]|0,0,ADJ_MAX[k]);fitParts(s);return{s,kept}}
 
 /* ---------- the screens ---------- */
 // the build rating, and how much the thing on trial would move it
 function ratingBadge(){const a=rateMech(mechCopy()).total,t=labTrial(),b=t?rateMech(t).total:a,d=b-a;
- return`<button data-a="labinfo" class="rating" aria-label="Build rating ${b}. Tap for the details"><span>Rating</span><b>${b}</b>${d?`<i class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${abs(d)}</i>`:''}</button>`}
+ const team=teamScore().total+d;
+ return`<button data-a="labinfo" class="rating" aria-label="Mech score ${b}, team score ${team}. Tap for the details"><span>Mech</span><b>${b}</b>${arrow(d)}<span>Team</span><em>${team}</em></button>`}
 const labHead=title=>`<header class="labhead"><h2>${title}</h2>${ratingBadge()}<strong>${kcr(G.cr)}</strong></header>`;
 const gold='<i class="gold" title="You own something better"></i>';
 const hotName=z=>{const s=ZONES[z].s,m=labTrial()||G,i=s.length==1&&(m.hand?.[s[0]]||m.load[s[0]]);return`<b>${ZONES[z].n}</b><small>${z==='torso'?'Shield, cooling, ammo':z==='legs'?'Armor, jets':i?item(i).n:'Empty'}</small>`};
@@ -3785,11 +3796,12 @@ SCR.lab=()=>{const over=tons(G)>CH[G.ch].cap,r=repair(G);
 const itemLine=(k,i)=>{const w=item(i);if(isHW(i))return w.kind==='s'?`${tag(w.ty)} ${w.t} t. ${w.hp} strong. ${w.d}`:`${w.t} t. ${w.d}`;return gearSlot(k)?w.d:k==='sh'?`${w.t} t. ${w.hp} strong. ${w.d}`:`${w.t} t. ${num1(dpsOf(w))} damage and ${num1(hpsOf(w))} heat a second. ${w.d}`};
 function itemCards(k){const now=fittedIn(k),on=LAB_.try?.id,found=foundFor(k),plain=gearSlot(k)?[]:k==='sh'?SHK:BASEW.filter(i=>W[i].sl===k);
  const card=i=>{const w=item(i),own=G.inv.includes(i),fit=now===i;
-  return labCard(fit?'untry':`try:${k}:${i}`,tinted(i),itemLine(k,i),fit?'Fitted':own?'Owned':kcr(w.cost),`${fit?'on':''} ${on===i?'trying':''} ${!own&&G.cr<w.cost?'poor':''}`)};
- const list=[...plain,...found];if(!isArm(k))return list.map(card).join('');
+  return labCard(fit?'untry':`try:${k}:${i}`,tinted(i),itemLine(k,i),fit?'Fitted':own?(wingHas(i)?'With '+WM[wingWith(i)].n:'Owned'):kcr(w.cost),`${fit?'on':''} ${on===i?'trying':''} ${!own&&G.cr<w.cost?'poor':''}`)};
+ const list=[...plain,...found],away=[...new Set(G.inv)].filter(i=>fitsSlot(i,k)&&wingHas(i)&&!plain.includes(i)).length,
+  note=away?`<p class="note">${away} more with your wingmen. Take ${away===1?'it':'them'} back in Home base, Pilots’ corner.</p>`:'';if(!isArm(k))return list.map(card).join('')+note;
  // the shop shows one style of shield at a time; what you own or carry always shows
   const held=kind=>[...HANDK,...found.filter(i=>isHW(i))].filter(i=>item(i).kind===kind&&ownedOk(k,i)&&(kind!=='s'||item(i).style===(LAB_.st||0)||G.inv.includes(i)||G.hand?.[k]===i)).map(card).join('');
- return list.filter(i=>!isHW(i)).map(card).join('')+'<h3>Hand weapons</h3>'+held('w')+'<h3>Shields you carry</h3>'+labCard('hstyle','Style: '+HSTYLE[LAB_.st||0],'The look only. Both work the same.','Change')+held('s')}
+ return list.filter(i=>!isHW(i)).map(card).join('')+'<h3>Hand weapons</h3>'+held('w')+'<h3>Shields you carry</h3>'+labCard('hstyle','Style: '+HSTYLE[LAB_.st||0],'The look only. Both work the same.','Change')+held('s')+note}
 const ownedOk=(k,i)=>G.hand?.[otherArm(k)]!==i;
 /* parts and paint for looks only. Free, applied at once, and remembered for each mech and chassis */
 const lookNow=()=>lkPick(G.look?.[G.ch],G.ch)||{head:0,sh:0,chest:0,legs:0,back:0};
@@ -3802,7 +3814,7 @@ function slotBody(k){
  if(k==='chassis')return Object.entries(CH).map(([c,q])=>{const own=G.own.includes(c),on=G.ch===c;return labCard(on?'untry':`try:chassis:${c}`,q.n,`${q.t} t, carries ${q.cap} t, ${round(q.v*3.6)} kph. ${q.d}`,on?'In use':own?'Owned':kcr(q.cost),`${on?'on':''} ${LAB_.try?.id===c?'trying':''} ${!own&&G.cr<q.cost?'poor':''}`)}).join('');
  if(k==='sets'){const l=setsFor();return labCard('best','Best I own','The strongest gear you have, within the weight limit.','Fit','')+l.map((q,i)=>{if(!okSet(q))return`<div class="set"><b>Setup ${i+1}: empty</b>${btn('setsave:'+i,'Save what I have on','thin')}</div>`;
    const gone=setGone(q),guns=SL.map(s=>q.load[s]).filter(Boolean).map(s=>item(s)?.n||'Sold item').join(', ');
-   return`<div class="set"><input data-set="${i}" maxlength="16" aria-label="Name of setup ${i+1}" value="${esc(q.n||'Setup '+(i+1))}"><span>${guns||'No weapons'}${gone?` <i class="dn">${gone} sold since</i>`:''}</span><div class="row2">${btn('setuse:'+i,'Fit this','hot')}${btn('setname:'+i,'Next name')}${btn('setsave:'+i,LAB_.over===i?'Press again to replace':'Replace')}</div></div>`}).join('')}
+   return`<div class="set"><input data-set="${i}" maxlength="16" aria-label="Name of setup ${i+1}" value="${esc(q.n||'Setup '+(i+1))}"><span>${guns||'No weapons'}${gone?` <i class="dn">${gone} sold or with a wingman</i>`:''}</span><div class="row2">${btn('setuse:'+i,'Fit this','hot')}${btn('setname:'+i,'Next name')}${btn('setsave:'+i,LAB_.over===i?'Press again to replace':'Replace')}</div></div>`}).join('')}
  if(isSys(k)){const i=G.pt[k],step=i?'':`<div class="step"><div><b>Standard issue</b><span>${SYS[k][2]} t each. ${SYSD[k]}</span></div>${btn(`adj:${k}:-1`,'−',G[k]<=0?'off':'')}<output>${G[k]}</output>${btn(`adj:${k}:1`,'+',G[k]>=SYS[k][1]?'off':'')}</div>`;
   const cards=itemCards(k);return step+cards+(cards?'':'<p class="note">Better parts turn up on the field.</p>')}
  const cards=itemCards(k);
@@ -3845,11 +3857,11 @@ Object.assign(ACT,{
  setsave(i){i=+i;const l=setsFor();if(okSet(l[i])&&LAB_.over!==i){LAB_.over=i;return labRedraw()}LAB_.over=null;const c=mechCopy();
   l[i]={n:okSet(l[i])&&l[i].n||SET_NAMES[i],...Object.fromEntries(FITKEYS.map(k=>[k,c[k]]))};LAB_.note='Saved.';labFitted('sets')},
  setuse(i){const q=setsFor()[+i];if(!okSet(q))return;const{s,kept}=setFit(q),was=mechCopy();wearFit(s);LAB_.undo={ch:G.ch,fit:was};
-  LAB_.note=`Fitted ${esc(q.n||'the setup')}.${kept.length?` Sold since it was saved, so left as it was: ${kept.join(', ')}.`:''}${tons(G)>CH[G.ch].cap?' It is now too heavy.':''}`;labFitted('sets')},
+  LAB_.note=`Fitted ${esc(q.n||'the setup')}.${kept.length?` Sold or with a wingman, so left as it was: ${kept.join(', ')}.`:''}${tons(G)>CH[G.ch].cap?' It is now too heavy.':''}`;labFitted('sets')},
  setname(i){const q=setsFor()[+i];if(!okSet(q))return;q.n=SET_NAMES[(SET_NAMES.indexOf(q.n)+1)%SET_NAMES.length];persist();go('gear','sets')},
- gsell(k,i){if(!G.inv.includes(i))return;sellAt=performance.now();go('sell',k,i)},
+ gsell(k,i){if(!spareMine(i))return;sellAt=performance.now();go('sell',k,i)},
  // a double press cannot sell
- gsold(k,i){if(performance.now()-sellAt<ASK_WAIT||!G.inv.includes(i))return;G.cr+=sellFor(i);G.inv.splice(G.inv.indexOf(i),1);
+ gsold(k,i){if(performance.now()-sellAt<ASK_WAIT||!spareMine(i))return;G.cr+=sellFor(i);G.inv.splice(G.inv.indexOf(i),1);
   // nothing is left fitted that is no longer owned, on any parked mech either
   for(const m of[G,...G.bay]){for(const s in m.load)if(m.load[s]===i)m.load[s]=null;for(const s in m.pt||{})if(m.pt[s]===i)delete m.pt[s];for(const s in m.hand||{})if(m.hand[s]===i)delete m.hand[s]}
   LAB_.try=null;shown='';snd.cash();persist();go('gear',k)}});
@@ -3882,11 +3894,12 @@ function labLeave(){LAB_.try=null;LAB_.undo=null;LAB_.info=false;labZone='';orbC
    area: all, bays, pilots, barracks, paint, shop. pick: the mech, pilot or squad that was tapped.
    Every purchase keeps its old data-a name, so PAY asks first as before.
    The scene stands in the menu hangar. At an Open world dock a copy of the hangar is put high above the dock. */
-const HBAREA={bays:{n:'Mech bays',at:[0,14,-18]},pilots:{n:'Pilots’ corner',at:[-32,9,-4]},barracks:{n:'Barracks',at:[32,8,-4]},paint:{n:'Paint booth',at:[-18,4,20]},shop:{n:'Workshop',at:[18,4,20]}};
+const HBAREA={bays:{n:'Mech bays',at:[0,14,-18]},pilots:{n:'Pilots’ corner',at:[-32,9,5]},barracks:{n:'Barracks',at:[32,8,2]},paint:{n:'Paint booth',at:[-18,4,20]},shop:{n:'Workshop',at:[18,4,20]}};
 // look: what the camera aims at, yaw and pitch: where it stands, r and h: half width and height that must stay in view
-const HBVIEW={all:{look:[0,4,-2],yaw:0,pitch:.34,r:39,h:17},bays:{look:[0,6,-18],yaw:0,pitch:.18,r:22,h:9},pilots:{look:[-31,3,-4],yaw:.3,pitch:.45,r:12,h:10},
- barracks:{look:[32,2,-4],yaw:-.4,pitch:.5,r:11,h:9},paint:{look:[-18,3,19],yaw:.2,pitch:.33,r:8,h:6},shop:{look:[18,3,19],yaw:-.2,pitch:.33,r:8,h:6}};
-const BAYX=[0,-15,15],PSPOT=[[-36,-15],[-26,-15],[-36,-3],[-26,-3],[-36,9]],SSPOT={rifle:[27,-12],flame:[37,-12],rocket:[27,2],eng:[37,2]};
+const HBVIEW={all:{look:[0,4,-2],yaw:0,pitch:.34,r:39,h:17},bays:{look:[0,6,-18],yaw:0,pitch:.18,r:38,h:11,max:110},pilots:{look:[-31,3,6],yaw:.3,pitch:.45,r:12,h:10},
+ barracks:{look:[32,2,2],yaw:-.4,pitch:.5,r:11,h:9},paint:{look:[-18,3,19],yaw:.2,pitch:.33,r:8,h:6},shop:{look:[18,3,19],yaw:-.2,pitch:.33,r:8,h:6}};
+// bays in the order they open: the middle one, then left and right. The pilots and squads stand forward of the outer two
+const BAYX=[0,-15,15,-30,30],PSPOT=[[-36,-4],[-26,-4],[-36,7],[-26,7],[-36,18]],SSPOT={rifle:[27,-7],flame:[37,-7],rocket:[27,7],eng:[37,7]};
 const HSAY={
  pike:['Shift starts when you say. It always does.','Checked my gimbals twice. Once more for luck.'],
  sable:['If you want it done slowly, ask someone else.','Put me on the flank and look away.'],
@@ -3924,7 +3937,7 @@ const HBCARD={
    else if(s.bay[n-1]){const m=s.bay[n-1];top=info(esc(mName(m)),`${CH[m.ch].n}, ${armor(m)}. ${gunsOf(m)}`,'Parked','')+`<div class="row2">${btn('swap:'+(n-1),'Swap in','hot')}${btn('swaplab:'+(n-1),'Swap in and open Mech lab')}${btn('rmask:'+(n-1),'Remove')}</div>`}
    else if(n<baysMax())top=`<h4>Empty bay: set up another mech from a chassis you own</h4><div class="row2">${s.own.map(c=>btn('build:'+c,CH[c].n,'hot')).join('')}</div>`;
    else top=`<div class="list">${upJob(['bay',UP.bay])}</div>`}
-  return`${top}<div class="list">${info(esc(mName(s)),`${CH[s.ch].n}, ${tons(s)} of ${CH[s.ch].cap} t`,'Active')}${s.bay.map((m,i)=>job('swap:'+i,esc(mName(m)),`${CH[m.ch].n}, ${armor(m)}`,'Swap in')).join('')}</div>${s.bay.length<baysMax()&&!(n>0&&n<baysMax()&&!s.bay[n-1])?`<h4>Empty bay: set up another mech from a chassis you own</h4><div class="row2">${s.own.map(c=>btn('build:'+c,CH[c].n)).join('')}</div>`:''}${baysMax()<max_&&!(n>=baysMax())?`<div class="list">${upJob(['bay',UP.bay])}</div>`:''}<div class="row2">${btn('scr:lab','Mech lab')}${s.bay.length?btn('scr:mechs','Remove mechs'):''}</div>`},
+  return`${top}<div class="list">${info(esc(mName(s)),`${CH[s.ch].n}, ${tons(s)} of ${CH[s.ch].cap} t`,'Active')}${s.bay.map((m,i)=>job('swap:'+i,esc(mName(m)),`${CH[m.ch].n}, ${armor(m)}`,'Swap in')).join('')}</div>${bayFree()&&!(n>0&&n<baysMax()&&!s.bay[n-1])?`<h4>Empty bay: set up another mech from a chassis you own</h4><div class="row2">${s.own.map(c=>btn('build:'+c,CH[c].n)).join('')}</div>`:''}${baysMax()<max_&&!(n>=baysMax())?`<div class="list">${upJob(['bay',UP.bay])}</div>`:''}<div class="row2">${btn('scr:lab','Mech lab')}${s.bay.length?btn('scr:mechs','Remove mechs'):''}</div>`},
  pilots(pick){const s=G;return`<p class="note">${wingSlots()} can fly with you. Downed pilots recover here for 8,000 cr each.</p>${WM[pick]?sayLine(WM[pick].n):''}<div class="list">${wingList().sort((a,b)=>(b[0]==pick)-(a[0]==pick)).map(([k,w])=>{const h=s.hired.includes(k),on=s.wing.includes(k);return job(`${h?'wing':'hire'}:${k}`,w.n,(s.down?.[k]?'Recovering. ':'')+w.d,on?'Flying':h?'Assign':kcr(w.cost),`${on?'on':''} ${k==pick?'pick':''} ${!h&&s.cr<w.cost?'poor':''}`)}).join('')}</div>`},
  barracks(pick){const s=G,rows=[['rifle',info('Rifle squad','Always comes with you, free.','Coming',`on ${pick=='rifle'?'pick':''}`)],...Object.entries(TRH).map(([k,q])=>{const h=s.sqh.includes(k),on=h&&s.sqp==k;return[k,job(`${h?'sqpick':'sqhire'}:${k}`,q.n,q.d,on?'Coming':h?'Bring':kcr(q.cost),`${on?'on':''} ${k==pick?'pick':''} ${!h&&s.cr<q.cost?'poor':''}`)]})];
   return`<p class="note">Hire squads and pick one to come along with the rifles. They are back for the next job even if wiped out.</p>${pick?sayLine(pick=='rifle'?'Rifle squad':TRH[pick]?.n):''}<div class="list">${rows.sort((a,b)=>(b[0]==pick)-(a[0]==pick)).map(r=>r[1]).join('')}</div>`},
@@ -3932,7 +3945,7 @@ const HBCARD={
  shop(){return`${sayLine('Crew chief')}<div class="list">${upList().map(upJob).join('')}</div>${gm=='world'?'':'<p class="note">Range radar and Refinery are sold at Open world docks.</p>'}<div class="row2">${btn('scr:lab','Mech lab')}</div>`}};
 
 const hbHead=(t,extra='')=>`<header class="hbhead"><h2>${t}</h2><strong>${kcr(G.cr)}</strong>${extra}</header>`;
-function hbPinSubs(){const s=G,left=upList().filter(([k,u])=>(s.base[k]||0)<u.c.length).length;return{bays:`${1+s.bay.length} of ${baysMax()} filled`,pilots:`${s.wing.length} of ${wingSlots()} flying`,barracks:`${1+s.sqh.length} squad${s.sqh.length?'s':''}`,paint:'Colors and name',shop:left?`${left} upgrade${left>1?'s':''} to buy`:'All fitted'}}
+function hbPinSubs(){const s=G,left=upList().filter(([k,u])=>(s.base[k]||0)<u.c.length).length;return{bays:`${1+s.bay.length} of ${max(baysMax(),1+s.bay.length)} filled`,pilots:`${s.wing.length} of ${wingSlots()} flying`,barracks:`${1+s.sqh.length} squad${s.sqh.length?'s':''}`,paint:'Colors and name',shop:left?`${left} upgrade${left>1?'s':''} to buy`:'All fitted'}}
 SCR.base=(area,pick)=>{const s=G;if(!HBCARD[area]){const sub=hbPinSubs();return`${hbHead('Home base',`<span class="note">Tap an area. Shared by all three modes.${s.refund?` When your garages joined, ${kcr(s.refund)} came back for things you had bought twice.`:''}</span>`)}
   <div id="hbStage">${Object.entries(HBAREA).map(([k,a])=>`<button data-a="scr:base:${k}" class="hs" data-pin="${k}"><b>${a.n}</b><small>${sub[k]}</small></button>`).join('')}</div>
   <div class="foot nospin"><h4>Coming on the next mission</h4>${teamStrip()}<div class="row2">${btn('scr:lab','Mech lab')}${btn('scr:paint','Paint shop')}${btn('career','Career')}${btn('leave:base','Done','hot')}</div></div>`}
@@ -3972,13 +3985,13 @@ function hbBuild(){hbDrop();const lite=!!Qp().lite,root=new THREE.Group(),still=
  // floor lines round each area, so they read as places
  const plot=(x,z,w,h,m)=>{for(const s of[-1,1]){A(m,cb(w,.08,.35,.02),x,.14,z+s*h/2);A(m,cb(.35,.08,h,.02),x+s*w/2,.14,z)}};
  // bays
- BAYX.forEach((x,i)=>{const open=i<baysMax(),m=i?G.bay[i-1]:G,z=-18;plot(x,z,12.5,12,i?l:o);
+ BAYX.forEach((x,i)=>{const m=i?G.bay[i-1]:G,open=i<baysMax()||!!m,z=-18;plot(x,z,12.5,12,i?l:o);
   if(open){for(const s of[-1,1])A(d,cb(.8,13,.8,.15),x+s*6,6.5,z-6);A(d,cb(12.8,.8,.8,.15),x,13,z-6);A(glow(m?0x60ffa0:0xffb050,3),cb(2.2,.5,.2,.05),x,13,z-5.5)}
   else{A(d,cb(12,7,.6,.15),x,3.5,z+1);for(let j=0;j<4;j++)A(j%2?y_:d,cb(12.1,.6,.2,.04),x,1.2+j*1.6,z+1.4);A(glow(0xff4030,3),cb(1.2,1.2,.2,.05),x,8,z+1.3)}
   if(open&&m){const e=parkedMech({...m.paint,load:m.load,bd:m.ch,eye:0x50ffe0,kills:G.kills||0,look:m.look?.[m.ch]},CH[m.ch].sc);e.position.set(x,0,z);e.rotation.y=PI;root.add(e)}
   spotAt('bays',i,x,6,z,6.5)});
  // pilots' corner
- plot(-32,-2,18,34,o);
+ plot(-32,7,18,29,o);
  wingList().forEach(([k,w],i)=>{const[x,z]=PSPOT[i%PSPOT.length],h=G.hired.includes(k),down=G.down?.[k],flying=G.wing.includes(k);
   if(h){const e=parkedMech({p:w.p,a:w.a,load:{la:w.w[0],ra:w.w[1]||w.w[0],rt:'seeker'},bd:CH[w.k]?w.k:'slag',eye:0x50ffe0},.55*(CH[w.k]?.sc||1));e.position.set(x-1.5,0,z-2);e.rotation.y=PI*.8;root.add(e)}
   const p=person(w.p,w.a,'pilot');p.position.set(x+2.2,down?.7:0,z+2);p.rotation.y=.35;p.scale.setScalar(1.3);if(down){p.rotation.set(-PI/2,0,0);A(l,cb(1.8,.7,3.8,.15),x+2.2,.35,z+.2)}still.add(p);
@@ -3987,7 +4000,7 @@ function hbBuild(){hbDrop();const lite=!!Qp().lite,root=new THREE.Group(),still=
  // bunks: two for each level of the briefing room
  for(let i=0;i<(G.base.crew||0)*2;i++){const x=-43.6,z=-22+i*5.5;for(const y of[.9,3.1]){A(l,cb(3,.35,4.6,.1),x,y,z);A(o,cb(2.6,.4,3,.15),x,y+.35,z+.5)}for(const s of[-1,1])for(const t of[-1,1])A(d,cb(.25,3.8,.25,.05),x+s*1.4,1.9,z+t*2.2)}
  // barracks
- plot(32,-5,21,28,o);
+ plot(32,1,21,26,o);
  for(const k of['rifle',...Object.keys(TRH)]){const[x,z]=SSPOT[k],mine=k=='rifle'||G.sqh.includes(k),on=k=='rifle'||mine&&G.sqp==k,g=squadGroup(k,on,mine);g.position.set(x,0,z);g.rotation.y=-.25;still.add(g);
   plot(x,z,8.6,7.4,on?glow(0x50ffe0,2):d);spotAt('barracks',k,x,2,z,4.8)}
  // paint booth
@@ -4026,12 +4039,14 @@ function hbLive(dt){hbT+=dt;if(hbDish)hbDish.rotation.y+=dt*1.1;
 
 /* ---------- camera and taps, on the shared orbit view (7a_orbit.js) ---------- */
 const hbView=()=>HBVIEW[baseArgs()[0]]||HBVIEW.all;
-function hbCam(dt){if(!HB)return;const v=hbView(),[area,pick]=baseArgs();let look=V(...v.look),r=v.r,h=v.h,near=1;
+function hbCam(dt){if(!HB)return;const v=hbView(),[area,pick]=baseArgs();let look=V(...v.look),r=v.r,h=v.h,near=1,yaw=v.yaw;
  // a double tap resets the shared view: come back to this area's own angle
  if(OV.pitch===.1&&!OV.yaw&&OV.zoom===1)OV.pitch=v.pitch;
  // a tapped mech, pilot or squad is brought closer
- const s=pick!==undefined&&pick!==''&&hbSpots.find(s=>s.area===area&&String(s.pick)===String(pick));if(s){look.set(s.p.x,s.p.y*.9,s.p.z);r=s.r*1.2;h=s.r*1.1;near=1.05}
- look.y+=HB.position.y;orbFrame(dt,{stage:$('hbStage'),target:look,halfW:r,halfH:h,yaw:v.yaw,near,max:84,span:.6,zin:1.35,zout:.65})}
+ const s=pick!==undefined&&pick!==''&&hbSpots.find(s=>s.area===area&&String(s.pick)===String(pick));if(s){look.set(s.p.x,s.p.y*.9,s.p.z);r=s.r*1.2;h=s.r*1.1;near=1.05;
+  // the outer bays are looked at from the middle of the floor: squads and pilots stand straight in front of them
+  if(area==='bays'&&abs(s.p.x)>20)yaw=-sign(s.p.x)*.6}
+ look.y+=HB.position.y;orbFrame(dt,{stage:$('hbStage'),target:look,halfW:r,halfH:h,yaw,near,max:v.max||84,span:.6,zin:1.35,zout:.65})}
 function hbPlacePins(){const box=$('hbStage');if(!box)return;orbMarkers(box,'.hs',b=>{const a=HBAREA[b.dataset.pin].at;return V(a[0],a[1]+HB.position.y,a[2])})}
 function hbTap(x,y){if(scr!=='base')return;const r=view.getBoundingClientRect(),X=x-r.left,Y=y-r.top,[area]=scrA,all=!HBCARD[area],tv=tan(cam.fov*PI/360);let best=null,bd=1;
  for(const s of hbSpots){if(!all&&s.area!==area)continue;const w=V(s.p.x,s.p.y+HB.position.y,s.p.z),dist=cam.position.distanceTo(w),q=w.project(cam);if(q.z>1)continue;const px=max(30,s.r*r.height/(2*dist*tv)),d=hypot((q.x+1)/2*r.width-X,(1-q.y)/2*r.height-Y)/px;if(d<bd){bd=d;best=s}}
@@ -4053,6 +4068,80 @@ function hbStep(dt){const on=hbOn();
  if(show)show.g.visible=false;for(const m of parked)m.g.visible=false;
  const k=hbStamp();if(k!==hbKey){hbBuild();hbKey=k;hbCam(0)}
  hbLive(dt);if(state!=='menu'){stepPS(PS,dt);stepPS(PA,dt)}hbCam(dt);hbPlacePins()}
+/* ===== wingman gear, and the mech and team scores =====
+   G.wg holds what each wingman carries: {pike:{la:id,ra:id,arm:id}}, keyed by mount. The item stays in G.inv (still yours)
+   and this says who has it. A thing is on a mech or with one wingman, never both: tidyWing() holds that, and a mech wins.
+   Nothing here costs money. A wingman who goes down keeps the gear. */
+const WG_={undo:null,was:null,note:''};
+const WG_SL={la:'Left arm',ra:'Right arm',rt:'Shoulder',arm:'Armor plating'};
+// the mounts a wingman fights with. Sable carries one gun of their own, so the other arm is free for a second
+const wingMounts=id=>WM[id].w.length<2?['la','ra']:WM[id].w.map(q=>W[q].sl);
+const wingSlotIds=id=>[...wingMounts(id),'arm'];
+const stockGun=(id,k)=>WM[id].w.find(q=>W[q].sl===k)||null;
+const wingFits=(i,k)=>typeof i==='string'&&(k==='arm'?isPart(i,'arm'):isW(i)&&W[i].sl===k);
+const onMech=i=>[G,...(G.bay||[])].some(m=>[m.load,m.pt,m.hand].some(o=>Object.values(o||{}).includes(i)));
+function wingWith(i){for(const id in G.wg||{})if(Object.values(G.wg[id]||{}).includes(i))return id;return null}
+const wingHas=i=>!!wingWith(i);
+const spareMine=i=>G.inv.includes(i)&&!wingHas(i);
+const spareFor=k=>[...new Set(G.inv)].filter(i=>wingFits(i,k)&&!onMech(i)&&!wingHas(i));
+function tidyWing(){const src=G.wg&&typeof G.wg==='object'?G.wg:{},out={},seen=new Set;
+ for(const id of Object.keys(WM)){const q=src[id];if(!q||typeof q!=='object'||!G.hired.includes(id))continue;
+  for(const k of wingSlotIds(id)){const i=q[k];if(!i||!wingFits(i,k)||!G.inv.includes(i)||seen.has(i))continue;
+   if(onMech(i)){toast(`${WM[id].n} handed back the ${item(i).n.toLowerCase()}`);continue}
+   seen.add(i);(out[id]??={})[k]=i}}
+ G.wg=out}
+{const p0=persist;persist=(...a)=>{tidyWing();return p0(...a)}}
+const gearOf=id=>({...(G.wg?.[id]||{})});
+
+/* ---------- the scores ---------- */
+// the same scale as the mech score (7f_rating.js). A wingman never overheats and carries no repair kits
+function wingSpec(id,kit){const s={ch:WM[id].k==='scout'?'whippet':'slag',load:{sh:null},arm:0,sink:12,bin:1,jet:0,pt:{},hand:{}};
+ for(const k of wingMounts(id))s.load[k]=kit[k]&&wingFits(kit[k],k)?kit[k]:stockGun(id,k);
+ if(kit.arm&&wingFits(kit.arm,'arm'))s.pt.arm=kit.arm;return fitParts(s)}
+function wingScore(id,kit=gearOf(id)){const s=wingSpec(id,kit),r=rateMech(s);return r.total-kitMax(s)*8}
+const SQUAD_SCORE={rifle:60,flame:70,rocket:90,eng:70};
+const flyingNow=()=>(G.wing||[]).filter(i=>WM[i]&&!G.down?.[i]).slice(0,wingSlots());
+function teamScore(){const mech=rateMech(G).total,wing=flyingNow().reduce((a,i)=>a+wingScore(i),0),
+ squad=SQUAD_SCORE.rifle+(G.sqh?.includes(G.sqp)?SQUAD_SCORE[G.sqp]:0);return{mech,wing,squad,total:mech+wing+squad}}
+const arrow=d=>d?` <i class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${abs(d)}</i>`:'';
+function scoresHTML(was){const t=teamScore();return`<div class="scores" role="status"><span>Mech score<b>${t.mech}</b></span><span>Team score<b>${t.total}${arrow(was==null?0:t.total-was)}</b></span><small>Your mech ${t.mech}, wingmen ${t.wing}, squads ${t.squad}</small></div>`}
+
+/* ---------- the best spare gear for whoever is flying ---------- */
+// everyone hands their gear in, then the biggest gain is given out first, until nothing else helps
+function equipBest(){G.wg={};const crew=flyingAll();
+ for(;;){let best=null;for(const id of crew)for(const k of wingSlotIds(id)){if(G.wg[id]?.[k])continue;const now=wingScore(id);
+   for(const i of spareFor(k)){const d=wingScore(id,{...gearOf(id),[k]:i})-now;if(d>0&&(!best||d>best.d))best={id,k,i,d}}}
+  if(!best)return;(G.wg[best.id]??={})[best.k]=best.i}}
+// those picked to fly, whether or not they are recovering
+const flyingAll=()=>(G.wing||[]).filter(i=>WM[i]&&G.hired.includes(i)).slice(0,wingSlots());
+
+/* ---------- the screens ---------- */
+const gunLine=i=>{const w=item(i);return`${w.t?`${num1(dpsOf(w))} damage a second. `:''}${w.d}`};
+function gearRows(id){const kit=gearOf(id),now=wingScore(id);
+ return wingSlotIds(id).map(k=>{const i=kit[k],base=k==='arm'?null:stockGun(id,k);
+  const cur=i?job(`wgput:${id}:${k}:`,tinted(i),(k==='arm'?item(i).d:gunLine(i))+' Press to take it back.','Carried','on')
+   :info(base?item(base).n:k==='arm'?'No extra armor':'Empty',base?'Their own gun.':'Nothing fitted.','Standard','');
+  const rest=spareFor(k).map(j=>({j,d:wingScore(id,{...kit,[k]:j})-now})).sort((a,b)=>b.d-a.d).map(q=>job(`wgput:${id}:${k}:${q.j}`,tinted(q.j),k==='arm'?item(q.j).d:gunLine(q.j),q.d?arrow(q.d):'Same')).join('');
+  return`<h3>${WG_SL[k]}</h3><div class="list">${cur}${rest}</div>${rest?'':'<p class="note">No spare gear for this yet.</p>'}`}).join('')}
+const bestRow=()=>`<div class="row2">${btn('wgbest','Equip best for everyone','hot')}${WG_.undo?btn('wgundo','Undo'):''}</div>${WG_.note?`<p class="note" role="status">${WG_.note}</p>`:''}`;
+SCR.wgear=id=>{if(!G.hired.includes(id))return SCR.base('pilots');
+ return`<header><h2>${WM[id].n}’s gear</h2><strong>Wingman score ${wingScore(id)}</strong></header>${scoresHTML(WG_.was)}<p class="note">Spare gear only. It is never taken from your mechs, and it is not lost if ${WM[id].n} goes down.</p>${bestRow()}${gearRows(id)}<div class="row2 stick">${btn('scr:base:pilots:'+id,'Back','hot')}</div>`};
+Object.assign(ACT,{
+ wgopen(id){WG_.was=null;WG_.note='';go('wgear',id)},
+ wgput(id,k,i){if(!G.hired.includes(id)||!wingSlotIds(id).includes(k)||i&&!spareFor(k).includes(i))return;
+  WG_.was=teamScore().total;WG_.note='';WG_.undo=null;const g=(G.wg??={})[id]??={};if(i)g[k]=i;else delete g[k];snd.click();persist();go('wgear',id);
+  if(mode!=='touch')sheet.querySelector(`[data-a^="wgput:${id}:${k}:"]`)?.focus({preventScroll:true})},
+ wgbest(){const was=teamScore().total,old=clone(G.wg||{});equipBest();WG_.was=was;WG_.undo=old;
+  const n=Object.values(G.wg).reduce((a,o)=>a+Object.keys(o).length,0);WG_.note=!flyingAll().length?'Nobody is flying with you yet.':n?`Handed out ${n} ${n===1?'item':'items'} to your wingmen.`:'No spare gear would help them yet.';snd.click();persist();go(scr,...scrA)},
+ wgundo(){if(!WG_.undo)return;WG_.was=teamScore().total;G.wg=WG_.undo;WG_.undo=null;WG_.note='Put back as it was.';snd.click();persist();go(scr,...scrA)}});
+
+{const p0=HBCARD.pilots;HBCARD.pilots=pick=>{const mine=wingList().filter(([k])=>G.hired.includes(k));
+  return`${scoresHTML(WG_.was)}${mine.length?`<div class="wgrow">${mine.map(([k,w])=>btn('wgopen:'+k,`${w.n}’s gear<small>Score ${wingScore(k)}</small>`,k===pick?'hot':'')).join('')}</div>${bestRow()}`:''}${p0(pick)}`}}
+{const b0=SCR.base;SCR.base=(area,pick)=>{const h=b0(area,pick);return HBCARD[area]?h:h.replace('<h4>Coming on the next mission</h4>',scoresHTML()+'<h4>Coming on the next mission</h4>')}}
+{const b0=SCR.brief;SCR.brief=(...a)=>{const h=b0(...a),i=h.lastIndexOf('<div class="big">');return h.slice(0,i)+scoresHTML()+h.slice(i)}}
+{const d0=SCR.dock;SCR.dock=(...a)=>{const h=d0(...a),i=h.indexOf('<div class="big">');return h.slice(0,i)+scoresHTML()+h.slice(i)}}
+// a fresh visit: no old arrows, and no undo from an earlier one
+{const a0=ACT.base;ACT.base=(...a)=>{WG_.was=WG_.undo=null;WG_.note='';return a0(...a)}}
 /* ===== keeping progress safe: copies on this device, a backup file to keep elsewhere, and restoring either =====
    Copies kept here undo a mistake. They go wherever this browser's data goes, so only a file saved off the device survives that.
    A backup holds the saves and the little kids' levels, not the Options. Nothing is sent anywhere by the game itself. */
@@ -4231,7 +4320,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='cc8c9dd3a1'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='67853a2d9e'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4397,7 +4486,7 @@ const kidHome=(()=>{const b=document.createElement('button');b.id='kidHome';b.hi
 let kidStarting=false;
 function kidPet(k,i,x,z,o={}){const q={...buildAnimal(k,i),k,x,z,h:i*2.4,v:0,ph:KD.pets.length,got:false,tire:0,rest:0,joy:0,wx:null,wz:null,wait:0,shy:1,tame:true,hidden:false,...o};q.g.scale.setScalar(1.45);q.g.visible=!q.hidden;q.g.position.set(x,H(x,z),z);scene.add(q.g);KD.pets.push(q);return q}
 function kidClear(){if(!KD)return;for(const q of[...KD.pets,...KD.things,KD.big].filter(Boolean)){scene.remove(q.g);q.g.traverse(e=>e.geometry?.dispose())}for(const w of KD.wings||[])w.traverse(e=>e.geometry?.dispose());KD=null;kidGo.hidden=true}
-function kidStart(L=null){if(kidStarting)return;kidStarting=true;kidClear();clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];M=null;document.activeElement?.blur();$('load').hidden=false;$('load').textContent='Opening the meadow';app.classList.remove('menu');app.classList.add('kid');
+function kidStart(L=null){if(kidStarting)return;kidStarting=true;kidClear();clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();M=null;document.activeElement?.blur();$('load').hidden=false;$('load').textContent='Opening the meadow';app.classList.remove('menu');app.classList.add('kid');
  const run=()=>{loadWorld({b:'meadow',seed:9,flats:[[0,0,260]],town:[],el:L===null?.75:KLV[L].el,az:.9});RIM=KID_R+8;meadowDress();world.tag='meadow';
   const kc=KIDMECH[co.on?co.id:0],m=buildMech({p:kc[0],a:kc[1],load:{},bd:'whippet',eye:0x50ffe0});m.g.scale.setScalar(.82);scene.add(m.g);
   P={x:co.on?8*co.id:0,z:20,y:H(0,20),h:0,v:0,thr:0,turn:0,tw:0,pi:0,ph:0,off:0,air:false,jetOn:false,m,st:{v:12,sc:.82},hp:{ct:1},mx:{ct:1}};
@@ -4751,7 +4840,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='bfda427d'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='aa415fb3'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -4811,13 +4900,15 @@ function coQuit(why=''){
 function coStop(){co.w=co.q=0;P.haul=false;co.on=co.guest=co.ghost=co.replay=co.menu=false;co.out=[];co.sent.clear();co.end=null;for(const s of co.seats)if(s){s.ent=null;s.down=0;s.pose=null}}
 
 /* ---------- what each player brings ---------- */
-function myCfg(){const g=SV.merc;return{ch:g.ch,load:{...g.load},hand:{...g.hand},hp:{...g.hp},arm:g.arm,sink:g.sink,jet:g.jet||0,bin:g.bin,pt:{...g.pt},paint:{p:g.paint.p,a:g.paint.a,pat:g.paint.pat,num:String(g.paint.num||'').replace(/\D/g,'').slice(0,3),em:g.paint.em},tag:myTag(),look:{[g.ch]:g.look?.[g.ch]},wing:(g.wing||[]).filter(i=>WM[i]&&!g.down?.[i]).slice(0,wingSlots()),sq:g.sqh?.includes(g.sqp)?g.sqp:''}}
+function myCfg(){const g=SV.merc;return{ch:g.ch,load:{...g.load},hand:{...g.hand},hp:{...g.hp},arm:g.arm,sink:g.sink,jet:g.jet||0,bin:g.bin,pt:{...g.pt},paint:{p:g.paint.p,a:g.paint.a,pat:g.paint.pat,num:String(g.paint.num||'').replace(/\D/g,'').slice(0,3),em:g.paint.em},tag:myTag(),look:{[g.ch]:g.look?.[g.ch]},wing:(g.wing||[]).filter(i=>WM[i]&&!g.down?.[i]).slice(0,wingSlots()),wg:clone(g.wg||{}),sq:g.sqh?.includes(g.sqp)?g.sqp:''}}
+// what another player's wingmen carry: only mounts they have, only things that fit them
+const okKits=g=>Object.fromEntries(Object.keys(WM).map(id=>[id,Object.fromEntries(wingSlotIds(id).filter(k=>wingFits(g?.[id]?.[k],k)).map(k=>[k,g[id][k]]))]));
 // never trust what arrives: anything unknown is replaced
 function okCfg(c){c=c||{};const ch=Object.hasOwn(CH,c.ch)?c.ch:'slag',L=c.load||{},n=(v,m)=>clamp(num(v)|0,0,m),p=c.paint||{},hex=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,
   load=Object.fromEntries(SL.map(k=>[k,isW(L[k])&&W[L[k]].sl===k?L[k]:null]));load.sh=isSH(L.sh)?L.sh:null;const hand=okHand(c.hand);for(const a in hand)load[a]=null;
   const Q=c.pt||{},pt=Object.fromEntries(PSL.filter(k=>isPart(Q[k],k)).map(k=>[k,Q[k]]));
   return fitParts({ch,load,hand,pt,tag:cleanTag(c.tag),look:{[ch]:lkCode(c.look?.[ch])||undefined},hp:Object.fromEntries(PARTS.map(k=>[k,clamp(num(c.hp?.[k]??1),0,1)])),arm:n(c.arm,8),sink:n(c.sink,12),jet:n(c.jet,6),bin:n(c.bin,4),paint:{p:hex(p.p,'#c9bfa8'),a:hex(p.a,'#d0502a'),pat:Object.hasOwn(PATS,p.pat)?p.pat:'plain',num:String(p.num||'').replace(/\D/g,'').slice(0,3),em:Object.hasOwn(EMB,p.em)?p.em:'none'},
-    wing:[...new Set(Array.isArray(c.wing)?c.wing:[])].filter(i=>Object.hasOwn(WM,i)).slice(0,3),sq:Object.hasOwn(TRH,c.sq)?c.sq:''})}
+    wing:[...new Set(Array.isArray(c.wing)?c.wing:[])].filter(i=>Object.hasOwn(WM,i)).slice(0,3),wg:okKits(c.wg),sq:Object.hasOwn(TRH,c.sq)?c.sq:''})}
 const roster=()=>co.seats.filter(Boolean).map(s=>({id:s.id,ch:s.cfg.ch,p:s.cfg.paint.p,tag:s.cfg.tag,human:s.human,ready:s.ready}));
 function sendRoster(){coSend({k:'ro',mode:co.mode,seats:roster()});if(scr==='lobby'&&state==='menu')go('lobby')}
 const seatFull=()=>co.seats.filter(Boolean);
@@ -4872,7 +4963,7 @@ const SPOT=[0,22,-22,44];
 function coDeploy(c,late){
   gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
   const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
-  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');
+  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');
   co.on=true;co.guest=co.id!==0;co.menu=false;co.end=null;co.sent.clear();co.out=[];
   M={c,K,D,loading:true};state='menu';scr='';
   const run=()=>{if(!co.on)return;const w=K.map();w.b=c.b;w.site=siteFor(c);w.seed=c.s;w.el=c.tw=='night'?-.14:c.el;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:c.pay,i0:0,obj:'',base,mech,ord:0};
@@ -4902,7 +4993,7 @@ function coRoster_(){const seats=co.room?co.seats.filter(s=>s&&s.human):[{id:0,c
   return{wings:coPick(seats.map(s=>({own:s.id,list:s.cfg.wing}))),squads:coPick(seats.map(s=>({own:s.id,list:s.cfg.sq?[s.cfg.sq,'rifle']:['rifle']})))}}
 // put them on the ground, each beside the player who brought them
 function coCrewUp(){const c=coRoster_(),at=id=>id?co.seats[id]?.ent||P:P;M.ord=0;
-  c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own));e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
+  c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own),(w.own?co.seats[w.own]?.cfg.wg?.[w.k]:gearOf(w.k))||{});e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
   trBegin(c.squads.map(q=>({...q,L:at(q.own)})))}
 const seatOf=o=>co.on&&o.own?co.seats[o.own]:null;
 // whom a wingman or squad follows, what they were told, and what that player is aiming at
@@ -5045,7 +5136,7 @@ function coProxy(d){
   try{if(d.ty==='turret')e=turret(x,z,d.team?1:0);
     else if(d.ty==='prop')e=prop(buildReactor(d.team?0xff6a30:0x50e0ff,d.big?18:undefined),{x,z,team:d.team?1:0,n:words(d.n,30),hp:1,r:d.big?8.5:7,ah:d.big?8:6});
     else if(d.ty==='hauler')e=add({type:'hauler',team:0,n:words(d.n,30),m:buildHauler(),x,z,y:H(x,z),h:0,v:0,hp:{ct:1},mx:{ct:1},ah:4,r:5.5,w:[],K:{val:0}});
-    else if(d.wing){if(Object.hasOwn(WM,d.wing)){e=spawnWing(d.wing,clamp(d.slot|0,0,2));e.x=x;e.z=z;e.y=H(x,z);e.own=d.own|0}}
+    else if(d.wing){if(Object.hasOwn(WM,d.wing)){e=spawnWing(d.wing,clamp(d.slot|0,0,2),P,Object.fromEntries((d.w||[]).filter(k=>isW(k)).map(k=>[W[k].sl,k])));e.x=x;e.z=z;e.y=H(x,z);e.own=d.own|0}}
     else if(Object.hasOwn(FO,d.kind)){e=spawn(d.kind,x,z,{n:words(d.n,30),w:(d.w||[]).filter(k=>Object.hasOwn(W,k)),sh:0,hand:okHand(d.hd),p:num(d.p)||undefined,side:d.team?1:0,look:lkCode(d.lk)});if(!d.team){e.team=0;e.ally=1}if(d.zm){e.zom=1;e.r=4;for(const o of Object.values(e.m.M).flat())charr(o,false)}}
     if(!e)return;e.nid=d.i|0;e.n=words(d.n,30);
     for(const p in e.mx){const v=num(d.mx?.[p]);if(v>0)e.mx[p]=e.hp[p]=v}
@@ -5497,7 +5588,7 @@ function mdContract(k){return{k:'m_'+k,b:k==='auger'?'rust':k==='fort'||k==='sie
 // on your own: the same steps as playing together, without the others
 function mdSolo(c){played('modes');gm='merc';G=SV.merc;const K=KM[c.k],D=c.D;for(const p of need())G.hp[p]=max(.3,G.hp[p]);
  const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D,loading:true};
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D,loading:true};
  const run=()=>{const w=K.map();w.b=c.b;w.seed=c.s;w.az=c.az;loadWorld(w);M={c,K,D,w,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,i0:0,obj:'',base,mech,ord:0};
   makePlayer(...w.start,0);lock=0;zoom=false;hurt=0;const r=coRoster_(),crew=crewModes(K.mode);co.w=crew?r.wings.length:0;co.q=crew?r.squads.length:0;K.begin();K.after();if(crew)coCrewUp();state='play';$('load').hidden=true;layout();say(K.n,3);radio('Marsh',K.brief)};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -6050,7 +6141,7 @@ KM.m_weekly={n:'Weekly challenge',d:'',mode:'weekly',base:0,map:()=>weekArena(M.
   M.obj=`${M.week.tw.n}. Wave ${max(1,s.wave)} of ${n}${up?`, ${up} left`:''}. ${mdClock(M.t)}`}};
 function weekStart(){played('modes');const q=weekPlan(weekNo()),loan=loanerMech(q.loan),c={k:'m_weekly',b:q.b,D:2,s:q.seed,c:CLIENT[0],pay:0},K=KM.m_weekly;gm='merc';G=SV.merc;
  const w_=weekSave();w_.tries++;persist();
- clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D:2,loading:true};
+ clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent=`Dropping into ${BIO[c.b].n}`;app.classList.remove('menu','docked');state='menu';scr='';M={c,K,D:2,loading:true};
  const run=()=>{M={week:q};const w=K.map();w.b=c.b;w.seed=c.s;w.el=q.tw.k==='night'?-.14:w.el;loadWorld(w);M={c,K,D:2,w,week:q,t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,i0:0,obj:'',base:{...loan.hp},mech:loan,ord:0};
   co.w=co.q=0;makePlayer(...w.start,0,loan);lock=0;zoom=false;hurt=0;K.begin();K.after();state='play';$('load').hidden=true;layout();say(`${q.name}: ${q.tw.n}`,3);radio('Marsh',K.brief)};
  if(window.__sync)run();else setTimeout(run,60)}
@@ -6495,7 +6586,7 @@ const owMsg=()=>({k:'go',mode:'world',at:[round(P.x),round(P.z)],board:SV.merc.b
 function coWorld(at){
   gm='world';G=SV.world;co.mode='merc';co.on=true;co.guest=co.id!==0;co.menu=false;co.end=null;co.sent.clear();co.out=[];mdPick=false;hubFrom=hubWant=null;
   for(const p of need())G.hp[p]=max(.3,G.hp[p]);const base={...G.hp},mech=clone(Object.fromEntries(BF.filter(k=>k!='hp').map(k=>[k,G[k]])));
-  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}for(const m of parked)scene.remove(m.g);parked=[];$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu','docked');
+  clearWorld();if(show){scene.remove(show.g);show=null;shown=''}dropParked();$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu','docked');
   M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,loading:true};state='menu';scr='';
   const run=()=>{if(!co.on)return;if(world?.tag!=='open')buildOpen();
     M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:'',base,mech,ord:0,live:{},view:0,tod:G.w.tod};
