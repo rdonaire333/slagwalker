@@ -2095,7 +2095,7 @@ function stepShots(dt){for(const s of shots){co.ghost=!!s.by?.ghost;if(s.wait>0)
  for(const d of debris){d.t-=dt;d.v.y-=24*dt;d.o.position.addScaledVector(d.v,dt);d.o.rotation.x+=d.w.x*dt;d.o.rotation.z+=d.w.z*dt;const g=H(d.o.position.x,d.o.position.z)+1;if(d.o.position.y<g){d.o.position.y=g;d.v.multiplyScalar(.3).setY(abs(d.v.y)*.2);d.w.multiplyScalar(.4)}if(d.t>11&&random()<dt*16)puff(d.o.position,{add:1,c:[6,2,.35],s:1.6,e:.6,l:.35,v:V(0,5,0)});if(d.t>8&&random()<dt*9)puff(d.o.position,{c:[.08,.07,.07],a:.5,s:1,e:4,l:1,v:V(0,4,0)});if(d.t<=0){scene.remove(d.o);d.o.geometry.dispose()}}debris=debris.filter(d=>d.t>0)}
 
 /* ---------- enemy pilots ---------- */
-function shoot(e,w,tg,d){const D=e.team?df():{dmg:e.wing||e.bot?.95:e.ally?.55*df().dmg/.6:.55,aim:e.wing||e.bot?-.06:e.ally?df().aim:0},K=W[w.id],fast=K.cd<.5,you=tg===P||tg.net!=null,A=you?adaptHit(e,tg):null,miss=clamp(.16+d/750+(you?abs(tg.v)*.014:-.1)+D.aim+(A?A.aim:0)+(you?(tg.dashT>0?.5:0)+(M.cooling&&tg===P?.22:0)+(tg.air?.1:0):0),.02,.95),to=apt(tg);
+function shoot(e,w,tg,d){const D=e.team?df():{dmg:e.wing||e.bot?.95:e.ally?.55*df().dmg/.6:.55,aim:e.wing||e.bot?-.06:e.ally?df().aim:0},K=W[w.id],fast=K.cd<.5,you=tg===P||tg.net!=null,A=you?adaptHit(e,tg):null,miss=clamp(.16+d/750+(you?abs(tg.v)*.014:-.1)+D.aim-.02*(e.vet||0)+(A?A.aim:0)+(you?(tg.dashT>0?.5:0)+(M.cooling&&tg===P?.22:0)+(tg.air?.1:0):0),.02,.95),to=apt(tg);
  if(fast){w.n++;if(w.n>(w.id=='rotary'?16:6)){w.n=0;w.cd=rnd(2.6,4.2);return}w.cd=K.cd*1.2}else w.cd=K.cd*rnd(1.7,2.7)+(K.k=='missile'?4:0);
  const from=e.type!=='mech'&&e.type!=='titan'?apt(e).addScaledVector(fwd(e.h+e.tw),5):hitPt(e,w.p),dm=K.dmg*.62*D.dmg*(A?A.dmg:1);snd.shot(w.id,e);
  if(K.k=='beam'){const hit=random()>miss,b=hit?to.add(rv(1.6)):to.add(V(rnd(4,12)*sign(random()-.5),rnd(1,8),rnd(-6,6)));beam(from,b,e.team?0xff4a30:0x50ffd0,.13);if(hit)strike(tg,e,dm,K.ty)}
@@ -2222,8 +2222,8 @@ const WM={pike:{n:'Pike',k:'line',w:['laser','cannon'],p:0x7a8f5a,a:0x2b2b2b,cos
  hal:{n:'Halloran',k:'ace',w:['arc','rail'],p:0x35506a,a:0xe0c060,cost:0,quest:1,d:'The pilot you spared. Shoots like it.',h:['I owe you one.','Clean hit.','They have got my number.','Even now, I suppose.']}};
 const ORD=[['free','Fight freely'],['attack','Attack my target'],['follow','Stay close'],['hold','Hold here']];
 const wingSlots=()=>1+(G.base?.crew||0),wings=()=>ents.filter(e=>e.wing&&!e.dead);
-function spawnWing(id,i,L=P,kit=gearOf(id)){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'},guns=wingMounts(id).map(s=>kit[s]&&wingFits(kit[s],s)?kit[s]:stockGun(id,s)).filter(Boolean),plate=kit.arm&&wingFits(kit.arm,'arm')?PART[kit.arm]:null;for(const q of guns)load[W[q].sl]=q;const m=buildMech(mdTint({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0},0));m.g.scale.setScalar(K.sc);const k=(w.k=='scout'?.75:1.05)*(plate?(1+plate.size*.13)*(1+(plate.aff.s||0)/100):1),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
- return add({type:'mech',team:0,wing:id,slot:i,K,n:w.n,m,x,z,y:H(x,z),h:L.h,v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:guns.map(q=>({id:q,p:W[q].sl,cd:rnd(1,2),n:0})),side:i%2?1:-1,sT:6,ah:8.6*K.sc,r:5*K.sc})}
+function spawnWing(id,i,L=P,kit=gearOf(id),vet=vetOf(0,id)){const w=WM[id],K={...FO[w.k],n:w.n,v:21,r:w.k=='rain'?170:120,val:0,ace:0},load={la:'laser',ra:'cannon'},guns=wingMounts(id).map(s=>kit[s]&&wingFits(kit[s],s)?kit[s]:stockGun(id,s)).filter(Boolean),plate=kit.arm&&wingFits(kit.arm,'arm')?PART[kit.arm]:null;for(const q of guns)load[W[q].sl]=q;const m=buildMech(mdTint({p:w.p,a:w.a,load,bd:w.k,eye:0x50ffe0},0));m.g.scale.setScalar(K.sc);const k=(w.k=='scout'?.75:1.05)*(plate?(1+plate.size*.13)*(1+(plate.aff.s||0)/100):1)*(1+.05*vet),hp=Object.fromEntries(PARTS.map(p=>[p,FULL[p]*k])),[x,z]=open2(L.x+cos(L.h)*(i%2?-18:18),L.z-sin(L.h)*(i%2?-18:18)+8);
+ return add({type:'mech',team:0,wing:id,vet,slot:i,K,n:w.n,m,x,z,y:H(x,z),h:L.h,v:0,tw:0,pi:0,ph:random()*6,hp,mx:{...hp},w:guns.map(q=>({id:q,p:W[q].sl,cd:rnd(1,2),n:0})),side:i%2?1:-1,sT:6,ah:8.6*K.sc,r:5*K.sc})}
 const open2=(x,z)=>at_(x,z).some(b=>abs(b.x-x)<b.w+7&&abs(b.z-z)<b.d+7)?[P.x+rnd(-14,14),P.z+16]:[x,z];
 function callWings(){M.ord=0;M.team=null;(G.wing||[]).filter(i=>WM[i]&&!G.down?.[i]).slice(0,wingSlots()).forEach((id,i)=>{spawnWing(id,i);if(i==0)radio(WM[id].n,WM[id].h[0])})}
 function order(){if(!coHasCrew())return say('No one to give orders to');M.ord=((M.ord||0)+1)%4;const mine=wings().filter(e=>!e.own),sq=trMine().filter(q=>!q.own);
@@ -2378,28 +2378,28 @@ function trGoal(s,t,d){
  const far=s.k=='rocket'?130:90;if(d>far){const a=atan2(s.x-t.x,s.z-t.z);return[t.x+sin(a)*(far-20),t.z+cos(a)*(far-20)]}
  if((s.cT-=.1)<0){s.cT=rnd(.4,.8);s.goal=cover(s,t)}return s.goal||[s.x,s.z]}
 function trTracer(a,b,team){const d=b.clone().sub(a),l=d.length(),v=260;puff(a,{add:1,c:team?[7,2.2,.8]:[1,6,5],s:1.3,e:.5,l:.07});d.multiplyScalar(v/l);for(let i=0;i<2;i++)puff(a.clone().addScaledVector(d,i*.008),{add:1,c:team?[7,2.2,.8]:[1,6,5],s:.8,e:.6,l:l/v,v:d,d:0,k:1})};
-const trBy=s=>({x:s.x,y:s.y,z:s.z,team:s.team,K:{},hp:{}});
+const trBy=s=>({x:s.x,y:s.y,z:s.z,team:s.team,K:{},hp:{},...(s.team||s.post||s.ally?{}:{sq:s.k,own:s.own})});
 const TRM={k:'missile',q:1,c:0xffa060,ty:'missile',b:'seeker'};
 function trFlame(s,t,m,from){const sq=!!t.men,to=sq?V(t.x,t.y+1.5,t.z):apt(t),dir=to.clone().sub(from).normalize();if(!sq)to.y=from.y+1;
  for(let i=0;i<3;i++)puff(from,{add:1,c:[7,2.3,.4],s:1,e:4.5,l:.4,d:1.2,v:dir.clone().multiplyScalar(rnd(30,48)).add(rv(5))});
- if(sq){const l=trAlive(t).filter(q=>hypot(q.x-m.x,q.z-m.z)<19);if(l.length)trHurt(t,pick(l),2.2,null)}
+ if(sq){const l=trAlive(t).filter(q=>hypot(q.x-m.x,q.z-m.z)<19);if(l.length)trHurt(t,pick(l),2.2,trBy(s))}
  // a whole squad adds about 18 heat a second, well past what your heat sinks shed
- else if(t===P){if(!P.air||P.y-H(P.x,P.z)<12){P.heat=min(99,P.heat+1.4);s.acc+=.09*df().dmg;trSay('sqflame',1)}}else s.acc+=.12;
+ else if(t===P){if(!P.air||P.y-H(P.x,P.z)<12){P.heat=min(99,P.heat+1.4);s.acc+=.09*df().dmg;trSay('sqflame',1)}}else s.acc+=.12*(1+.04*(s.vet||0));
  if(time>s.sndT){s.sndT=time+.5;play('torch',{v:.25,at:s})}}
 function trFire(s,t,m,d){const from=V(m.x-sin(m.h)*1.4,m.y+1.8,m.z-cos(m.h)*1.4),sq=!!t.men;
  if(s.k=='flame')return trFlame(s,t,m,from);
  // one man in a rocket team fires at a time, so a volley can be dashed
- if(s.k=='rocket'&&!sq){if(time<(s.rk||0))return;s.rk=time+2.4;const dmg=s.team?3.6*df().dmg:3;for(let i=0;i<2;i++)missile(from.clone().setY(m.y+2.7),fwd(m.h+rnd(-.2,.2),rnd(.25,.55)),trBy(s),t,TRM,i*.18,dmg);
+ if(s.k=='rocket'&&!sq){if(time<(s.rk||0))return;s.rk=time+2.4;const dmg=s.team?3.6*df().dmg:3*(1+.04*(s.vet||0));for(let i=0;i<2;i++)missile(from.clone().setY(m.y+2.7),fwd(m.h+rnd(-.2,.2),rnd(.25,.55)),trBy(s),t,TRM,i*.18,dmg);
    if(t===P){say('Incoming rockets',1.5);trSay('sqrocket',1)}play('torp',{v:.3,at:s,r:1.5});return}
- if(sq){const l=trAlive(t);if(!l.length)return;const q=pick(l),hit=random()<(s.team?.28:.34);trTracer(from,V(q.x+(hit?0:rnd(-3,3)),q.y+(hit?1.8:rnd(.2,3)),q.z+(hit?0:rnd(-3,3))),s.team);if(hit)trHurt(t,q,3.5,null)}
- else{const miss=t===P?clamp(.35+abs(P.v)*.015+(P.air?.25:0)+(P.dashT>0?.4:0)+d/600,0,.9):.4,hit=random()>miss,to=apt(t).add(rv(hit?2:7));if(!hit)to.y+=rnd(1,6);trTracer(from,to,s.team);if(hit)s.acc+=(s.team?.35*df().dmg:.22)*(s.k=='eng'?.5:1)}
+ if(sq){const l=trAlive(t);if(!l.length)return;const q=pick(l),hit=random()<(s.team?.28:.34+.02*(s.vet||0));trTracer(from,V(q.x+(hit?0:rnd(-3,3)),q.y+(hit?1.8:rnd(.2,3)),q.z+(hit?0:rnd(-3,3))),s.team);if(hit)trHurt(t,q,3.5,trBy(s))}
+ else{const miss=t===P?clamp(.35+abs(P.v)*.015+(P.air?.25:0)+(P.dashT>0?.4:0)+d/600,0,.9):.4-.02*(s.vet||0),hit=random()>miss,to=apt(t).add(rv(hit?2:7));if(!hit)to.y+=rnd(1,6);trTracer(from,to,s.team);if(hit)s.acc+=(s.team?.35*df().dmg:.22)*(s.k=='eng'?.5:1)}
  if(time>s.sndT){s.sndT=time+.45;play('rotary',{v:.22,at:s,r:1.5})}}
 /* sappers leave a charge where your feet are. Keep walking and it goes off behind you */
 function trPlant(s,m){const p=V(P.x,H(P.x,P.z),P.z);s.chT=time+9;trCharges.push({p,t:2.4});warn(p,9,2.4);snd.beep(880,.1,.25);say('Charge planted. Move!',1.8);trSay('sqsap',1)}
 function trStepCharges(dt){for(const c of trCharges)if((c.t-=dt)<=0){blast(c.p,1.3);snd.boom(c.p,.7);if(hypot(P.x-c.p.x,P.z-c.p.z)<9&&P.y-c.p.y<6)harm(P,pick(['ll','rl']),13*df().dmg,{x:c.p.x,y:c.p.y,z:c.p.z,K:{},hp:{}});trBlast(c.p,9,6,null,0)}trCharges=trCharges.filter(c=>c.t>0)}
 /* your engineers patch the worst hit part while you stand still */
 function trPatch(s,dt){const L=leadOf(s);if(abs(L.v)>3||L.air||state!=='play')return;const n=s.men.filter(m=>!m.dead&&hypot(m.x-L.x,m.z-L.z)<26).length;if(!n)return;let w=null,wf=.6;for(const p of PARTS){const f=L.hp[p]/L.mx[p];if(f>0&&f<wf){wf=f;w=p}}if(!w)return;
- const h0=L.hp[w],half=L.mx[w]*.5;L.hp[w]=min(L.mx[w]*.6,h0+dt*.3*n);if(h0<half&&L.hp[w]>=half)soot(L);if(random()<dt*5)sparks(V(L.x+rnd(-3,3),L.y+rnd(1,5),L.z+rnd(-3,3)),2,5,[1,4,2])}
+ const h0=L.hp[w],half=L.mx[w]*.5;L.hp[w]=min(L.mx[w]*.6,h0+dt*.3*n*(1+.08*(s.vet||0)));if(h0<half&&L.hp[w]>=half)soot(L);if(random()<dt*5)sparks(V(L.x+rnd(-3,3),L.y+rnd(1,5),L.z+rnd(-3,3)),2,5,[1,4,2])}
 function trSquad(s,dt){
  if((s.tT-=dt)<0){s.tT=rnd(.7,1.1);s.tg=trTarget(s)}let t=s.tg;if(t&&(t.dead||t.n===0)){t=s.tg=null;s.tT=0}
  const d=t?hypot(t.x-s.x,t.z-s.z):1e9,K=TRK[s.k];s.asleep=s.team&&d>300&&s.men.every(m=>m.hp===TR.hp);
@@ -2425,7 +2425,7 @@ function trSquad(s,dt){
   const face=t&&s.see?atan2(m.x-t.x,m.z-t.z):m.v>.5?atan2(-dx,-dz):m.h;m.h=wrap(m.h+clamp(wrap(face-m.h),-6*dt,6*dt));m.ph+=m.v*1.5*dt;
   if(t&&s.see&&!s.asleep&&(m.cd-=dt)<0){m.cd=rnd(...K.cd);if(s.k!='flame'||hypot(t.x-m.x,t.z-m.z)<K.range)trFire(s,t,m,d)}}
  // rifle fire on a mech lands as one blow a second or so, not one per bullet
- if((s.accT-=dt)<0){s.accT=rnd(1,1.4);if(s.acc&&t&&!t.men&&!t.dead){if(t===P)hitMe({x:s.x,y:s.y,z:s.z,K:{},hp:{}},s.acc,'kinetic');else harm(t,'ct',s.acc,{x:s.x,y:s.y,z:s.z,team:0,K:{},hp:{}},'kinetic')}s.acc=0}
+ if((s.accT-=dt)<0){s.accT=rnd(1,1.4);if(s.acc&&t&&!t.men&&!t.dead){if(t===P)hitMe({x:s.x,y:s.y,z:s.z,K:{},hp:{}},s.acc,'kinetic');else harm(t,'ct',s.acc,trBy(s),'kinetic')}s.acc=0}
  if(s.team&&!trTold.seen&&s.n&&hypot(s.x-P.x,s.z-P.z)<170){trTold.seen=1;radio('Marsh','Riflemen on the ground. Walk over them, punch through them, or use something that bursts.')}}
 
 /* ---------- drawing ---------- */
@@ -3208,17 +3208,17 @@ function fxGuard(p,quiet){const l=[],gun=(x,z)=>{const t=turret(x,z,0);t.of='al'
 function fxStand(id){if(!sqs.some(s=>s.post?.id===id))return;sqs=sqs.filter(s=>s.post?.id!==id);trDraw()}
 
 /* ===== saves, money, loadout and every menu screen ===== */
-const fresh=()=>({at:0,look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],wg:{},down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
+const fresh=()=>({at:0,look:{},cr:60,ch:'slag',own:['slag'],inv:['laser','cannon','seeker','flak'],load:{la:'laser',ra:'cannon',rt:'seeker',sh:'flak'},arm:2,sink:4,bin:1,jet:0,pt:{},hand:{},base:{},bay:[],worn:{},hired:[],wing:[],wg:{},xp:{},aa:{},down:{},sqh:[],sqp:'',nm:'',sets:{},wd:1,career:null,skill:null,paint:{p:'#c9bfa8',a:'#d0502a',pat:'plain',num:'',em:'none'},hp:Object.fromEntries(PARTS.map(p=>[p,1])),prog:0,jobs:0,kills:0,board:null,mid:null});
 // saves from before shields existed: hand over a flak screen, fitted only if there is room
 const PD={story:['#c9bfa8','#d0502a'],merc:['#2f6a70','#e0a030'],world:['#b8492c','#f2efe6']};
-function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];if(!s.wg||typeof s.wg!=='object'||Array.isArray(s.wg))s.wg={};for(const q of Object.values(s.wg))for(const i of Object.values(q||{}))if(typeof i==='string')item(i);s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
+function norm(s,k){s.jet??=0;mintSave(s);fitParts(s);for(const m of s.bay||[])fitParts(m);for(const m of[s,...(s.bay||[])]){m.hand=okHand(m.hand);for(const a in m.hand)if(m.load)m.load[a]=null;if(!m.look||typeof m.look!=='object')m.look={}}s.base??={};s.bay??=[];s.worn??={};s.hired??=[];s.wing??=[];for(const k of['xp','aa'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};if(!s.wg||typeof s.wg!=='object'||Array.isArray(s.wg))s.wg={};for(const q of Object.values(s.wg))for(const i of Object.values(q||{}))if(typeof i==='string')item(i);s.down??={};s.sqh??=[];s.sqp??='';s.nm??='';if(!s.sets||typeof s.sets!=='object'||Array.isArray(s.sets))s.sets={};s.wd??=1;s.mid??=null;s.career??=null;s.skill??=null;s.paint??={p:(PD[k]||PD.story)[0],a:(PD[k]||PD.story)[1],pat:'plain',num:'',em:'none'};if(s.w){s.w.q??={};s.w.f??={};s.w.gar??={};s.w.war??=freshWar();s.w.fx??={};s.w.fr??=2}if(!('sh' in s.load)){if(!s.inv.includes('flak'))s.inv.push('flak');s.load.sh=null;if(tons(s)+SH.flak.t<=CH[s.ch].cap)s.load.sh='flak'}return s}
 function tons(s){return SL.reduce((a,k)=>a+(s.load[k]?W[s.load[k]].t:0),0)+(SH[s.load.sh]?.t||0)+sysTons(s)+handTons(s)}
 /* ---------- one garage for every mode ---------- */
 // Money, mechs, weapons, upgrades and wingmen are shared. Missions, story, contracts and the world map stay with their mode.
 // Each mode's save still carries a full copy, so codes, sync and cloud saves keep their shape. gt says which copy is newest.
 const BF=['ch','load','hand','arm','sink','bin','jet','pt','hp','paint','nm','look'];
 const UP={bay:{n:'Extra mech bay',c:[90,180,270,360],d:'Park another mech, ready to swap in.'},shop:{n:'Workshop',c:[100,200,320],d:'Repairs cost 12% less per level.'},crew:{n:'Bunks and briefing room',c:[120,240],d:'One more wingman can fly with you.'},scan:{n:'Range radar',c:[130],d:'More warning before raids, and nearby salvage shows on the map.'},ref:{n:'Refinery',c:[160,280],d:'Outposts earn 50% more per level.'}};
-const GK=['cr','own','inv','base','bay','worn','hired','wing','wg','down','sqh','sqp','sets','refund','career','skill',...BF,'gt','gv'];
+const GK=['cr','own','inv','base','bay','worn','hired','wing','wg','xp','aa','down','sqh','sqp','sets','refund','career','skill',...BF,'gt','gv'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const freshGarage=()=>{const f={...fresh(),refund:0,gt:0,gv:1};return Object.fromEntries(GK.map(k=>[k,f[k]]))};
 const GAR=freshGarage();
@@ -3624,6 +3624,10 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:12,date:'December 27',title:'Your team learns',lines:[
+ 'Wingmen and squads now earn experience and climb five ranks. A higher rank makes them a little tougher and a little surer.',
+ 'Keep them from going down, mission after mission, and they learn faster. Ranks are never lost.',
+ 'Anti-air for Twitch and the Rocket team: buy it in Home base and they go after helicopters first.']},
 {n:11,date:'December 27',title:'Bigger garage, better wingmen',lines:[
  'Two more mech bays to buy, five in all, so you can keep one of every kind of mech. Home base, then Mech bays.',
  'A bay holds one mech, and the one you are using counts. Mechs you already have are all kept.',
@@ -4098,11 +4102,11 @@ const gearOf=id=>({...(G.wg?.[id]||{})});
 function wingSpec(id,kit){const s={ch:WM[id].k==='scout'?'whippet':'slag',load:{sh:null},arm:0,sink:12,bin:1,jet:0,pt:{},hand:{}};
  for(const k of wingMounts(id))s.load[k]=kit[k]&&wingFits(kit[k],k)?kit[k]:stockGun(id,k);
  if(kit.arm&&wingFits(kit.arm,'arm'))s.pt.arm=kit.arm;return fitParts(s)}
-function wingScore(id,kit=gearOf(id)){const s=wingSpec(id,kit),r=rateMech(s);return r.total-kitMax(s)*8}
+function wingScore(id,kit=gearOf(id)){const s=wingSpec(id,kit),r=rateMech(s);return round((r.total-kitMax(s)*8)*(1+.04*vetOf(0,id)))+(id==='twitch'&&aaOf(0,id)?20:0)}
 const SQUAD_SCORE={rifle:60,flame:70,rocket:90,eng:70};
 const flyingNow=()=>(G.wing||[]).filter(i=>WM[i]&&!G.down?.[i]).slice(0,wingSlots());
 function teamScore(){const mech=rateMech(G).total,wing=flyingNow().reduce((a,i)=>a+wingScore(i),0),
- squad=SQUAD_SCORE.rifle+(G.sqh?.includes(G.sqp)?SQUAD_SCORE[G.sqp]:0);return{mech,wing,squad,total:mech+wing+squad}}
+ squad=['rifle',...(G.sqh?.includes(G.sqp)?[G.sqp]:[])].reduce((a,k)=>a+round(SQUAD_SCORE[k]*(1+.06*vetOf(0,k)))+(k==='rocket'&&aaOf(0,k)?20:0),0);return{mech,wing,squad,total:mech+wing+squad}}
 const arrow=d=>d?` <i class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${abs(d)}</i>`:'';
 function scoresHTML(was){const t=teamScore();return`<div class="scores" role="status"><span>Mech score<b>${t.mech}</b></span><span>Team score<b>${t.total}${arrow(was==null?0:t.total-was)}</b></span><small>Your mech ${t.mech}, wingmen ${t.wing}, squads ${t.squad}</small></div>`}
 
@@ -4320,7 +4324,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='67853a2d9e'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='3ba2228d7f'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -4840,7 +4844,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='aa415fb3'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='19b960be'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -4900,7 +4904,7 @@ function coQuit(why=''){
 function coStop(){co.w=co.q=0;P.haul=false;co.on=co.guest=co.ghost=co.replay=co.menu=false;co.out=[];co.sent.clear();co.end=null;for(const s of co.seats)if(s){s.ent=null;s.down=0;s.pose=null}}
 
 /* ---------- what each player brings ---------- */
-function myCfg(){const g=SV.merc;return{ch:g.ch,load:{...g.load},hand:{...g.hand},hp:{...g.hp},arm:g.arm,sink:g.sink,jet:g.jet||0,bin:g.bin,pt:{...g.pt},paint:{p:g.paint.p,a:g.paint.a,pat:g.paint.pat,num:String(g.paint.num||'').replace(/\D/g,'').slice(0,3),em:g.paint.em},tag:myTag(),look:{[g.ch]:g.look?.[g.ch]},wing:(g.wing||[]).filter(i=>WM[i]&&!g.down?.[i]).slice(0,wingSlots()),wg:clone(g.wg||{}),sq:g.sqh?.includes(g.sqp)?g.sqp:''}}
+function myCfg(){const g=SV.merc;return{ch:g.ch,load:{...g.load},hand:{...g.hand},hp:{...g.hp},arm:g.arm,sink:g.sink,jet:g.jet||0,bin:g.bin,pt:{...g.pt},paint:{p:g.paint.p,a:g.paint.a,pat:g.paint.pat,num:String(g.paint.num||'').replace(/\D/g,'').slice(0,3),em:g.paint.em},tag:myTag(),look:{[g.ch]:g.look?.[g.ch]},wing:(g.wing||[]).filter(i=>WM[i]&&!g.down?.[i]).slice(0,wingSlots()),wg:clone(g.wg||{}),vet:Object.fromEntries(UNITS().map(k=>[k,rankOf(xpOf(k).x)])),aa:{...g.aa},sq:g.sqh?.includes(g.sqp)?g.sqp:''}}
 // what another player's wingmen carry: only mounts they have, only things that fit them
 const okKits=g=>Object.fromEntries(Object.keys(WM).map(id=>[id,Object.fromEntries(wingSlotIds(id).filter(k=>wingFits(g?.[id]?.[k],k)).map(k=>[k,g[id][k]]))]));
 // never trust what arrives: anything unknown is replaced
@@ -4908,7 +4912,7 @@ function okCfg(c){c=c||{};const ch=Object.hasOwn(CH,c.ch)?c.ch:'slag',L=c.load||
   load=Object.fromEntries(SL.map(k=>[k,isW(L[k])&&W[L[k]].sl===k?L[k]:null]));load.sh=isSH(L.sh)?L.sh:null;const hand=okHand(c.hand);for(const a in hand)load[a]=null;
   const Q=c.pt||{},pt=Object.fromEntries(PSL.filter(k=>isPart(Q[k],k)).map(k=>[k,Q[k]]));
   return fitParts({ch,load,hand,pt,tag:cleanTag(c.tag),look:{[ch]:lkCode(c.look?.[ch])||undefined},hp:Object.fromEntries(PARTS.map(k=>[k,clamp(num(c.hp?.[k]??1),0,1)])),arm:n(c.arm,8),sink:n(c.sink,12),jet:n(c.jet,6),bin:n(c.bin,4),paint:{p:hex(p.p,'#c9bfa8'),a:hex(p.a,'#d0502a'),pat:Object.hasOwn(PATS,p.pat)?p.pat:'plain',num:String(p.num||'').replace(/\D/g,'').slice(0,3),em:Object.hasOwn(EMB,p.em)?p.em:'none'},
-    wing:[...new Set(Array.isArray(c.wing)?c.wing:[])].filter(i=>Object.hasOwn(WM,i)).slice(0,3),wg:okKits(c.wg),sq:Object.hasOwn(TRH,c.sq)?c.sq:''})}
+    wing:[...new Set(Array.isArray(c.wing)?c.wing:[])].filter(i=>Object.hasOwn(WM,i)).slice(0,3),wg:okKits(c.wg),vet:Object.fromEntries(UNITS().map(k=>[k,n(c.vet?.[k],VET_AT.length)])),aa:Object.fromEntries(Object.keys(AA_WHO).map(k=>[k,c.aa?.[k]?1:0])),sq:Object.hasOwn(TRH,c.sq)?c.sq:''})}
 const roster=()=>co.seats.filter(Boolean).map(s=>({id:s.id,ch:s.cfg.ch,p:s.cfg.paint.p,tag:s.cfg.tag,human:s.human,ready:s.ready}));
 function sendRoster(){coSend({k:'ro',mode:co.mode,seats:roster()});if(scr==='lobby'&&state==='menu')go('lobby')}
 const seatFull=()=>co.seats.filter(Boolean);
@@ -4993,7 +4997,7 @@ function coRoster_(){const seats=co.room?co.seats.filter(s=>s&&s.human):[{id:0,c
   return{wings:coPick(seats.map(s=>({own:s.id,list:s.cfg.wing}))),squads:coPick(seats.map(s=>({own:s.id,list:s.cfg.sq?[s.cfg.sq,'rifle']:['rifle']})))}}
 // put them on the ground, each beside the player who brought them
 function coCrewUp(){const c=coRoster_(),at=id=>id?co.seats[id]?.ent||P:P;M.ord=0;
-  c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own),(w.own?co.seats[w.own]?.cfg.wg?.[w.k]:gearOf(w.k))||{});e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
+  c.wings.forEach((w,i)=>{const e=spawnWing(w.k,w.slot,at(w.own),(w.own?co.seats[w.own]?.cfg.wg?.[w.k]:gearOf(w.k))||{},vetOf(w.own,w.k));e.own=w.own;if(!i)radio(WM[w.k].n,WM[w.k].h[0])});
   trBegin(c.squads.map(q=>({...q,L:at(q.own)})))}
 const seatOf=o=>co.on&&o.own?co.seats[o.own]:null;
 // whom a wingman or squad follows, what they were told, and what that player is aiming at
@@ -5212,8 +5216,8 @@ function coFrame(dt){
   if(M.ship&&M.shipY!=null){const s=M.ship.position;s.y+=(M.shipY-s.y)*min(1,dt*5);if(s.y>H(s.x,s.z)+.3)thrust(M.ship)}}
 
 /* ---------- the end of a mission ---------- */
-function coEnd(ok,text){co.end={ok,text};if(!co.guest&&co.room){coSend(coSnap());co.out=[];coSend({k:'end',ok,text,aw:careerAwards(),m:[M.bounty,M.bonus,M.salv,M.kills,M.t,M.paid&&M.ace?.hp.ct>0?1:0,[0,1,2,3].map(i=>co.seats[i]?.lost||[])]})}}
-function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost]=m.m||[];if(!M.md)for(const id of(lost?.[co.id]||[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=(bonus||[]).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(salv||[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)||Object.hasOwn(HAND,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;M.aw=okAwards(m.aw);
+function coEnd(ok,text){co.end={ok,text};if(!co.guest&&co.room){coSend(coSnap());co.out=[];coSend({k:'end',ok,text,aw:careerAwards(),m:[M.bounty,M.bonus,M.salv,M.kills,M.t,M.paid&&M.ace?.hp.ct>0?1:0,[0,1,2,3].map(i=>co.seats[i]?.lost||[]),vetOut()]})}}
+function coEnded(m){const[bounty,bonus,salv,kills,t,legs,lost,vet]=m.m||[];vetIn(vet);if(!M.md)for(const id of(lost?.[co.id]||[]).slice(0,3))if(Object.hasOwn(WM,id))(G.down??={})[id]=1;M.bounty=clamp(num(bounty),0,5000);M.bonus=(bonus||[]).slice(0,8).map(b=>[words(b[0],40),clamp(num(b[1]),0,500)]);M.salv=(salv||[]).filter(id=>Object.hasOwn(W,id)||Object.hasOwn(SH,id)||Object.hasOwn(HAND,id)).slice(0,8);M.kills=clamp(num(kills),0,200);M.t=num(t);M.legs=!!legs;M.aw=okAwards(m.aw);
   if(state==='play')finish(!!m.ok,words(m.text,80))}
 // the same pay as a solo contract, to each player. No contract of your own is touched
 function coSettle(){
@@ -6749,6 +6753,79 @@ ACT.mkbuy=i=>{const c=mkPrice(i);if(!c||G.cr<c){snd.beep(200);if(mkFull())toast(
  G.cr-=c;G.inv.push(i);const s=mkSave().at[mkHere()];s.ids=s.ids.filter(x=>x!==i);snd.cash();persist();toast('Bought: '+item(i).n);go('market')};
 {const d0=SCR.dock;SCR.dock=()=>{const h=d0(),town=mkHere();return town?h.replace('<div class="row2">',`<div class="list">${labCard('scr:market','Merchant',MK_TOWN[town].n+'. Rare and very rare gear.','Browse')}</div><div class="row2">`):h}}
 {const t0=KM.world.tick;KM.world.tick=function(dt){t0.call(this,dt);if(state==='play')mkSave().t+=dt}}
+/* ===== experience and ranks for wingmen and squads, the unhurt bonus, and anti-air =====
+   G.xp is {pike:{x:points,s:missions in a row without going down}, rifle:{...}}. G.aa is {twitch:1,rocket:1}. Both belong to the garage.
+   A rank is worked out from the points, and nothing ever takes points away: going down only ends the run that grows the bonus.
+   A fight's tally is M.xt[seat]={got:{key:points},fell:{key:1}}. Player 1 keeps it for everyone and sends it with the result;
+   in the open world points are banked as they are earned, since nothing there ends. */
+const VET_AT=[60,150,300,500,800],VET_KILL=10,VET_TAKE=25,VET_HOME=20,VET_RUN=5;
+const AA_COST=150,AA_WHO={twitch:'Twitch',rocket:'Rocket team'};
+const UNITS=()=>[...Object.keys(WM),'rifle',...Object.keys(TRH)];
+function rankOf(x){return VET_AT.filter(n=>x>=n).length}
+function xpOf(k){const q=G.xp?.[k];return{x:max(0,+q?.x||0),s:clamp(+q?.s|0,0,VET_RUN)}}
+// a player's own rank and anti-air, or what another player's device said about theirs
+const seatCfg=own=>co.on&&own&&own!==co.id?co.seats[own]?.cfg||{}:null;
+function vetOf(own,k){const c=seatCfg(own);return c?c.vet?.[k]||0:rankOf(xpOf(k).x)}
+function aaOf(own,k){const c=seatCfg(own);return!!(c?c.aa?.[k]:G.aa?.[k])}
+const unitName=k=>WM[k]?.n||(k==='rifle'?'Rifle squad':TRH[k].n);
+
+/* ---------- earning ---------- */
+const banked=()=>M?.K?.open&&!M.md;
+function bank(k,n,say_){const q=xpOf(k),was=rankOf(q.x),x=round(q.x+n*(1+.1*q.s));(G.xp??={})[k]={x,s:q.s};if(rankOf(x)>was){if(say_)toast(`${unitName(k)} reached rank ${rankOf(x)}`);return rankOf(x)}return 0}
+const tallyOf=seat=>(M.xt??={})[seat]??={got:{},fell:{}};
+function vetCredit(own,k,n){if(!M||co.guest||co.ghost||!UNITS().includes(k))return;const seat=co.on?own||0:0;
+ if(banked()){if(!seat){bank(k,n,true);(M.acted??={})[k]=1}return}
+ const t=tallyOf(seat);t.got[k]=(t.got[k]||0)+n}
+// going down: the run ends, and there is nothing for coming home this time
+function vetFell(own,k){if(!M||co.guest)return;const seat=co.on?own||0:0;tallyOf(seat).fell[k]=1;if(!seat){if(G.xp?.[k])G.xp[k].s=0;if(M.acted)delete M.acted[k]}}
+const byUnit=by=>by?.wing||by?.sq||null;
+{const k0=kill;kill=function(e,how,by){const was=e.dead,r=k0(e,how,by);if(!was&&e!==P&&e.team===1&&byUnit(by))vetCredit(by.own,byUnit(by),VET_KILL);
+  if(!was&&e.wing&&e.dead)vetFell(e.own,e.wing);return r}}
+{const k0=trKill;trKill=function(s,m,by){const was=s.n;k0(s,m,by);if(!was||s.n)return;
+  if(s.team){if(byUnit(by))vetCredit(by.own,byUnit(by),VET_KILL)}else if(!s.post&&!s.ally)vetFell(s.own,s.k)}}
+// your people still standing
+const vetAlive=seat=>[...wings().filter(e=>(co.on?e.own||0:0)===seat).map(e=>e.wing),...trMine().filter(q=>(co.on?q.own||0:0)===seat).map(q=>q.k)];
+// in the open world a place taken counts for everyone there
+{const tick0=KM.world.tick;KM.world.tick=function(dt){const r=tick0.call(this,dt);if(!M?.K?.open||M.md||co.guest||state!=='play')return r;
+  const n=takenNow();if(M.vetTaken!=null&&n>M.vetTaken)for(const k of vetAlive(0))vetCredit(0,k,VET_TAKE);M.vetTaken=n;return r}}
+// and docking is coming home, for those who did something since the last time
+{const d0=dock;dock=function(){if(state==='play'&&M?.dock&&M.acted){for(const k of vetAlive(0))if(M.acted[k]){bank(k,VET_HOME,true);G.xp[k].s=min(VET_RUN,xpOf(k).s+1)}M.acted=null;persist()}return d0()}}
+// the end of a fight. Coming home counts after a win, or if they got something done
+function vetSettle(){const seat=co.on?co.id:0,t=M.xt?.[seat]||{got:{},fell:{}},ok=!!M.res?.[0],alive=co.guest?t.alive||[]:vetAlive(seat),out=[];
+  for(const k of new Set([...Object.keys(t.got),...Object.keys(t.fell),...alive])){if(!UNITS().includes(k))continue;
+   const q=xpOf(k),fell=!!t.fell[k],home=!fell&&alive.includes(k)&&(ok||t.got[k]),pts=(+t.got[k]||0)+(home?VET_HOME:0);
+   const up=pts?bank(k,pts):0,now=xpOf(k);(G.xp??={})[k]={x:now.x,s:fell?0:home?min(VET_RUN,q.s+1):q.s};
+   if(pts||fell)out.push({k,pts:now.x-q.x,up,fell,s:G.xp[k].s})}
+  M.xt=null;return out}
+{const s0=settle;settle=function(){const m=M;if(!m||!m.res||m.K.open&&!m.md)return s0();const got=vetSettle();s0();if(RES){RES.vet=got;persist();if(scr==='result')go('result')}else persist()}}
+
+/* ---------- playing together: player 1 sends each player's tally with the result ---------- */
+function vetOut(){return[0,1,2,3].map(i=>({...(M.xt?.[i]||{got:{},fell:{}}),alive:vetAlive(i)}))}
+function vetIn(l){const q=Array.isArray(l)?l[co.id]:null,known=UNITS(),got={},fell={};for(const k of known){const n=clamp(num(q?.got?.[k]),0,2000);if(n)got[k]=n;if(q?.fell?.[k])fell[k]=1}
+  M.xt={[co.id]:{got,fell,alive:(Array.isArray(q?.alive)?q.alive:[]).filter(k=>known.includes(k)).slice(0,8)}}}
+
+/* ---------- what a rank does: a little tougher, a little surer ---------- */
+{const t0=trBegin;trBegin=function(list){const before=new Set(sqs);t0(list);for(const s of sqs)if(!s.team&&!before.has(s)){s.vet=vetOf(s.own,s.k);for(const m of s.men)m.hp=TR.hp*(1+.05*s.vet)}}}
+
+/* ---------- anti-air: aircraft first, unless you pointed at something ---------- */
+const nearAir=(o,far)=>{let b=null,bd=far;for(const e of ents){if(e.type!=='heli'||e.team!==1||e.dead||e.wake)continue;const d=hypot(e.x-o.x,e.z-o.z);if(d<bd){bd=d;b=e}}return b};
+{const c0=choose;choose=function(e){return e.wing==='twitch'&&ordOf(e)!==1&&aaOf(e.own,'twitch')&&nearAir(e,300)||c0(e)}}
+{const t0=trTarget;trTarget=function(s){return!s.team&&s.k==='rocket'&&ordOf(s)!==1&&aaOf(s.own,'rocket')&&nearAir(s,220)||t0(s)}}
+
+/* ---------- home base ---------- */
+const vetLine=k=>{const q=xpOf(k),r=rankOf(q.x);return`${r<VET_AT.length?`${VET_AT[r]-q.x} experience to rank ${r+1}.`:'The highest rank.'} ${q.s?`Not down in ${q.s===VET_RUN?`${VET_RUN} or more`:q.s} in a row: ${q.s*10}% more experience.`:'Missions in a row without going down earn more experience.'}`};
+const vetCards=keys=>`<h3>Experience</h3><div class="list">${keys.map(k=>info(unitName(k),vetLine(k),`Rank ${rankOf(xpOf(k).x)}`,'')).join('')}</div>`;
+const aaCard=k=>job(G.aa?.[k]?'none':'aa:'+k,`Anti-air for ${AA_WHO[k]}`,'Goes for helicopters and drones first, so you can stay on the mechs.',G.aa?.[k]?'Fitted':kcr(AA_COST),G.aa?.[k]?'on':G.cr<AA_COST?'poor':'');
+const aaHired=k=>k==='twitch'?G.hired.includes(k):G.sqh.includes(k);
+{const p0=HBCARD.pilots;HBCARD.pilots=pick=>{const mine=wingList().map(([k])=>k).filter(k=>G.hired.includes(k));
+  return p0(pick)+(aaHired('twitch')?`<div class="list">${aaCard('twitch')}</div>`:'')+(mine.length?vetCards(mine):'')}}
+{const b0=HBCARD.barracks;HBCARD.barracks=pick=>b0(pick)+(aaHired('rocket')?`<div class="list">${aaCard('rocket')}</div>`:'')+vetCards(['rifle',...Object.keys(TRH).filter(k=>G.sqh.includes(k))])}
+PAY.aa=k=>Object.hasOwn(AA_WHO,k)&&!G.aa?.[k]&&aaHired(k)&&{t:`anti-air for ${AA_WHO[k]}`,c:AA_COST,v:'Buy',d:'Goes for helicopters and drones first.'};
+ACT.aa=k=>{if(!Object.hasOwn(AA_WHO,k)||G.aa?.[k]||!aaHired(k)||G.cr<AA_COST)return snd.beep(200);G.cr-=AA_COST;(G.aa??={})[k]=1;snd.cash();persist();go('base',...scrA)};
+
+/* ---------- the result screen ---------- */
+const vetHTML=l=>l?.length?`<h3>Your team</h3><table>${l.map(q=>`<tr><td>${unitName(q.k)}${q.fell?', went down':''}</td><td>${q.pts?`+${q.pts} experience`:'No experience'}</td></tr>`).join('')}</table>${l.filter(q=>q.up).map(q=>`<p class="rankup">${unitName(q.k)} reached <b>rank ${q.up}</b></p>`).join('')}`:'';
+{const r0=SCR.result;SCR.result=()=>{const h=r0(),i=h.lastIndexOf('<div class="big">');return h.slice(0,i)+vetHTML(RES?.vet)+h.slice(i)}}
 /* ===== cockpit, HUD, camera and the main loop ===== */
 let WW=1,Hh=1,dpr=1,q=1,show=null,dollR=0;const hud=$('hud'),hx=hud.getContext('2d');
 $('menuBtn').onclick=()=>pause();$('dockBtn').onclick=()=>dock();$('mapBtn').onclick=()=>openMap();$('camBtn').onclick=()=>camSwap();
