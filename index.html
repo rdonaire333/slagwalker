@@ -484,7 +484,9 @@ const FILM={
  frost:{top:'#16304f',mid:'#4f7ea3',hor:'#cfe0e6',cl:'#b9ccd8',fog:'#9fb9c8',rock:'#56687a',sun:'#ffd2a2',sky:'#a9c8e8',gnd:'#8296ab',
   sunC:[1.05,1,1],dust:[.82,.88,.95],far:620,si:5,hi:.66,expo:.72,el:e=>min(e,.1+e*.18),mist:2,cloud:.7,grade:.7,haze:0,stone:.14,tuft:0,tufts:['#8a94a0']},
  cinder:{top:'#15121a',mid:'#3c3135',hor:'#a8603c',cl:'#4a3c3c',fog:'#54433f',rock:'#2b2729',sun:'#e89878',sky:'#8c8890',gnd:'#2c2424',
-  sunC:[1.25,.7,.45],dust:[.3,.25,.24],far:560,si:3.8,hi:1.15,expo:1,el:e=>min(e,.18+e*.25),mist:3,cloud:1,grade:.55,haze:0,stone:.34,tuft:.03,tufts:['#2e2a28']}};
+  sunC:[1.25,.7,.45],dust:[.3,.25,.24],far:560,si:3.8,hi:1.15,expo:1,el:e=>min(e,.18+e*.25),mist:3,cloud:1,grade:.55,haze:0,stone:.34,tuft:.03,tufts:['#2e2a28']},
+ city:{top:'#364258',mid:'#7d8290',hor:'#cdb8a8',cl:'#bfb8b4',fog:'#9c9894',rock:'#6a645e',sun:'#ffdcbc',sky:'#c2bfc6',gnd:'#55493f',
+  sunC:[1.08,.95,.78],dust:[.5,.48,.45],far:600,si:4.8,hi:.95,expo:.85,el:e=>min(e,.2+e*.25),mist:4,cloud:1,grade:.8,haze:0,stone:.4,tuft:0,tufts:['#6d6a58']}};
 // the look's soft noise, worked out once by the graphics chip and then read from a small picture: far cheaper than working it out for every pixel
 const filmNoise=(()=>{const n=256,rt=new THREE.WebGLRenderTarget(n,n,{depthBuffer:false}),px=new Uint8Array(n*n*4);
  pass(FS('void main(){vec2 i=floor(gl_FragCoord.xy);i-=256.*step(128.,i);gl_FragColor=vec4(fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),0.,0.,1.);}',{}),rt);
@@ -554,6 +556,10 @@ R.y=1.;
 R.z=1.;
 #elif defined(FILM_CINDER)
 R.w=1.;
+#elif defined(FILM_CITY)
+#ifdef FILM_ROCK
+R.w=1.; // loose stones: the dark rock
+#endif
 #else
 R.x=1.;
 #endif
@@ -573,6 +579,9 @@ side*=.55+tex(2.,(ux*ax.x+uz*ax.y)*.19+.4,(uxX*ax.x+uzX*ax.y)*.19,(uxY*ax.x+uzY*
 float lay=P.y*.4+fn2(T*.045)*4.5+fn2(T*.17)*1.8;float led=fn2(vec2(lay,3.7)),lip=fn2(vec2(lay+.22,3.7))-led;
 float nearBy=1.-smoothstep(90.,380.,far);led=mix(.5,led,.3+.7*nearBy);lip*=nearBy; // far hills are not striped
 float sat=dot(R,vec4(.55,.45,.2,.15));vec3 tint=R.x*vec3(1.02,.98,.93)+R.y*vec3(1.75,1.5,1.18)+R.z*vec3(.66,.8,1.)+R.w*vec3(.3,.27,.28);
+#ifdef FILM_CITY
+tint=vec3(.8,.74,.68);sat=.3;
+#endif
 rk=tone(side,sat,tint)*(.68+led*.6);
 if(uLite<.5){vec2 nx=textureGrad(uNrm,vec3(ux,2.),uxX,uxY).xy*2.-1.,nz=textureGrad(uNrm,vec3(uz,2.),uzX,uzY).xy*2.-1.;
  rn=vec3(0.,nx.y,nx.x)*ax.x+vec3(nz.x,nz.y,0.)*ax.y;}
@@ -632,6 +641,16 @@ if(R.z>.002){ // Frost Shelf: snow, wind-packed drifts and sheets of blue ice; d
  vec3 gn=vec3(0.);if(bump>0.&&wRock<1.)gn=flatN(5.,T/9.,.9,Tx/9.,Ty/9.)*bump*(1.-ice);
  float cap=smoothstep(.7,.9,N.y+(mid-.5)*.35); // snow holds on ledges
  cs+=R.z*mix(c,mix(rk,c,cap),wRock);gs+=R.z*mix(gn,rn*1.3*(1.-cap),wRock);rs+=R.z*mix(mix(.62,.1,ice),.8,wRock);}
+#ifdef FILM_CITY
+{ // Ruined City: cracked asphalt under pale rubble dust
+ vec3 pc=tex(3.,T/7.,Tx/7.,Ty/7.);float kl=lum(tex(4.,T/11.,Tx/11.,Ty/11.));
+ float dst=smoothstep(.55,.72,big+(mid-.5)*.45);
+ vec3 c=tone(pc,.15,vec3(.62,.62,.66))*(.8+fn2(T*.05+3.)*.4);
+ c*=mix(.55,1.,smoothstep(.2,.34,kl));
+ c=mix(c,tone(pc,.5,vec3(1.7,1.5,1.25)),dst*.8);
+ vec3 gn=vec3(0.);if(bump>0.&&wRock<1.)gn=mix(flatN(4.,T/11.,.9,Tx/11.,Ty/11.),flatN(3.,T/7.,1.1,Tx/7.,Ty/7.),dst)*bump;
+ cs+=mix(c,rk,wRock);gs+=mix(gn,rn*1.2,wRock);rs+=mix(.86,.82,wRock);}
+#endif
 if(R.w>.002){ // Cinder Fields: black volcanic ground, grey ash, and cracks that still glow
  vec3 bc=tex(6.,T/10.,Tx/10.,Ty/10.);
  float ash=smoothstep(.5,.66,big+(mid-.5)*.35);
@@ -674,7 +693,8 @@ const BIO={
  rust:{n:'Rust Flats',top:'#27386b',mid:'#a3617c',hor:'#ffb07c',sunC:[1.5,.75,.4],cl:'#ffb59a',fog:'#e9906b',far:760,g:['#b9705a','#75434a','#d59a78'],rock:'#a35a4c',sun:'#ffd2a0',si:5,sky:'#ffc3a8',gnd:'#7a4450',hi:.75,night:.12,expo:.78,dust:[.75,.42,.3]},
  salt:{n:'Salt Pan',top:'#1c5a8c',mid:'#6fb0c4',hor:'#f7e3c4',sunC:[1.4,1.15,.8],cl:'#ffffff',fog:'#dcd6c4',far:900,g:['#d9ccb4','#8d7968','#efe5d2'],rock:'#8a7767',sun:'#fff0d6',si:5,sky:'#cfe8f2',gnd:'#9a8a74',hi:.8,night:0,expo:.66,dust:[.8,.75,.65]},
  cinder:{n:'Cinder Fields',top:'#0b0a14',mid:'#4d3140',hor:'#dc7a48',sunC:[1.6,.6,.25],cl:'#6a4440',fog:'#8a5240',far:600,g:['#5a5052','#322c31','#6e5c56'],rock:'#3f363a',sun:'#ff9a66',si:3.6,sky:'#b08a92',gnd:'#6a4032',hi:1.3,night:.5,lava:1,expo:1.15,dust:[.28,.2,.19]},
- frost:{n:'Frost Shelf',top:'#07142e',mid:'#235479',hor:'#a5d3dc',sunC:[.7,.95,1.1],cl:'#7fb3c8',fog:'#7fa9bb',far:640,g:['#cfe0ea','#51697c','#eef6fa'],rock:'#5c7181',sun:'#dcefff',si:3.7,sky:'#a8d0ea',gnd:'#45586c',hi:.8,night:.75,aur:1,expo:.9,dust:[.8,.87,.93]}};
+ frost:{n:'Frost Shelf',top:'#07142e',mid:'#235479',hor:'#a5d3dc',sunC:[.7,.95,1.1],cl:'#7fb3c8',fog:'#7fa9bb',far:640,g:['#cfe0ea','#51697c','#eef6fa'],rock:'#5c7181',sun:'#dcefff',si:3.7,sky:'#a8d0ea',gnd:'#45586c',hi:.8,night:.75,aur:1,expo:.9,dust:[.8,.87,.93]},
+ city:{n:'Ruined City',top:'#242e42',mid:'#6e7080',hor:'#cfae98',sunC:[1.3,.95,.65],cl:'#a89c98',fog:'#97908c',far:620,g:['#6a655f','#3d3a3b','#8b8379'],rock:'#6e6660',sun:'#ffdab8',si:4.4,sky:'#c9b6ae',gnd:'#564a44',hi:.95,night:.35,expo:.85,dust:[.52,.45,.39]}};
 const skyU={su:{value:SUN},hor:T(),mid:T(),tp:T(),sc:T(),cl:T(),night:{value:0},aur:{value:0},time:{value:0},stm:{value:0},sfc:{value:V()},film:{value:0}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(2400,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:skyU,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 d;uniform vec3 hor,mid,tp,sc,cl,su;uniform float night,aur,time,stm,film;uniform vec3 sfc;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -736,11 +756,13 @@ function rockMat(b){TX.rN.repeat.set(3,3);TX.rC.repeat.set(3,3);return cache['r'
 function loadWorld({b='rust',seed=1,flats=[],road=null,town=[],hills=[],el=SEL,az=SAZ,site=null}){
  clearLand();N=150;S=1600;C=S/N;hs=new Float32Array((N+1)**2);RIM=560;WL=-1e9;farK=1;storm=0;const R=rng(seed*7919+3);
  look(BC[b],el,az,true);
+ const city=b==='city'&&!site;
  // height field
  const f1=fbm(5,seed*13+1,5),f2=fbm(9,seed*13+7,4),f3=fbm(26,seed+99,3),land=site&&owLand().hf,low=site?land(...site):0;
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=i*C-S/2,z=j*C-S/2,u=i/N,v=j/N,r=hypot(x,z);
   // on a site, the ground is the open world's ground there, eased so a fight can cross it
   let h=site?clamp((land(x+site[0],z+site[1])-low)*.55,-24,55)+(f3(u,v)-.5)*5:(f1(u,v)-.5)*62+max(0,f2(u,v)-.56)*120+(f3(u,v)-.5)*5;
+  if(city)h=0; // streets are flat; the hills still close the edge
   for(const[fx,fz,fr]of flats)h=lerp(h,0,1-smooth(fr*.75,fr*1.6,hypot(x-fx,z-fz)));if(road)h=lerp(h,h*.12,1-smooth(18,60,roadD(road,x,z)));
   for(const[hx,hz,hr,hh]of hills)h+=hh*(1-smooth(hr*.25,hr,hypot(x-hx,z-hz)));
   const e=r+(f1(v,u)-.5)*120;h+=smooth(555,700,e)*(95+f2(u,v)*130)+smooth(680,800,e)*60;hs[j*(N+1)+i]=h}
@@ -755,9 +777,9 @@ function loadWorld({b='rust',seed=1,flats=[],road=null,town=[],hills=[],el=SEL,a
  // rocks
  const geos=rockGeos(),rm=rockMat(b);
  const per=[[],[],[]],far=(x,z,r)=>!flats.some(f=>hypot(x-f[0],z-f[1])<f[2]*.8+r)&&!(road&&roadD(road,x,z)<16+r)&&!town.some(q=>hypot(x-q[0],z-q[1])<max(q[2],q[4])+r+4);
- for(let i=0;i<260;i++){const a=R()*7,r=40+sqrt(R())*600,x=cos(a)*r,z=sin(a)*r,s=R()<.16?6+R()*9:.7+R()*R()*4;if(!far(x,z,s))continue;const k=i%3;per[k].push([x,H(x,z)-s*.15,z,s,R()*7,R()*.5]);if(s>4)addB({x,z,w:s*.72,d:s*.72,t:H(x,z)+s*(.75+k*.35)})}
+ for(let i=0;i<260;i++){const a=R()*7,r=40+sqrt(R())*600,x=cos(a)*r,z=sin(a)*r,s0=R()<.16?6+R()*9:.7+R()*R()*4,s=city&&hypot(x,z)<CITY_R?min(s0,1.3):s0;if(!far(x,z,s))continue;const k=i%3;per[k].push([x,H(x,z)-s*.15,z,s,R()*7,R()*.5]);if(s>4)addB({x,z,w:s*.72,d:s*.72,t:H(x,z)+s*(.75+k*.35)})}
  per.forEach((l,k)=>{const im=new THREE.InstancedMesh(geos[k],rm,max(1,l.length)),o=new THREE.Object3D();l.forEach(([x,y,z,s,a,b],i)=>{o.position.set(x,y,z);o.rotation.set(b,a,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.count=l.length;im.castShadow=im.receiveShadow=true;im.frustumCulled=false;world.add(im);filmMesh(im,b)});
- K.done();for(const k in K.M)for(const m of K.M[k])if(m.parent!==world)world.add(m);clutter.reset()}
+ K.done();for(const k in K.M)for(const m of K.M[k])if(m.parent!==world)world.add(m);if(city)cityBuild({flats,road,town},seed);clutter.reset()}
 const KN=new THREE.Group(); // welding node for static pieces
 /* tanks, chimney blocks, and four kinds of plain building. Which kind, and its front, follow from its position, so a place always looks the same.
    Collision boxes match what is drawn, because mechs land on roofs */
@@ -813,13 +835,74 @@ const clutter=(()=>{const peb=new THREE.DodecahedronGeometry(.5,0),peb2=(()=>{co
   const I=round(px/q),J=round(pz/q);
   for(let i=I-n;i<=I+n;i++)for(let j=J-n;j<=J+n;j++){const r=h(i,j,1),X_=(i+h(i,j,2)-.5)*q,Z=(j+h(i,j,3)-.5)*q,d=hypot(X_-px,Z-pz);if(d>n*q||h(i,j,9)>dens())continue;const y=H(X_,Z);if(y<WL+.3)continue;const f=1-smooth(n*q*.7,n*q,d);o.position.set(X_,y,Z);o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4);
    if(full&&d<n*q){const e=h(i,j,12),dry=B.k==='frost'?0:B.k==='salt'?.012:B.k==='cinder'?.014:.05;
-    if(e<dry&&u<(show?420:220)){o.rotation.set(0,h(i,j,13)*6,0);o.scale.setScalar((1.1+h(i,j,14)*1.6)*f);o.updateMatrix();S_.setMatrixAt(u,o.matrix);S_.setColorAt(u++,c.set(B.k==='cinder'?'#2a2320':B.k==='salt'?'#8d8266':B.k==='meadow'?'#4c7a30':'#5e5a34').multiplyScalar(.7+h(i,j,8)*.7))}
+    if(e<dry&&u<(show?420:220)){o.rotation.set(0,h(i,j,13)*6,0);o.scale.setScalar((1.1+h(i,j,14)*1.6)*f);o.updateMatrix();S_.setMatrixAt(u,o.matrix);S_.setColorAt(u++,c.set(B.k==='cinder'?'#2a2320':B.k==='salt'?'#8d8266':B.k==='meadow'?'#4c7a30':B.k==='city'?'#4a4740':'#5e5a34').multiplyScalar(.7+h(i,j,8)*.7))}
     else if(e>.991&&j_<(show?90:50)){o.rotation.set(0,h(i,j,13)*6,h(i,j,14)*.3);o.scale.setScalar((.8+h(i,j,15)*1.2)*f);o.updateMatrix();W_.setMatrixAt(j_,o.matrix);W_.setColorAt(j_++,c.set(h(i,j,16)<.5?'#5a3a2c':'#3d4346').multiplyScalar(.8+h(i,j,8)*.5))}
     o.rotation.set(h(i,j,4),h(i,j,5)*6,h(i,j,6)*.4)}
    if(r<(film?film.stone:.62)&&a<maxA){o.scale.setScalar((.3+h(i,j,7)**3*2.6)*f);o.updateMatrix();A.setMatrixAt(a,o.matrix);A.setColorAt(a++,(film?c.set(film.rock):c.copy(B.rock)).multiplyScalar(.8+h(i,j,8)*.6))}
-   else if(r<(film?film.stone+film.tuft:.86)&&(film||B.k!=='frost'&&B.k!=='cinder')&&g<maxG){o.rotation.set(0,h(i,j,5)*6,0);o.scale.setScalar((.8+h(i,j,7)*1.1)*f);o.updateMatrix();G.setMatrixAt(g,o.matrix);G.setColorAt(g++,c.set(film?film.tufts[h(i,j,11)*film.tufts.length|0]:B.k==='salt'?'#b9b089':B.k==='meadow'?'#6fae3f':'#9a7a45').multiplyScalar(.7+h(i,j,8)*.6))}
+   else if(r<(film?film.stone+film.tuft:.86)&&(film||B.k!=='frost'&&B.k!=='cinder'&&B.k!=='city')&&g<maxG){o.rotation.set(0,h(i,j,5)*6,0);o.scale.setScalar((.8+h(i,j,7)*1.1)*f);o.updateMatrix();G.setMatrixAt(g,o.matrix);G.setColorAt(g++,c.set(film?film.tufts[h(i,j,11)*film.tufts.length|0]:B.k==='salt'?'#b9b089':B.k==='meadow'?'#6fae3f':'#9a7a45').multiplyScalar(.7+h(i,j,8)*.6))}
    else if(r>.95&&(B.k==='frost'||B.k==='salt')&&x<160){o.scale.setScalar((.8+h(i,j,7)*2.4)*f);o.updateMatrix();X.setMatrixAt(x,o.matrix);X.setColorAt(x++,c.set(B.k==='frost'?'#9fe4ff':'#f3e6ff'))}}
   A.count=a;G.count=g;X.count=x;S_.count=u;W_.count=j_;for(const m of[A,G,X,S_,W_]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}})();
+/* ===== Ruined City: a grid of streets between burnt-out blocks, for street fighting =====
+   Nothing here breaks apart. Each ninth of the town is welded into one or two meshes, so a whole town costs a
+   handful of draw calls; the lightest level leaves out windows, litter and wrecked cars */
+const CITY_P=84,CITY_B=56,CITY_R=505; // a street and a block repeat every CITY_P; streets run through x=0 and z=0
+// open ground a mission needs: its landing spots and arenas, its road and its own buildings
+const cityFree=(x,z,h,{flats,road,town,keep})=>(!keep||keep(x,z,h))&&!flats.some(f=>hypot(x-f[0],z-f[1])<(f[2]>=120?f[2]*.55:min(f[2]*.7,48))+h)&&
+ !(road&&roadD(road,x,z)<17+h)&&!town.some(q=>abs(x-q[0])<q[2]/2+h+16&&abs(z-q[1])<q[4]/2+h+16);
+// Out on Harrow the city is a district of its own, west of Tallow and well clear of every place. No region was moved
+// to make room for it, so outposts, crates and saved games are where they were
+const CITY_AT=[-1200,60],CITY_OR=300,CITY_OS=2003; // middle, reach, and the numbers its streets are drawn from
+const cityNear=(x,z)=>hypot(x-CITY_AT[0],z-CITY_AT[1]),cityK=(x,z)=>1-smooth(CITY_OR,CITY_OR+220,cityNear(x,z));
+// the open world's light and colours at a spot: the regions blended, with the city's over them near it
+const owBio=(x,z)=>{const w=bioW(x,z,{}),k=cityK(x,z);if(k){let t=0;for(const a in w)t+=w[a];for(const a in w)w[a]*=(1-k)/t;w.city=k}return mixBio(w)};
+// a crossroads for a contract's marker
+const cityStreet=s=>[CITY_AT[0]+CITY_P*(s%3-1),CITY_AT[1]+CITY_P*((s/3|0)%3-1)];
+// a mech brought back inside a building (a save from before the city stood here) is put out in the next street
+function cityOut(e){if(cityNear(e.x,e.z)>CITY_OR+40||!at_(e.x,e.z).some(b=>abs(b.x-e.x)<b.w+5&&abs(b.z-e.z)<b.d+5))return;e.x=CITY_AT[0]+round((e.x-CITY_AT[0])/CITY_P)*CITY_P;e.y=H(e.x,e.z)}
+// builds it around (ox,oz) at height oy, and says where each welded part is, so far ones can be hidden
+function cityBuild(map,seed,{x:ox=0,z:oz=0,y:oy=0,r:rad=CITY_R}={}){
+ const R=rng(seed*2203+11),full=!Qp().lite,chunks={};
+ const wall=[0x8b857b,0x7c6a5c,0x6f7276,0x9a8c78].map(c=>steel(c,{metalness:.08})),slab=steel(0x77736c,{metalness:.04}),kerb=steel(0x9b958a,{metalness:.04}),dark=steel(0x17191b,{metalness:.1}),iron=steel(0x6e3f2c,{metalness:.5}),ember=glow(0xff7a20,4);
+ const chunk=(x,z)=>chunks[clamp(floor((x+252)/168)+1,0,2)+3*clamp(floor((z+252)/168)+1,0,2)]??=(()=>({g:new THREE.Group(),K:kit(1/16,2)}))();
+ const n=floor(rad/CITY_P);
+ for(let I=-n;I<n;I++)for(let J=-n;J<n;J++){const cx=(I+.5)*CITY_P,cz=(J+.5)*CITY_P;if(hypot(cx,cz)>rad)continue;
+  const{g,K}=chunk(cx,cz),a=(m,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>K.add(g,'s',m,new THREE.BoxGeometry(w,h,d).toNonIndexed(),ox+x,oy+y,oz+z,rx,ry,rz);
+  const solidBox=(m,w,h,d,x,z,y=0)=>{a(m,w,h,d,x,y+h/2,z);addB({x:ox+x,z:oz+z,w:w/2,d:d/2,t:oy+y+h,lo:y?oy+y:undefined})};
+  // the pavement: a thin slab with a kerb, so the streets read at once in either look
+  a(kerb,CITY_B+2,.3,CITY_B+2,cx,0,cz);a(slab,CITY_B-3,.3,CITY_B-3,cx,.08,cz);
+  // every block is drawn from the same numbers, whether or not its building stands, so a mission never reshuffles the town
+  const kind=R(),w=28+R()*18,d=28+R()*18,x=cx+(R()-.5)*(CITY_B-w-4),z=cz+(R()-.5)*(CITY_B-d-4),tall=12+R()*R()*26,wl=wall[R()*4|0],Q=rng(R()*1e9>>>0);
+  const free=cityFree(ox+x,oz+z,max(w,d)/2,map);
+  if(full)for(let i=0;i<3;i++){const e=Q()<.5,s=Q()<.5?-1:1,o=(Q()-.5)*CITY_B,X=cx+(e?s*(CITY_B/2+4+Q()*7):o),Z=cz+(e?o:s*(CITY_B/2+4+Q()*7)),r=Q(),yaw=Q()*6;
+   if(!cityFree(ox+X,oz+Z,3,{...map,flats:[]}))continue;
+   if(r<.22){a(iron,4.6,1.7,9,X,1.3,Z,0,yaw,(Q()-.5)*.25);a(dark,4.2,1.6,4.4,X,2.7,Z,0,yaw);} // a burnt-out car, small enough to walk over
+   else for(let j=0;j<5;j++)a(j%2?wl:slab,1+Q()*3.4,.5+Q()*1.3,1+Q()*3,X+(Q()-.5)*7,.5,Z+(Q()-.5)*7,Q()-.5,Q()*6,Q()-.5)}
+  if(!free)continue;
+  if(kind<.56){ // a gutted building: three walls of uneven height and one side fallen open, so nothing can be trapped inside
+   const open=Q()*4|0;
+   for(let s=0;s<4;s++){const alongX=s<2,sg=s%2?1:-1,len=alongX?w:d,off=(alongX?d:w)/2-1.6;
+    for(let k=0;k<3;k++){if(s==open&&k==1)continue;
+     const L=len/3,t=(k-1)*L,h=max(7,tall*(s==open?.25+Q()*.3:.45+Q()*.75)),X=x+(alongX?t:sg*off),Z=z+(alongX?sg*off:t),W=alongX?L+.1:3.2,D=alongX?3.2:L+.1;
+     solidBox(wl,W,h,D,X,Z);a(dark,W+.5,1.4,D+.5,X,.7,Z);
+     if(!full)continue;
+     for(let y=6;y<h-2.5;y+=7)for(const q of[-1,1])a(dark,alongX?L*.26:3.5,3.4,alongX?3.5:L*.26,X+(alongX?q*L*.22:0),y,Z+(alongX?0:q*L*.22));
+     a(wl,alongX?L*.4:3.2,1.5+Q()*2.5,alongX?3.2:L*.4,X+(alongX?(Q()-.5)*L*.5:0),h+.8,Z+(alongX?0:(Q()-.5)*L*.5))}}
+   // what is left of the floors, and the heap below the open side
+   if(tall>18)for(let y=7;y<tall*.7;y+=7)a(slab,w*.42,.9,d-4,x-w*.24,y,z,0,0,(Q()-.5)*.12);
+   for(let i=0;i<(full?9:3);i++)a(i%3?wl:slab,2+Q()*5,.8+Q()*2,2+Q()*5,x+(Q()-.5)*w*.7,.6+Q(),z+(Q()-.5)*d*.7,(Q()-.5)*.7,Q()*6,(Q()-.5)*.7);
+   if(full&&Q()<.3){a(ember,2.2,.5,1.6,x+(Q()-.5)*w*.4,2,z+(Q()-.5)*d*.4,0,Q()*3);a(dark,3.4,1,2.8,x+(Q()-.5)*w*.3,1.2,z+(Q()-.5)*d*.3,0,Q()*3)}}
+  else if(kind<.76){ // a burnt tower: a solid core with bare floors above and bent rods on top
+   const h=tall*1.25+8,cw=w*.66,cd=d*.66;solidBox(wl,cw,h,cd,x,z);a(dark,cw+1,2.4,cd+1,x,1.2,z);
+   for(let y=7;y<h;y+=7){a(slab,cw+2.4,.8,cd+2.4,x,y,z);if(full)for(const q of[-1,0,1]){a(dark,cw*.18,3.6,cd+.5,x+q*cw*.3,y-3.4,z);a(dark,cw+.5,3.6,cd*.18,x,y-3.4,z+q*cd*.3)}}
+   for(const s of[-1,1])for(const t of[-1,1]){const e=3+Q()*6;a(slab,1.4,e,1.4,x+s*(cw/2-1),h+e/2,z+t*(cd/2-1));if(full)a(iron,.35,3+Q()*4,.35,x+s*(cw/2-1)+(Q()-.5)*2,h+e+1,z+t*(cd/2-1),(Q()-.5)*.8,0,(Q()-.5)*.8)}
+   a(slab,cw*.7,1,cd*.55,x+cw*.1,h+1.6,z,(Q()-.5)*.3,0,(Q()-.5)*.3)}
+  else if(kind<.9){ // two low shells with an alley between them
+   for(const s of[-1,1]){const h=8+Q()*9,sw=w*.34;solidBox(wl,sw,h,d*.9,x+s*w*.31,z);a(dark,sw+.6,1.4,d*.9+.6,x+s*w*.31,.7,z);a(dark,sw*.7,.8,d*.6,x+s*w*.31,h+.3,z);if(full){a(dark,sw*.34,4.6,d*.9+.5,x+s*w*.31,2.3,z);a(dark,sw*.55,2.2,d*.9+.5,x+s*w*.31,h*.7,z)}if(full)for(const q of[-1,0,1])a(dark,sw+.4,3,d*.14,x+s*w*.31,h*.55,z+q*d*.27)}}
+  else{ // a fallen lot: a waist-high wall to shoot over and a heap of floor slabs
+   solidBox(wl,w*.8,5,3,x,z+d*.4);solidBox(wl,3,7,d*.45,x-w*.4,z);
+   for(let i=0;i<(full?14:6);i++)a(i%2?slab:wl,3+Q()*8,.7+Q()*1.2,3+Q()*7,x+(Q()-.5)*w*.6,.8+Q()*2.4,z+(Q()-.5)*d*.5,(Q()-.5)*.9,Q()*6,(Q()-.5)*.9);
+   solidBox(slab,w*.3,3.4,d*.3,x,z-d*.05)}}
+ return Object.entries(chunks).map(([k,{g,K}])=>{K.done();world.add(g);return{g,x:ox+(k%3-1)*168,z:oz+((k/3|0)-1)*168}})}
 /* ===== weapons, chassis, enemy types and every machine model ===== */
 const W={ // sl: mount, t: tons, k: how it fires
  laser:{n:'Beam laser',sl:'la',t:3,heat:13,cd:1.5,dmg:15,k:'beam',c:0x60ffe0,cost:40,d:'Reliable, no ammo.'},
@@ -2230,12 +2313,12 @@ const SONG={
    h.slice(0,3).forEach((n,i)=>{mnote('cho',n,t,s*15.5,.3,mus,(i-1)*.6);mnote('brs',n-12,t,s*3,.36,mus,(i-1)*.4);mnote('brs',n-12,t+6*s,s*6,.32,mus,(i-1)*.4)});if(b%16>7)for(const[q,n,l]of THEME[b%8])mnote('str',n+12,t+q*s,l*s,.36);if(b%4==0)mnote('crs',60,t,3,.2);if(b%8==7)for(let i=8;i<16;i++)mnote('snr',62,t+i*s,.3,.08+(i-8)*.035)}}};
 // the score's mix: less sub, more presence, so it reads on a phone as well as on headphones
 function musBus(c,to){const g=c.createGain(),a=c.createBiquadFilter(),b=c.createBiquadFilter();a.type='lowshelf';a.frequency.value=170;a.gain.value=-8;b.type='peaking';b.frequency.value=1700;b.Q.value=.6;b.gain.value=5;g.connect(a);a.connect(b);b.connect(to);return g}
-const SV_={title:1.15,rust:1.9,salt:2.1,cinder:1.6,frost:2,kids:1.4,combat:.95,boss:.72};let sg='',sBar=0,sT=0,sI=0;
+const SV_={title:1.15,rust:1.9,salt:2.1,city:1.6,cinder:1.6,frost:2,kids:1.4,combat:.95,boss:.72};let sg='',sBar=0,sT=0,sI=0;
 function music_sting(){if(!ready()||!opt.music)return;const t=ac.currentTime+.05;[[0,57],[0,62],[0,66],[.18,69],[.36,74]].forEach(([d,n],i)=>mnote('brs',n,t+d,1.3,.26,mus,(i-2)*.25));mnote('tai',50,t,2,.6);mnote('tai',50,t+.36,2,.7);mnote('crs',60,t+.36,3,.2)}
 /* the little kids' tune: a skipping nursery beat in F */
 SONG.kids={bpm:104,pr:['F','C','Dm','Bb','F','C','Bb','F'],bar(b,t,s,[r,h]){const m=[[72,69,72,77],[76,72,76,79],[74,69,74,77],[74,70,74,77],[72,77,81,77],[79,76,72,76],[77,74,70,74],[72,69,65,69]][b%8];m.forEach((n,i)=>mnote('plk',n,t+i*s*4,s*4,.26,mus,i%2?.3:-.3));mnote('bas',r,t,s*7,.2);mnote('bas',r+7,t+s*8,s*7,.16);h.slice(0,3).forEach((n,i)=>mnote('pad',n-12,t,s*15,.08,mus,(i-1)*.5));[4,12].forEach(q=>mnote('shk',60,t+s*q,.2,.14));if(b%8>5)mnote('bell',m[0]+12,t,3,.1)}};
 /* which piece fits right now */
-function wantSong(play){if(!play)return'title';const l=mechs().filter(e=>!e.wake&&hypot(e.x-P.x,e.z-P.z)<480);if(l.some(e=>e.K.ace||e.K.boss))return'boss';if(l.length||M?.K!==KM.world&&state==='play'&&foes().some(e=>e.type=='turret'&&e.see&&e.tg===P))return'combat';return{meadow:'kids',rust:'rust',salt:'salt',cinder:'cinder',frost:'frost'}[B.k]||'rust'}
+function wantSong(play){if(!play)return'title';const l=mechs().filter(e=>!e.wake&&hypot(e.x-P.x,e.z-P.z)<480);if(l.some(e=>e.K.ace||e.K.boss))return'boss';if(l.length||M?.K!==KM.world&&state==='play'&&foes().some(e=>e.type=='turret'&&e.see&&e.tg===P))return'combat';return{meadow:'kids',rust:'rust',salt:'salt',cinder:'cinder',city:'cinder',frost:'frost'}[B.k]||'rust'}
 let calmT=0;
 function music(dt,combat,play){if(!ready())return;const n=ac.currentTime,sp=play?min(1.3,abs(P.v)/17):0,g=(x,v,t=.12)=>x.setTargetAtTime(v,n,t),air=play&&P.air;
  g(wind.g.gain,play?.045+sp*.03+(air?.09:0)+storm*.22:.02);g(wind.b.frequency,420+(air?380:0)+storm*250,.4);g(hum.g.gain,play?(P.off>0?.02:.13+sp*.06)+(P.jetOn&&air?.24:0):0);g(hum.o.frequency,36+sp*20+(P.jetOn?16:0));g(hum.o2.frequency,54.6+sp*30);g(hum.lf.frequency,120+sp*220+(P.jetOn&&air?420:0));g(servo.g.gain,play?min(.09,abs(P.twV||0)*.07):0,.05);g(servo.b.frequency,900+abs(P.twV||0)*700,.05);
@@ -3409,10 +3492,14 @@ function buildOpen(){
  // roads from each town and outpost to its nearest neighbour toward home
  const rd=new Float32Array(hs.length),T=PO.filter(p=>['town','post','lair','fort'].includes(p.type)),done=[T[0]];for(const p of T.slice(1).sort((a,b)=>hypot(a.x,a.z-300)-hypot(b.x,b.z-300))){const n=done.reduce((a,b)=>hypot(a.x-p.x,a.z-p.z)<hypot(b.x-p.x,b.z-p.z)?a:b);done.push(p);const L=hypot(n.x-p.x,n.z-p.z),st=ceil_(L/6),px=-(n.z-p.z)/L,pz=(n.x-p.x)/L,pts=[];for(let i=0;i<=st;i++){const t=i/st,o=(sin(t*PI*3+p.x)*46+sin(t*PI*7+p.z)*16)*sin(t*PI),x=lerp(p.x,n.x,t)+px*o,z=lerp(p.z,n.z,t)+pz*o;pts.push([x,z,H(x,z)])}
   const sm=pts.map((_,i)=>{let s=0,c=0;for(let k=-9;k<10;k++){const v=pts[i+k];if(v){s+=v[2];c++}}return max(OW+3,s/c)});pts.forEach(([x,z],i)=>{const I=round((x+S/2)/C),J=round((z+S/2)/C);for(let j=J-3;j<=J+3;j++)for(let k=I-3;k<=I+3;k++){const d=hypot(k*C-S/2-x,j*C-S/2-z),m=1-smooth(8,28,d),o=j*(N+1)+k;if(m>rd[o]){hs[o]=lerp(hs[o],sm[i],(m-rd[o])/(1-rd[o]+1e-6));rd[o]=m}}})}
+ // level the city's ground
+ const[qx,qz]=CITY_AT;let cy_=0;for(let a=0;a<6.2;a+=.4)cy_+=H(qx+cos(a)*CITY_OR*.6,qz+sin(a)*CITY_OR*.6)/16;cy_=max(OW+7,cy_);
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const d=cityNear(i*C-S/2,j*C-S/2),k=j*(N+1)+i;if(d<CITY_OR+160)hs[k]=lerp(hs[k],cy_,1-smooth(CITY_OR+20,CITY_OR+160,d))}
  for(const p of PO)p.y=H(p.x,p.z);
  // tiles with two levels of detail and hanging edges to hide the seams
  const nx=new Float32Array(hs.length*3),t=col(0),cc=new Float32Array(hs.length*3),lv=new Float32Array(hs.length),W1=N+1;mapImg=document.createElement('canvas');mapImg.width=mapImg.height=N/2;const mx=mapImg.getContext('2d'),im=mx.createImageData(N/2,N/2);
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=j*W1+i,a=hs[k-(i>0)]-hs[k+(i<N)],b=hs[k-(j>0)*W1]-hs[k+(j<N)*W1],l=1/hypot(a,2*C,b);nx[k*3]=a*l;nx[k*3+1]=2*C*l;nx[k*3+2]=b*l;const x=i*C-S/2,z=j*C-S/2;bioW(x,z,w);const nn=D((i*3/N)%1,(j*3/N)%1),sl=smooth(.05,.26,1-nx[k*3+1]);let r=0,g=0,bl=0;for(const m in w){if(w[m]<.01)continue;const G_=BC[m].g;t.copy(G_[0]).lerp(G_[2],smooth(.42,.68,nn)).lerp(G_[1],sl);r+=t.r*w[m];g+=t.g*w[m];bl+=t.b*w[m]}
+  const ck=cityK(x,z);if(ck){const G_=BC.city.g;t.copy(G_[0]).lerp(G_[2],smooth(.42,.68,nn)).lerp(G_[1],sl);r=lerp(r,t.r,ck);g=lerp(g,t.g,ck);bl=lerp(bl,t.b,ck)}
   const wet=1-smooth(OW,OW+3.5,hs[k]),q=(1-.55*wet)*(1-rd[k]*.42);cc[k*3]=r*q;cc[k*3+1]=g*q;cc[k*3+2]=bl*q;lv[k]=w.cinder*(1-rd[k]);
   if(i%2==0&&j%2==0&&i<N&&j<N){const o=(j/2*N/2+i/2)*4,sh=.62+(nx[k*3]*-.6+nx[k*3+2]*.6)*1.1+hs[k]*.0022,wa=hs[k]<OW;t.setRGB(cc[k*3],cc[k*3+1],cc[k*3+2]).convertLinearToSRGB();im.data[o]=(wa?.16:t.r*sh+rd[k]*.12)*255;im.data[o+1]=(wa?.38:t.g*sh+rd[k]*.1)*255;im.data[o+2]=(wa?.44:t.b*sh+rd[k]*.06)*255;im.data[o+3]=255}}
  mx.putImageData(im,0,0);
@@ -3432,8 +3519,11 @@ function buildOpen(){
   if(p.type=='cache'){const k=kit(),g=new THREE.Group();k.add(g,'s',steel(0x7a6a3a),cb(4,2.6,3,.4),0,1.3,0);k.add(g,'s',steel(0x2a3136),cb(4.2,.5,3.2,.1),0,1.6,0);k.add(g,'s',glow(0xffd27a,5),cb(.8,.4,3.3,.05),0,1.6,0);k.done();const bm=new THREE.Mesh(new THREE.CylinderGeometry(.35,.9,70,10,1,true),addM(0xffc860,.9,.5));bm.position.y=35;g.add(bm);g.position.set(x,p.y,z);p.g.add(g)}}
  // rocks, grouped so distant ones can be skipped
  const geos=rockGeos();rockG=[];const cs=S/8,o=new THREE.Object3D(),clear=(x,z,r)=>!near.some(n=>n[2]>14&&hypot(x-n[0],z-n[1])<n[2]+r);
- for(let J=0;J<8;J++)for(let I=0;I<8;I++){const cx=(I+.5)*cs-S/2,cz=(J+.5)*cs-S/2;if(hypot(cx,cz)>OR+500)continue;const bb=Object.entries(bioW(cx,cz,{})).sort((a,b)=>b[1]-a[1])[0][0],per=[[],[],[]];for(let i=0;i<66;i++){const x=cx+(R()-.5)*cs,z=cz+(R()-.5)*cs,s=R()<.2?5+R()*R()*16:.9+R()*R()*4;const gi=round((z+S/2)/C)*(N+1)+round((x+S/2)/C);if(!clear(x,z,s)||rd[gi]>.05)continue;const k=i%3,y=H(x,z);per[k].push([x,y-s*.15,z,s,R()*7,R()*.5]);if(s>4)addB({x,z,w:s*.7,d:s*.7,t:y+s*(.72+k*.33)})}
+ for(let J=0;J<8;J++)for(let I=0;I<8;I++){const cx=(I+.5)*cs-S/2,cz=(J+.5)*cs-S/2;if(hypot(cx,cz)>OR+500)continue;const bb=Object.entries(bioW(cx,cz,{})).sort((a,b)=>b[1]-a[1])[0][0],per=[[],[],[]];for(let i=0;i<66;i++){const x=cx+(R()-.5)*cs,z=cz+(R()-.5)*cs,s=R()<.2?5+R()*R()*16:.9+R()*R()*4;const gi=round((z+S/2)/C)*(N+1)+round((x+S/2)/C);if(!clear(x,z,s)||rd[gi]>.05)continue;const k=i%3,y=H(x,z),sc=cityNear(x,z)<CITY_OR+40?min(s,1.3):s;per[k].push([x,y-sc*.15,z,sc,R()*7,R()*.5]);if(sc>4)addB({x,z,w:s*.7,d:s*.7,t:y+s*(.72+k*.33)})}
   const G_=new THREE.Group();per.forEach((l,k)=>{if(!l.length)return;const im=new THREE.InstancedMesh(geos[k],rockMat(bb),l.length);l.forEach(([x,y,z,s,a,b],i)=>{o.position.set(x,y,z);o.rotation.set(b,a,0);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();G_.add(im);filmMesh(im,bb)});world.add(G_);rockG.push({g:G_,x:cx,z:cz})}
+ // the city district: no block stands on a road. Its parts hide with distance like the rocks do
+ const offRoad=(x,z,h)=>{for(let a=-h;a<h+8;a+=8)for(let b=-h;b<h+8;b+=8)if(rd[round((z+min(b,h)+S/2)/C)*(N+1)+round((x+min(a,h)+S/2)/C)]>.3)return false;return true};
+ rockG.push(...cityBuild({flats:[],town:[],keep:offRoad},CITY_OS,{x:qx,z:qz,y:cy_,r:CITY_OR}));
  // still water in the low ground
  FU.uWet.value=OW;const wn=TX.rN.clone();wn.repeat.set(160,160);wn.needsUpdate=true;water=new THREE.Mesh(new THREE.PlaneGeometry(S,S).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x14474f,roughness:.07,metalness:.15,normalMap:wn,transparent:true,opacity:.86,envMapIntensity:1.5}));water.material.normalScale.set(.13,.13);water.position.y=OW;water.receiveShadow=true;world.add(water);
  world.tag='open';clutter.reset()}
@@ -3463,7 +3553,7 @@ KM.world={n:'Open world',d:'Explore Harrow.',base:0,open:1,
   const hot=mechs().filter(e=>!e.wake).length;M.obj=M.ev?`${M.ev.t}: ${hot} hostile`:M.dock?`${M.dock.n}: dock to repair and refit`:M.post?`${M.post.n}: ${M.post.left} defenders left`:M.rL?`Defend ${spot(w.raid.id).n}: ${M.rL.filter(e=>!e.dead).length} raiders`:M.qo?M.qo:w.raid?`${spot(w.raid.id).n} under threat, ${w.raid.t/60|0}:${String(max(0,w.raid.t%60)|0).padStart(2,'0')}`:`${B.n}  ${clock(w.tod)}`},
  slow(dt){const w=G.w,px=P.x,pz=P.z,el=sin((w.tod-.25)*2*PI)*1.05,az=SAZ+(w.tod-.38)*2*PI*.55;
   M.stT-=dt;if(M.stT<0){M.st=!M.st;M.stT=M.st?rnd(45,75):rnd(220,420);if(M.st&&B.k!='frost')radio('Marsh','Weather closing in. Trust your instruments.')}storm+=((M.st?1:0)-storm)*min(1,dt*.35);if(storm<.02&&!M.st)storm=0;
-  const bw=bioW(px,pz,{});M.env-=dt;look(mixBio(bw),el,az,M.env<=0);if(M.env<=0)M.env=5;
+  const bw=owBio(px,pz);M.env-=dt;look(bw,el,az,M.env<=0);if(M.env<=0)M.env=5;
   for(const t of tileG){const d=hypot(t.x-px,t.z-pz);t.m.visible=d<2300;t.m.geometry=t.gs[d<520?0:d<1150?1:2]}for(const r of rockG)r.g.visible=hypot(r.x-px,r.z-pz)<1500;
   qTick();landTick(dt);trWorld(dt);if(G.base.scan)for(const p of PO)if(p.type=='cache'&&!w.found[p.id]&&hypot(p.x-px,p.z-pz)<900)w.found[p.id]=1;
   if(reveal(px,pz,P.y-H(px,pz)>30?2:1))M.dirty=1;
@@ -3854,7 +3944,7 @@ function hidePart(p){for(const o of P.m?.M[p]||[]){if(p[1]=='a')o.visible=false;
 /* ---------- open world entry, docking and travel ---------- */
 function enterWorld(at){clearWorld();if(show){scene.remove(show.g);freeOwn(show.g);show=null;shown=''}$('load').hidden=false;$('load').textContent='Surveying Harrow';app.classList.remove('menu');
  const run=()=>{const w=G.w;if(world?.tag!=='open'){buildOpen()}for(const p of need())G.hp[p]=max(.3,G.hp[p]);M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:''};if(at){w.x=at.x+(at.type=='relay'?0:0);w.z=at.z+(at.type=='fort'?60:0)}
-  makePlayer(w.x,w.z,w.h||0);if(at?.type=='relay'){P.y=at.top;P.air=true;P.vy=0}if(w.am&&!at)for(const s of SL)if(w.am[s]>=0)P.ammo[s]=min(P.ammo[s],w.am[s]);lock=0;zoom=false;hurt=0;KM.world.begin();callWings();trBegin();state='play';$('load').hidden=true;layout();say(at?at.n:B.n,3);save_()};if(window.__sync)run();else setTimeout(run,60)}
+  makePlayer(w.x,w.z,w.h||0);cityOut(P);if(at?.type=='relay'){P.y=at.top;P.air=true;P.vy=0}if(w.am&&!at)for(const s of SL)if(w.am[s]>=0)P.ammo[s]=min(P.ammo[s],w.am[s]);lock=0;zoom=false;hurt=0;KM.world.begin();callWings();trBegin();state='play';$('load').hidden=true;layout();say(at?at.n:B.n,3);save_()};if(window.__sync)run();else setTimeout(run,60)}
 function dock(){if(state!=='play'||!M?.dock)return;save_();state='pause';M.inDock=1;syncSoon();for(const k in held)held[k]=0;try{document.exitPointerLock?.()}catch(e){}G.w.am=null;G.w.fr=P.kits=kitMax(G);crewRest();app.classList.add('menu','docked');snd.cash();go('dock');layout()}
 function undock(){if(tons(G)>CH[G.ch].cap)return go('lab');const{x,z,h}=P;M.inDock=0;makePlayer(x,z,h);for(const e of ents)if(e.wing)gone(e);ents=ents.filter(e=>!e.rm);callWings();trBegin();state='play';app.classList.remove('menu','docked');M.asked=1;document.activeElement?.blur();layout();save_()}
 function drawMap(){const c=$('mapc');if(!c||!mapImg)return;const r=c.parentElement.clientWidth,d=min(devicePixelRatio||1,2),n=c.width=c.height=max(200,r*d),x=c.getContext('2d'),w=G.w,k=n/OS,at=p=>[(p.x+OS/2)*k,(p.z+OS/2)*k];x.imageSmoothingQuality='high';x.drawImage(mapImg,0,0,n,n);
@@ -4170,6 +4260,8 @@ RATE_MORE.push((s,S)=>{let atk=0,def=0;for(const a of ARMS){const i=s.hand?.[a],
    A release needs an entry with a higher n than the one that is live: tools/release.py refuses to go out without it.
    If the top entry is already live, start a new one above it with the next n. */
 const NOTES=[
+{n:19,date:'December 28',title:'The Ruined City',lines:[
+ 'A new place to fight: the Ruined City. Use the streets and the broken buildings for cover. Look for it on the contracts board, or walk there in the open world, west of Tallow.']},
 {n:18,date:'December 28',title:'Out in the field',lines:[
  'Send a scout drone ahead to see what is waiting at a raider base before you walk in. Look for the button on the way there.',
  'Convoys are on the move. Walk yours home safely, or stop a raider convoy before it gets away.',
@@ -4930,7 +5022,7 @@ function autoQ(gap,dt,step){const A=AQ,fast=opt.q=='fast',floor=fast&&step<16?.6
 addEventListener('slagupdate',()=>{if(state==='menu'&&scr=='title'||state==='pause'&&/^w?pause_?$/.test(scr))go(scr);else if(state==='play')toast(M.K.open?'Update ready. Pause to load it':'Update ready. Load it from the main menu')});
 
 /* frame rate report: counts every frame of play on this device and keeps the slowest moments, so tuning can start from real numbers */
-const VER='550a242ac4'; // build.py puts the version here. A new version starts a new report, so numbers never mix
+const VER='146e9ad286'; // build.py puts the version here. A new version starts a new report, so numbers never mix
 const pfNew=()=>({v:2,ver:VER,n:0,ms:0,over:0,bad:0,h:Array(120).fill(0),w:[],by:{}});let PF=pfNew(),pfHold=1000,pfCur=null,pfT=0,pfN=0,pfL=0;
 // an update starts a fresh count: the last version's report is kept beside it, so it is never lost
 let pfPrev=null;const pfOk=o=>o?.v===2&&Array.isArray(o.h)&&o.h.length==120&&Array.isArray(o.w)&&o.by&&o.n>=0,pfRead=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return pfOk(o)?o:null}catch(e){return null}};
@@ -5450,7 +5542,7 @@ Object.assign(KSAY,Object.fromEntries(KMIS.map((l,i)=>['l'+(i+11),l.say])),{bask
    A small relay (relay/) passes the messages. The only words a player sends about themself are the call sign they chose, which goes to the others in the room:
    the relay stores and logs nothing. No mech names, accounts or anything else personal. */
 const RELAY='wss://slagwalker-relay.slagwalker-coop.workers.dev';
-const NETV='124b2868'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
+const NETV='090fae00'; // build.py: a mark of the game's own code, the same in the installed copy and the copy shared by link
 // room: joined a team. on: a mission or meadow is being played together. guest: someone else is running it
 const co={room:false,on:false,guest:false,ghost:false,replay:false,menu:false,ws:null,id:0,code:'',mode:'merc',seats:[],n:1,msg:'',out:[],sent:new Set,at:0,seen:0,typed:'',busy:false,end:null,cfgs:[],quitting:false,own:false,asked:0,w:0,q:0};
 const COL=['#ffffff','#ffe23a','#3dff6e','#ff5fd2'],KIDCOL=['#7ff5e4','#ffd23f','#7bd36a','#d79bff'],CON=['teal','yellow','green','purple'];
@@ -7183,12 +7275,12 @@ const SITES={};let hubPlaces=null;
 function siteAt(b,seed,avoid=[]){const key=b+':'+seed;if(SITES[key])return SITES[key];
  const hf=owLand().hf,l=(hubPlaces??=placeSpots(hf)).filter(p=>p.type!='cache'),R=rng(seed*131+b.charCodeAt(0)*17+b.length),c=CEN[b];
  let best=null,bs=1e9;for(const gap of[300,150]){for(let i=0;i<70;i++){const a=R()*7,r=sqrt(R())*1100,x=c[0]+cos(a)*r,z=c[1]+sin(a)*r;
-   if(hypot(x,z)>2300||l.some(p=>hypot(p.x-x,p.z-z)<PT[p.type].r+gap)||avoid.some(q=>hypot(q[0]-x,q[1]-z)<300))continue;const h=hf(x,z);if(h<OW+5)continue;
+   if(hypot(x,z)>2300||cityNear(x,z)<CITY_OR+120||l.some(p=>hypot(p.x-x,p.z-z)<PT[p.type].r+gap)||avoid.some(q=>hypot(q[0]-x,q[1]-z)<300))continue;const h=hf(x,z);if(h<OW+5)continue;
    let s=0;for(let j=0;j<12;j++){const d=j%2?300:130;s+=abs(hf(x+cos(j*.524)*d,z+sin(j*.524)*d)-h)}if(s<bs){bs=s;best=[round(x),round(z)]}}if(best)break}
  return SITES[key]=best||[round(c[0]),round(c[1])]}
 // only contracts off the board move onto the open world's ground: the story, battles, raids and the weekly fight keep their own maps
-const siteContract=c=>siteAt(c.b,c.s|0,gathering().map(g=>g.pos));
-const siteFor=c=>c&&!c.t&&KM[c.k]&&!KM[c.k].mode&&!KM[c.k].open&&Object.hasOwn(BIO,c.b)?siteContract(c):null;
+const siteContract=c=>c.b==='city'?cityStreet(c.s|0):siteAt(c.b,c.s|0,gathering().map(g=>g.pos));
+const siteFor=c=>c&&!c.t&&KM[c.k]&&!KM[c.k].mode&&!KM[c.k].open&&Object.hasOwn(CEN,c.b)?siteContract(c):null;
 
 /* ---------- where things are ---------- */
 const HUB_REGION={fort:'frost',siege:'frost',risen:'cinder',points:'salt',core:'rust',tdm:'salt',auger:'rust',landship:'salt',twins:'frost',queen:'cinder'};
@@ -7243,6 +7335,7 @@ function hubBeams(){for(const b of hubB){world.remove(b)}hubB=[];if(world?.tag!=
 {const d0=dock;dock=function(){if(!M?.dock?.hub)return d0();if(state!=='play')return;const k=M.dock.hub;save_();syncSoon();for(const h in held)held[h]=0;try{document.exitPointerLock?.()}catch(e){}hubFrom=k;toHangar('spot',k)}}
 {const m0=drawMap;drawMap=function(){m0();const c=$('mapc');if(!c||!mapImg)return;const x=c.getContext('2d'),d=min(devicePixelRatio||1,2),k=c.width/OS;
   for(const e of hubMarks()){const X=(e.pos[0]+OS/2)*k,Y=(e.pos[1]+OS/2)*k,s=5*d;x.fillStyle=e.c;x.strokeStyle='#0c1f23';x.lineWidth=2*d;x.beginPath();x.rect(X-s,Y-s,s*2,s*2);x.stroke();x.fill()}
+  x.fillStyle='#e8e0d8';x.strokeStyle='#0c1f23';x.lineWidth=3*d;x.textAlign='center';x.font=`${11*d}px sans-serif`;const C_=[(CITY_AT[0]+OS/2)*k,(CITY_AT[1]-CITY_OR+OS/2)*k];x.strokeText('Ruined City',...C_);x.fillText('Ruined City',...C_);
   if(!$('hubKey'))c.parentElement.insertAdjacentHTML('afterend','<p class="note" id="hubKey">Squares: orange is a contract, yellow the story, purple a gathering spot.</p>')}}
 // after a fight that began at a marker, the way back is one press
 {const r0=SCR.result;SCR.result=()=>{const h=r0();if(!hubFrom||co.room)return h;const i=h.lastIndexOf('<div class="big">')+'<div class="big">'.length;return h.slice(0,i)+btn('hubback','Back to Harrow','hot')+h.slice(i).replace('class="hot"','class="alt"')}}
@@ -7261,7 +7354,7 @@ function coWorld(at){
   M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,loading:true};state='menu';scr='';
   const run=()=>{if(!co.on)return;if(world?.tag!=='open')buildOpen();
     M={c:{t:'Harrow',k:'world'},K:KM.world,D:1,w:{},t:0,kills:0,bounty:0,salv:[],bonus:[],shot:0,hit:0,pay:0,obj:'',base,mech,ord:0,live:{},view:0,tod:G.w.tod};
-    const x=at?at[0]:G.w.x,z=at?at[1]:G.w.z;makePlayer(x+SPOT[co.id],z,0);lock=0;zoom=false;hurt=0;
+    const x=at?at[0]:G.w.x,z=at?at[1]:G.w.z;makePlayer(x+SPOT[co.id],z,0);cityOut(P);lock=0;zoom=false;hurt=0;
     if(co.guest){PO.forEach(p=>p.up=0);hubBeams()}
     else{for(const s of co.seats)if(s){s.lost=[];s.ord=0}for(const s of co.seats)if(s&&s.id){s.down=0;s.pose=null;if(s.human)coMake(s,x+SPOT[s.id],z)}KM.world.begin();coCrewUp()}
     co.seen=performance.now();state='play';$('load').hidden=true;layout();say('Harrow, together',3)};
@@ -7281,7 +7374,7 @@ function coRoam(){if(!isHost()||co.on)return;gm='merc';G=SV.merc;if(tons(G)>CH[G
   if(Array.isArray(m.ow)){M.tod=num(m.ow[0]);storm=clamp(num(m.ow[1]),0,1)}
   for(const v of m.ev||[])if(v[0]==='ea'){const n=clamp(round(num(v[1])),0,2000);if(n){G.cr+=n;toast(`+${kcr(n)}`);persist('world')}}}}
 // a guest's world is only drawn: detail and light follow their own mech
-function owView(){const px=P.x,pz=P.z,tod=M.tod,el=sin((tod-.25)*2*PI)*1.05,az=SAZ+(tod-.38)*2*PI*.55;look(mixBio(bioW(px,pz,{})),el,az,!M.seenLook);M.seenLook=1;
+function owView(){const px=P.x,pz=P.z,tod=M.tod,el=sin((tod-.25)*2*PI)*1.05,az=SAZ+(tod-.38)*2*PI*.55;look(owBio(px,pz),el,az,!M.seenLook);M.seenLook=1;
   for(const t of tileG){const d=hypot(t.x-px,t.z-pz);t.m.visible=d<2300;t.m.geometry=t.gs[d<520?0:d<1150?1:2]}for(const r of rockG)r.g.visible=hypot(r.x-px,r.z-pz)<1500;for(const p of PO)p.g.visible=hypot(p.x-px,p.z-pz)<1900;
   const e=hubMarks().find(e=>hypot(e.pos[0]-px,e.pos[1]-pz)<60);M.obj=e?`${e.n}: waiting for Player 1 to start`:`${B.n}, with ${pName(0)}`;
   const q=co.seats.length&&ents.find(q=>q.pid===0);M.mark=q&&hypot(q.x-px,q.z-pz)>120?{x:q.x,z:q.z,n:pName(0),y:12}:null}
